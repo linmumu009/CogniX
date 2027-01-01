@@ -38,7 +38,7 @@ async function mixedPair(win,version,stateOf,previous,gateway,marker) {
     await win.locator('#threadCount').selectOption('2');
     await win.locator('#threadPrompt').fill(prompt);
     await win.locator('.thread-form button[type=submit]').click();
-    await expect(win.locator('.thread-form')).toBeHidden();
+    await expect(win.locator('.thread-form')).toBeHidden({timeout:30000});
     await expect.poll(async()=>{
       const s = await stateOf();
       return s.count===previous.count+2 && s.status && s.status!=='pending';

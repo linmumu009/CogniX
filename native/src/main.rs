@@ -64,10 +64,21 @@ fn probe_entry(id: &str, catalog: bool) -> String {
     item
 }
 
-fn probe() {
+fn managed_probe_ids(args: impl Iterator<Item = String>) -> Result<Vec<&'static str>, String> {
+    let mut ids = Vec::new();
+    for name in args {
+        let id = discovery::IDS.into_iter().find(|id| *id == name)
+            .ok_or_else(|| "未知的项目智能体。".to_owned())?;
+        if !ids.contains(&id) { ids.push(id); }
+    }
+    if ids.is_empty() { return Err("项目线程需要指定智能体。".to_owned()); }
+    Ok(ids)
+}
+
+fn probe(ids: &[&'static str]) {
     // The separate CLI processes have independent startup times. Keep the
     // desktop deadline bounded by the slowest CLI.
-    let workers = discovery::IDS.map(|id| thread::spawn(move || probe_entry(id, true)));
+    let workers: Vec<_> = ids.iter().map(|&id| thread::spawn(move || probe_entry(id, true))).collect();
     let items: Vec<_> = workers.into_iter().map(|worker| worker.join().expect("CLI probe worker")).collect();
     println!(r#"{{"harnesses":[{}]}}"#, items.join(","));
 }
@@ -514,7 +525,11 @@ fn main() -> ExitCode {
         Some("deepseek-acp") if args.next().is_none() => managed_turn("deepseek",false),
         Some("claude-stream") if args.next().is_none() => managed_turn("claude",false),
         Some("claude-thread-stream") if args.next().is_none() => managed_turn("claude",true),
-        Some("probe") => { probe(); Ok(()) }
+        Some("probe") => { probe(&discovery::IDS); Ok(()) }
+        // Never broaden an empty, unknown or unscoped group to a full scan.
+        // Keep the same live version and approval checks as the full catalog.
+        Some("probe-managed") if env::var_os("COGNIX_MANAGED_ONLY").is_some_and(|v| v == "1") =>
+            managed_probe_ids(args).map(|ids| probe(&ids)),
         Some("maintenance-lock") => login::maintenance(args),
         Some("run-managed-qwen") => run_managed_qwen(args),
         Some("run") => Options::parse(args).and_then(run),
@@ -689,6 +704,15 @@ fn codex_app_server(mode: &str) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn project_probe_checks_only_the_participants_once() {
+        let ids = |names: &[&str]| managed_probe_ids(names.iter().map(|name| name.to_string()));
+        assert_eq!(ids(&["qwen", "codex", "qwen"]).unwrap(), ["qwen", "codex"]);
+        assert_eq!(ids(&discovery::IDS).unwrap(), discovery::IDS);
+        assert!(ids(&[]).is_err());
+        assert!(ids(&["claude", "external-agent"]).is_err());
+    }
 
     #[test]
     fn deepseek_keeps_sandbox_and_approval_separate() {

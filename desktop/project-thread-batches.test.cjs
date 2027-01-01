@@ -12,6 +12,10 @@ test('named and ordered assignments resolve before confirmation, in both languag
     '新建两个线程，分别让 Codex 写提纲、Claude Code 核对数据',
     '新建两个线程，用 Codex 写提纲，用 Claude Code 核对数据',
     '新建两个线程，分别用 Codex 和 Claude Code，后者核对数据，前者写提纲',
+    '请新建两个独立的线程，第一个让 Codex 写提纲，第二个让 Claude Code 核对数据',
+    '开两条对话，第二条由 Claude Code 核对数据，第一条用 Codex 写提纲',
+    '用 Codex 和 Claude Code 新建两个线程，前者写提纲，Claude Code 核对数据',
+    '新建两个线程，一个让 Codex 写提纲，另一个让 Claude Code 核对数据',
     'Create two threads with Codex and Claude Code, ask the first to 写提纲 and the second to 核对数据',
   ]) {
     const intent=parse(text);
@@ -26,8 +30,32 @@ test('named and ordered assignments resolve before confirmation, in both languag
   assert.equal(tasks.confirm,true);
 });
 
+test('plain two-way briefs stay ordered and do not capture concurrency questions or quoted agent names',()=>{
+  for (const text of ['新建两个线程，一个负责写提纲，一个负责核对数据',
+    '新建两个线程，一个写提纲，另一个核对数据',
+    'Create two threads, one to 写提纲 and the other to 核对数据']) {
+    const result=parse(text);
+    assert.ok(result.confirm && result.split && !result.include,text);
+    assert.deepEqual(result.tasks,[{prompt:'写提纲'},{prompt:'核对数据'}]);
+  }
+  const explicit=parse('新建两个线程，分别让 Gemini CLI 写提纲，Qwen Code 核数');
+  assert.deepEqual(explicit.include,['gemini','qwen']);
+  assert.deepEqual(explicit.tasks,[{prompt:'写提纲'},{prompt:'核数'}]);
+  const quoted=parse('新建两个线程，第一条“让 Codex 写提纲”，第二条“Claude Code 是谁”');
+  assert.ok(!quoted.include);
+  assert.deepEqual(quoted.tasks,[{prompt:'让 Codex 写提纲'},{prompt:'Claude Code 是谁'}]);
+  assert.equal(parse('新建两个线程，一个负责从消息队列读取，一个负责发到套接字'),null);
+  assert.equal(parse('Create two threads, one producer and the other consumer using a mutex'),null);
+  assert.equal(parse('新建两个线程，每个CLI都不同，问他们你是谁，不用 Antigravity').prompt,'你是谁');
+  assert.equal(parse('新建两个线程，每个CLI都不同，问他们，“你是谁”').prompt,'你是谁');
+});
+
 test('ambiguous briefs never dispatch or silently broadcast; quoted questions are not assignments',()=>{
   for (const text of ['新建两个线程，分别写提纲和核对数据','用 Codex 和 Claude Code 新建两个线程，前者写提纲、前者核数',
+    '新建两个线程，第一条让 Cursor 写提纲，第二条让 Codex 校对',
+    '新建两个线程，第一条让 Claude Code 写提纲，第二条核数',
+    '用 Codex 和千问新建两个线程，第一个让千问写提纲，第二个让 Codex 写摘要',
+    '新建两个线程，第一个让 Codex 写提纲，第二个让千问校对，不要用千问',
     '新建三个线程，前者写提纲，后者核对数据','新建两个线程，分别让 Codex 写提纲、Codex 校对',
     '新建两个线程，Codex 写提纲，Claude Code 核数。不要用Claude Code']) {
     const intent=parse(text);

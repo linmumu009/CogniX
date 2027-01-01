@@ -8,6 +8,39 @@ const {createTurnPrivacy}=require('./turn-privacy.cjs');
 const {beginTurn}=require('./harness-turn.cjs');
 const {codexItem}=require('./codex-steps.cjs');
 
+test('reserving a batch checks each managed participant once and never starts the excluded CLI',async t=>{
+  const fs=require('node:fs/promises'), path=require('node:path'), os=require('node:os');
+  const {bridgePaths,listHarnesses}=require('./bridge.cjs');
+  const dir=await fs.mkdtemp(path.join(os.tmpdir(),'cx-scope-'));
+  t.after(()=>fs.rm(dir,{recursive:true,force:true,maxRetries:4}));
+  const managed=path.join(dir,'managed'), log=path.join(dir,'checks.txt');
+  const paths=bridgePaths(path.join(__dirname,'..'),false,'',dir);
+  paths.env={...paths.env,PATH:'',COGNIX_MANAGED_ONLY:'1',COGNIX_HARNESS_DIR:path.join(dir,'unused'),
+    COGNIX_USER_HARNESS_DIR:managed,COGNIX_CHECK_LOG:log};
+  for (const id of ['codex','qwen']) {
+    const folder=path.join(managed,id);
+    await fs.mkdir(folder,{recursive:true});
+    const version=id==='codex'?'0.180.0':'0.36.0';
+    await fs.writeFile(path.join(folder,'distribution.json'),JSON.stringify({id,version}));
+    await fs.writeFile(path.join(folder,'launch.cjs'),
+      "require('node:fs').appendFileSync(process.env.COGNIX_CHECK_LOG,'"+id+"\\n'); console.log('"+version+"');");
+  }
+  await fs.copyFile(process.execPath,path.join(managed,process.platform==='win32'?'node.exe':'node'));
+  const only=ids=>listHarnesses(paths,true,ids);
+  const first=await only(['codex','codex']);
+  assert.deepEqual(first.map(r=>[r.id,r.available,r.cognixInstalled]),[['codex',true,true]]);
+  assert.equal(await fs.readFile(log,'utf8'),'codex\n');
+  await assert.rejects(only([]));
+  await assert.rejects(only(['codex','cursor']));
+  await assert.rejects(listHarnesses({...paths,env:{...paths.env,COGNIX_MANAGED_ONLY:'0'}},true,['codex']));
+  assert.equal(await fs.readFile(log,'utf8'),'codex\n');
+  // A successful first probe must not act as an installation cache.
+  await fs.writeFile(path.join(managed,'codex','launch.cjs'),'process.exit(1)');
+  const second=await only(['qwen','codex']);
+  assert.deepEqual(second.map(r=>[r.id,r.available]),[['qwen',true],['codex',false]]);
+  assert.equal(await fs.readFile(log,'utf8'),'codex\nqwen\n');
+});
+
 const choices=['codex','gemini','claude','antigravity','qwen'].map(id=>({id,disabled:id==='gemini'}));
 test('multi-agent routing keeps only the intended message and never fills a slot from PATH',()=>{
   for (const text of [

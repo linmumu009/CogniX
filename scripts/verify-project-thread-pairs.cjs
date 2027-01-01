@@ -130,7 +130,13 @@ async function checkBatch({builds,tasks},dir) {
       await expect(win.locator('#threadModel option:checked')).toContainText('Pair '+to);
       await win.locator('#threadPrompt').fill(prompt);
       await win.locator('.thread-form button[type=submit]').click();
-      await expect(win.locator('.thread-form')).toBeHidden();
+      // The managed live probe itself has a 25s deadline. A cold runner may
+      // need more than Playwright's default five seconds before dispatch.
+      try {await expect(win.locator('.thread-form')).toBeHidden({timeout:30000});}
+      catch(error) {
+        console.error('Dispatch did not close',await win.locator('#threadSendHelp').textContent({timeout:2000}).catch(()=>''));
+        throw error;
+      }
       await expect.poll(async()=>{
         const s=await readDesktop(win);
         return s.count===2 && s.status && s.status!=='pending';
@@ -169,6 +175,7 @@ async function checkBatch({builds,tasks},dir) {
       await reviewAndCancel(win,s,Object.values(gw));
       assert.deepEqual(errors,[]);
       const calls=from===to?reports.length:reports.length+targets.length;
+      assert.equal(calls,2,'Expected one task request and one summary request for '+key);
       console.log('Pair verified',process.platform,process.arch,key,elapsed+'ms',calls,'requests');
     }
   } catch (error) {

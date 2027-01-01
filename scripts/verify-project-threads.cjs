@@ -21,6 +21,18 @@ function installFixture() {
   const bridge = require('../desktop/bridge.cjs');
   app.setAppPath(root);
   const qa = globalThis.threadQA = {runs:[],pending:new Map(),channel:'stable'};
+  const pause=async stage=>{
+    if (qa.pauseAt!==stage) return;
+    delete qa.pauseAt;
+    await new Promise(resolve=>{qa.continue=()=>{delete qa.continue;resolve();};});
+  };
+  const {ThreadWorkspaces}=require('../desktop/project-thread-workspaces.cjs');
+  const prepare=ThreadWorkspaces.prototype.prepare;
+  ThreadWorkspaces.prototype.prepare=async function(input) {
+    const result=await prepare.call(this,input);
+    await pause('workspace');
+    return result;
+  };
   const commit = SharedConversations.prototype.commit;
   const read = SharedConversations.prototype.read;
   SharedConversations.prototype.read = async function() {
@@ -36,12 +48,19 @@ function installFixture() {
     if (fault === 'ack' || fault === 'both') throw new Error('Fixture lost acknowledgement');
     return stored;
   };
-  bridge.listHarnesses = async () => Object.entries(versions).map(([id,v]) => {
-    const version = v[qa.channel === 'stable' ? 0 : 1];
-    const installed=!qa.roster || qa.roster.includes(id);
-    return {id,available:true,cognixInstalled:installed,openSource:true,version,
-      approval:approvalFor(id,version),update:{channel:qa.channel,state:'current'}};
-  });
+  bridge.listHarnesses = async (paths,strict,participants) => {
+    if (strict && paths.env.COGNIX_MANAGED_ONLY==='1') {
+      if (!participants?.length) throw Error('Managed probe needs the selected roster');
+      qa.lastProbe=participants;
+      await pause('probe');
+    }
+    return (participants || Object.keys(versions)).map(id=>{
+      const version=versions[id][qa.channel === 'stable' ? 0 : 1];
+      const installed=!qa.roster || qa.roster.includes(id);
+      return {id,available:true,cognixInstalled:installed,openSource:true,version,
+        approval:approvalFor(id,version),update:{channel:qa.channel,state:'current'}};
+    });
+  };
   bridge.readCodexModelSettings = async () => ({status:'cli'});
   bridge.launchTurn = (paths,request,cwd,emit) => {
     let done;

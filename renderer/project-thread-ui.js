@@ -166,7 +166,7 @@ window.CognixProjectThreadUI = (() => {
           disabled:Boolean(issue || !prompt.value.trim())};
       }
       function refresh() {
-        if (!review.hidden) return;
+        if (busy || !review.hidden) return;
         const row=read();
         manage.hidden=!row.manage;
         submit.disabled=busy || row.disabled;
@@ -211,22 +211,38 @@ window.CognixProjectThreadUI = (() => {
         }
         busy=true;
         form.setAttribute('aria-busy','true');
-        const controls=[...form.elements].filter(control=>!control.disabled);
+        const controls=[...form.elements].filter(control=>!control.disabled && control!==cancel);
         for (const control of controls) control.disabled=true;
-        let problem;
+        let problem,committing=false;
+        const open=()=>form.isConnected && $('modal').open;
+        const progress=stage=>{
+          if (!open()) return false;
+          if (stage==='probe') help.textContent=t('正在核对本次参与的智能体…','Checking the selected agents…');
+          if (stage==='workspace') help.textContent=t('正在准备工作目录和材料…','Preparing folders and inputs…');
+          if (stage==='commit') {
+            committing=true;
+            cancel.textContent=t('关闭','Close');
+            help.textContent=t('正在保存并发送。关闭此窗口不会取消任务。','Saving and sending. Closing this window will not cancel the tasks.');
+          }
+          return true;
+        };
+        help.classList.remove('thread-warning');
+        help.textContent=t('正在核对任务和模型…','Checking tasks and models…');
         try {
-          const ok=await core().submit(current,{...settings,originalText:intent.originalText},message=>{problem=message;});
-          if (ok && form.isConnected && $('modal').open) closeModal();
-          if (!ok && !problem) problem=t('未能确认保存，请先在项目中查看。','Could not confirm the save. Check the project before retrying.');
+          const ok=await core().submit(current,{...settings,originalText:intent.originalText},message=>{problem=message;},progress);
+          if (ok && open()) closeModal();
+          if (!ok && !problem && (committing || open())) problem=t('未能确认保存，请先在项目中查看。','Could not confirm the save. Check the project before retrying.');
         } catch (error) {problem=error.message;}
         finally {
           busy=false;
           form.removeAttribute('aria-busy');
+          cancel.textContent=t('取消','Cancel');
           for (const control of controls) control.disabled=false;
           refresh();
           if (problem) {
             help.textContent=problem;
             help.classList.add('thread-warning');
+            if (committing && !open()) notice(problem,{tone:'error'});
           }
         }
       });

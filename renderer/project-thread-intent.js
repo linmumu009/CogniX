@@ -61,7 +61,7 @@ const CognixProjectThreadIntent = (() => {
 
   // A split is a suggestion for a review form, never an executable command.
   // Resolve ordered references only when every slot is present exactly once.
-  const actor = '(前者|后者|第一|第二|第三|第四|第[1-4]|(?:the +)?(?:first|second|third|fourth|former|latter)\\b|'+
+  const actor = '(前者|后者|第一|第二|第三|第四|第[1-4]|另?一个|one\\b|the other\\b|(?:the +)?(?:first|second|third|fourth|former|latter)\\b|'+
     'DeepSeek(?: *Harness)?|Claude(?: *Code)?|Qwen(?: *Code)?|Step *Code|Gemini(?: *CLI)?|通义千问|千问|Codex|ZCode|Antigravity|agy)(?![a-z0-9_-])';
   const taskPrefix = '(?:(?:让|请|由|给|安排|使用|用|ask +|have +|use +)\\s*)?'+actor+
     '(?:个|条)?(?:线程|对话|智能体| +thread\\b)?\\s*(?:来?负责|来|to\\b)?\\s*[:：]?\\s*';
@@ -78,7 +78,11 @@ const CognixProjectThreadIntent = (() => {
         return ambiguous;
       return;
     }
-    const parts=[],names=[],tasks=Array(count).fill(null);
+    // An unqualified "one ... the other ..." can describe programming
+    // threads. Leave those requests to the active agent.
+    if (/^(?:一个|one\b)/i.test(raw) && /进程|线程池|生产者|消费者|互斥|信号量|套接字|消息队列|\b(?:socket|mutex|pthread|queue|semaphore|producer|consumer)\b/i.test(raw))
+      return;
+    const parts=[],names=Array(count).fill(null),tasks=Array(count).fill(null);
     // Quoted text stays together, including phrases that look like other roles.
     let start=0,close;
     for (let i=0;i<raw.length;i++) {
@@ -95,28 +99,40 @@ const CognixProjectThreadIntent = (() => {
     parts.push(raw.slice(start).trim());
     if (parts.length===1 && !/^(?:分别|分工|前者|后者|第[一二三四1-4]|让|(?:ask |have )?(?:the )?(?:first|second|former|latter)\b)/i.test(body)) return;
     if (parts.length!==count || close) return ambiguous;
-    for (const part of parts) {
+    for (const [position,part] of parts.entries()) {
       const chunk=part.replace(/^and +/i,'');
       const match=firstTask.exec(chunk);
       if (!match) return ambiguous;
       const token=match[1].toLowerCase().replace(/^the +/,'');
-      const id=aliases.get(key(token));
+      let id=aliases.get(key(token));
+      let prompt=chunk.slice(match[0].length).trim();
       let index;
       if (id) {
-        if (exclude.includes(id) || names.includes(id)) return ambiguous;
-        names.push(id);
-        index=include.length ? include.indexOf(id) : names.length-1;
+        index=include.length ? include.indexOf(id) : position;
+      } else if (/^(一个|另一个|one|other)$/.test(token)) {
+        if (count!==2 || /^(另一个|other)$/.test(token) && !position) return ambiguous;
+        index=position;
       } else if (/^(前者|后者|former|latter)$/.test(token)) {
         if (count!==2) return ambiguous;
         index=/^(前者|former)$/.test(token) ? 0 : 1;
       } else index=/^第[1-4]$/.test(token) ? Number(token[1])-1 : ordered.indexOf(token)%4;
-      const prompt=chunk.slice(match[0].length).trim();
+      // "第二条让 Claude Code 核数" binds Claude to slot two even if
+      // mentioned first. A conflicting or partial roster needs review.
+      if (!id) {
+        const nested=firstTask.exec(prompt);
+        if (nested && aliases.has(key(nested[1]))) {
+          id=aliases.get(key(nested[1]));
+          prompt=prompt.slice(nested[0].length).trim();
+        } else if (/^(?:让|请|由|安排|ask |have )\s*[a-z][\w.-]+/i.test(prompt)) return ambiguous;
+      }
+      if (id && (exclude.includes(id) || names.includes(id) || include.length && include[index]!==id)) return ambiguous;
       if (index<0 || index>=count || tasks[index] || !prompt) return ambiguous;
+      names[index]=id;
       tasks[index]={prompt:quotes[prompt[0]] && quotes[prompt[0]]===prompt.at(-1) ? prompt.slice(1,-1) : prompt};
     }
-    if (names.length && names.length!==count) return ambiguous;
+    if (names.some(Boolean) && !names.every(Boolean) && include.length!==count) return ambiguous;
     return {...result,confirm:true,prompt:'',split:true,tasks,
-      ...(names.length && {include:include.length ? include : names,distinct:true})};
+      ...(names.some(Boolean) && {include:include.length ? include : names,distinct:true})};
   }
   const omission=/^(?:但)?(?:不要(?:用|使用)?|排除|不含|不包括|不用|不使用|除了?|except\b|exclude\b|excluding\b|without\b)\s*(.+?)(?:以外|之外)?$/i;
   function routed(input,result) {
@@ -169,11 +185,12 @@ const CognixProjectThreadIntent = (() => {
       parts.push((parts.length ? separators[index-1] || '' : '')+part);
     }
     if (!distinct && !include.length && !exclude.length && !invalid) {
-      if (!(result.count > 1 && /(?:cli|智能体|agent)/i.test(clauses.find(Boolean) || '') &&
-          !/^(?:分别)?(?:询问|问|发|ask|send)/i.test(clauses.find(Boolean)))) return;
+      const head=clauses.find(Boolean) || '';
+      if (!(result.count > 1 && /(?:cli|智能体|agent)/i.test(head) &&
+          !/^(?:分别)?(?:询问|问|发|ask|send)/i.test(head) && !firstTask.test(head.replace(/^分别\s*/,'')))) return;
       invalid=true;
     }
-    let payload=parts.join('').replace(/^(?:并且|然后|并|and\s+)?\s*(?:分别|各自|各)?(?:询问|问问?|发送|发消息|ask(?:\s+(?:each|them|it))?\b|send\b)\s*[:：]?\s*/i,'');
+    let payload=parts.join('').replace(/^(?:并且|然后|并|and\s+)?\s*(?:分别|各自|各)?(?:(?:询问|问问?)(?:[他她它]们?[\s，,]*(?=你是谁|[“「『"]))?|发送|发消息|ask(?:\s+(?:each|them|it))?\b|send\b)\s*[:：]?\s*/i,'');
     if (close || !payload && parts.length) invalid=true;
     const literal=quotes[payload[0]] && payload.at(-1)===quotes[payload[0]];
     if (literal) payload=payload.slice(1,-1);

@@ -180,7 +180,7 @@ window.CognixProjectThreads = (() => {
   }
 
   async function submit(chat,{prompt,originalText,harness,harnesses,exclude=[],targetChatId,count=1,direct=false,
-    tasks,modelKeys,split=false,operation,previous,placement,base,merge},onError) {
+    tasks,modelKeys,split=false,operation,previous,placement,base,merge},onError,reviewProgress) {
     const reject = message => {
       if (onError) onError(message);
       else notice(message,{tone:'error'});
@@ -274,16 +274,20 @@ window.CognixProjectThreads = (() => {
     try {
       if (!await queueSync(true) || !validJobs(jobs,originalText)) return reject(changed());
       for (const item of jobs) {
+        if (reviewProgress?.()===false) return false;
         let issue;
         item.prepared = await startTurn(item.chat,{text:item === source ? text : item.text,attachments:[],
           previousId:item.headId,researchChoice:{mode:'off'},thread:item,onError:message => {issue=message;}});
         if (!item.prepared) return reject(issue || changed());
       }
       if (!validJobs(jobs,originalText)) return reject(changed());
+      if (reviewProgress?.('probe')===false) return false;
       await api.reserveRun({chatId:source.chatId,runId:source.runId,headId:source.headId,threadGroup:group});
       reserved = true;
+      if (reviewProgress?.()===false) return false;
       if (!validJobs(jobs,originalText)) return reject(changed());
       if (['copy','git'].includes(placement)) {
+        if (reviewProgress?.('workspace')===false) return false;
         const spaces=await workspace(chat,'prepare',{runId:source.runId,base,merge,files:items.map(item=>
           merge ? [] : item.files || [])});
         if (!validJobs(jobs,originalText) || spaces.length!==children.length) return reject(changed());
@@ -295,6 +299,9 @@ window.CognixProjectThreads = (() => {
 
       // Both directions and every first message enter the same state commit.
       // No CLI sees the prompt until that exact group has been acknowledged.
+      // Closing the review during the live probe or folder preparation cancels
+      // the reservation. Once queued, a state write cannot be reliably undone.
+      if (reviewProgress?.('commit')===false) return false;
       const transaction = submission(jobs,originalText);
       await queueSync(true,transaction);
       if (!transaction.confirm(baseline)) return false;

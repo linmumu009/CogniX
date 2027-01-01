@@ -44,14 +44,14 @@ async function configure(win,routes) {
   return win.evaluate(async routes=>{
     await detect();
     state.projectCatalog=await api.projectsChange({type:'create',name:'分工验证'});
-    for (const {harness,version,model,protocol,baseUrl,apiKey} of routes) {
+    for (const {id,harness,version,model,protocol,baseUrl,apiKey} of routes) {
       const d=availability.get(harness);
       if (!d?.available || !d.cognixInstalled || d.version!==version)
         throw Error('Unexpected managed build of '+harness+' '+version);
-      await api.providers.save({id:'split-'+harness,name:'Split '+harness,protocol,apiKey,baseUrl,models:[{id:model}]});
+      await api.providers.save({id:'split-'+id,name:'Split '+id,protocol,apiKey,baseUrl,models:[{id:model}]});
     }
     await refreshProviderConnections();
-    for (const {harness,model} of routes) {
+    for (const {harness,model} of routes.filter(r=>r.harness===r.id)) {
       const providerId='split-'+harness;
       state.modelDefaults[harness]={harness,providerId,model,providerRevision:chatConnection(providerId).revision};
     }
@@ -63,12 +63,23 @@ async function configure(win,routes) {
 async function review(win,tasks) {
   await win.locator('#projectThreadShortcut').click();
   await win.locator('#threadCount').selectOption(String(tasks.length));
-  await win.locator('#threadDistinct').check();
+  const same=tasks.every(t=>t.harness===tasks[0].harness);
+  if (same) {
+    await expect(win.locator('#threadDistinct')).not.toBeChecked();
+    await win.locator('#threadRoute').selectOption(tasks[0].harness);
+  } else await win.locator('#threadDistinct').check();
   await win.locator('#threadMode button').last().click();
-  for (const [index,{id,fields}] of tasks.entries()) {
+  for (const [index,{id,harness,fields}] of tasks.entries()) {
     const key=index || '';
-    await win.locator('#threadRoute'+key).selectOption(id);
-    await expect(win.locator('#threadModel'+key+' option:checked')).toContainText('Split '+id);
+    if (!same) await win.locator('#threadRoute'+key).selectOption(harness);
+    const prefix='Split '+id+' / ';
+    const model=win.locator('#threadModel'+key);
+    if (same) {
+      const label=(await model.locator('option').allTextContents()).find(text=>text.startsWith(prefix));
+      assert.ok(label,'Missing compatible provider '+id);
+      await model.selectOption({label});
+    }
+    await expect(model.locator('option:checked')).toContainText(prefix);
     await win.locator('.thread-card').nth(index).locator('summary').click();
     for (const [field,text] of Object.entries(fields)) await win.locator('#thread'+field+key).fill(text);
   }
@@ -77,7 +88,7 @@ async function review(win,tasks) {
   // Some Step Code builds have no verified approval mode. Only accept
   // sequential execution after the UI explicitly blocks a parallel launch.
   if ((await win.locator('#threadSendHelp').innerText()).includes('无法核验权限模式')) {
-    assert.ok(tasks.some(t=>t.id==='stepcode'));
+    assert.ok(tasks.some(t=>t.harness==='stepcode'));
     await expect(win.locator('.thread-form button[type=submit]')).toBeDisabled();
     await place.selectOption('serial');
   }
@@ -122,7 +133,7 @@ async function exercise(win,projectId,gateways,[parent,...ids],reject=false) {
     await save(true);
     return c.id;
   },{parent,projectId});
-  const tasks=ids.map(id=>({id,fields:Object.fromEntries(['Prompt','Role','Deliverable','Material']
+  const tasks=ids.map(id=>({id,harness:id.replace(/-second$/,''),fields:Object.fromEntries(['Prompt','Role','Deliverable','Material']
     .map(field=>[field,id+'-'+field+'-'+randomUUID()]))}));
   const counts=()=>Object.fromEntries(Object.entries(gateways).map(([id,g])=>[id,g.requests.length]));
   const before=counts();
@@ -139,12 +150,12 @@ async function exercise(win,projectId,gateways,[parent,...ids],reject=false) {
   await send(win,submit);
   const first=await completed(win,2);
   assert.equal(first.id,source);
-  assert.deepEqual(first.linked.map(r=>r.harness),ids);
+  assert.deepEqual(first.linked.map(r=>r.harness),tasks.map(t=>t.harness));
   const after=counts();
   const expected={...before,[parent]:before[parent]+1};
-  for (const task of tasks) {
+  for (const [index,task] of tasks.entries()) {
     const {id}=task;
-    const r=first.linked.find(item=>item.harness===id);
+    const r=first.linked[index];
     assert.equal(r.status,id===failed?'error':'done',id);
     assert.equal(r.provider,'split-'+id);
     assert.equal(r.projectId,projectId);
@@ -194,10 +205,10 @@ async function exercise(win,projectId,gateways,[parent,...ids],reject=false) {
   } else assert.deepEqual(last.linked,first.linked);
   const report=JSON.stringify(gateways[parent].requests.at(-1));
   assert.equal(new Set([last.session,...last.linked.map(r=>r.session)]).size,ids.length+1);
-  for (const r of last.linked) {
+  for (const [i,r] of last.linked.entries()) {
     assert.equal(r.status,'done');
     assert.ok(r.session && r.replyId && report.includes(r.replyId) && report.includes(r.answer));
-    assert.ok(r.answer.includes('COGNIX-OK-'+r.harness));
+    assert.ok(r.answer.includes('COGNIX-OK-'+ids[i]+'-END'));
   }
   for (const gateway of Object.values(gateways)) {
     assert.ok(gateway.routes.every(route=>route.authorized));
@@ -212,8 +223,10 @@ async function verifyProfile(builds,plan,dir) {
   let app;
   try {
     for (const {harness,version,model,protocol} of builds) {
-      const gateway=gateways[harness]=await startProviderFixture(protocol,undefined,undefined,'COGNIX-OK-'+harness,{id:model});
-      routes.push({harness,version,model,protocol,baseUrl:gateway.baseUrl,apiKey:gateway.apiKey});
+      for (const id of [harness,harness+'-second']) {
+        const gateway=gateways[id]=await startProviderFixture(protocol,undefined,undefined,'COGNIX-OK-'+id+'-END',{id:model});
+        routes.push({id,harness,version,model,protocol,baseUrl:gateway.baseUrl,apiKey:gateway.apiKey});
+      }
     }
     app=await launch();
     const win=await app.firstWindow({timeout:30000});
@@ -229,6 +242,14 @@ async function verifyProfile(builds,plan,dir) {
     for (const row of [...plan.assignments,...plan.recovery]) {
       console.log('Testing',row.map(id=>builds.find(b=>b.harness===id).key).join(' '));
       await exercise(win,projectId,gateways,row,plan.recovery.includes(row));
+      assert.deepEqual(errors,[]);
+    }
+    // The same agent and model name must still target two independent
+    // providers. Use each published channel once, with a third connection
+    // for the coordinator so a misrouted request is immediately visible.
+    for (const [id] of plan.assignments) {
+      console.log('Testing two providers with identical model IDs',builds.find(b=>b.harness===id).key);
+      await exercise(win,projectId,gateways,[id==='codex'?'claude':'codex',id,id+'-second']);
       assert.deepEqual(errors,[]);
     }
   } finally {

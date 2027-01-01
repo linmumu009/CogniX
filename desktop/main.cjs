@@ -689,9 +689,14 @@ function installHandlers() {
     if (!privacy.prefs.historyEnabled) throw new Error('已关闭聊天历史，请使用临时聊天。');
     for (const run of runs.values()) if (run.chatId === request.chatId) run.prediction?.cancel();
     if (request.threadGroup) {
+      if (!privacy.prefs.internalThreads) throw new Error('项目线程协作已关闭。');
       const paths=bridge();
       paths.env.COGNIX_MANAGED_ONLY='1';
-      const items=await listHarnesses(paths,true);
+      // Check the current installations just before reserving. Unrelated
+      // and explicitly excluded CLIs should never be started by this check.
+      const {sourceHarness,targets}=request.threadGroup;
+      const participants=[...new Set([sourceHarness,...targets.map(t=>t.harness)])];
+      const items=await listHarnesses(paths,true,participants);
       checkRoster(request.threadGroup,items,privacy.prefs.internalThreads);
       if (request.threadGroup.targets.length>1 && !request.threadGroup.placement)
         throw new Error('请先选择每个线程的工作目录或逐个执行。');

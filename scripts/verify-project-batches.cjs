@@ -53,9 +53,34 @@ module.exports=async function({app,win,expect,source,runLog,stateOf,complete,che
   await win.keyboard.press('Escape');
   assert.equal((await runLog()).length,0);
   await expect(input).toHaveValue(command);
+  const folders=()=>fs.readdir(path.join(profile,'thread-workspaces')).catch(e=>{
+    if (e.code!=='ENOENT') throw e;
+    return [];
+  });
+  const originalFolders=await folders();
+  for (const stage of ['probe','workspace']) {
+    await announce(command);
+    await app.evaluate((_,name)=>{globalThis.threadQA.pauseAt=name;},stage);
+    await submit.click();
+    try {
+      await expect.poll(()=>app.evaluate(()=>Boolean(globalThis.threadQA.continue))).toBe(true);
+      await expect(win.locator('#threadSendHelp')).toContainText(stage==='probe'?'正在核对本次参与的智能体':'正在准备工作目录');
+      if (stage==='workspace') {
+        assert.ok((await folders()).length>originalFolders.length);
+        await win.keyboard.press('Escape');
+      } else await win.locator('.thread-form').getByRole('button',{name:'取消'}).click();
+      await expect(win.locator('.thread-form')).toBeHidden();
+    } finally {await app.evaluate(()=>globalThis.threadQA.continue?.());}
+    await expect.poll(()=>win.evaluate(()=>reservations.size)).toBe(0);
+    await expect.poll(folders).toEqual(originalFolders);
+    await expect(input).toHaveValue(command);
+    assert.equal((await runLog()).length,0);
+  }
+  console.log('Cancelling during live checks and after staging copies preserved the draft and started no turns.');
   await announce(command);
   await send();
   const group=await complete();
+  assert.deepEqual(await app.evaluate(()=>globalThis.threadQA.lastProbe),['codex','claude']);
   assert.equal(group.linked.length,2);
   const starts=await runLog();
   const codex=starts.find(r=>r.harness==='codex' && !r.parent);
@@ -72,6 +97,20 @@ module.exports=async function({app,win,expect,source,runLog,stateOf,complete,che
   console.log('Reviewed roster, exact per-agent prompts and three independent working directories passed.');
 
   await source('qwen');
+  await announce('新建两个线程，第二个让 Gemini CLI 核对数据，第一个让 Codex 写提纲');
+  await expect(win.locator('#threadRoute')).toHaveValue('codex');
+  await expect(win.locator('#threadRoute1')).toHaveValue('gemini');
+  await expect(win.locator('#threadPrompt')).toHaveValue('写提纲');
+  await expect(win.locator('#threadPrompt1')).toHaveValue('核对数据');
+  await win.keyboard.press('Escape');
+  await announce('新建两个线程，一个负责写提纲，另一个负责查资料');
+  await expect(win.locator('#threadPrompt')).toHaveValue('写提纲');
+  await expect(win.locator('#threadPrompt1')).toHaveValue('查资料');
+  await win.keyboard.press('Escape');
+  await announce('用 Codex 和千问新建两个线程，第一个让千问写提纲，第二个让 Codex 写摘要');
+  await expect(win.locator('#threadPrompt')).toHaveValue('');
+  await expect(submit).toBeDisabled();
+  await win.keyboard.press('Escape');
   await announce('用 Codex 和 Claude Code 新建两个线程，分别让前者写提纲、前者核对数据');
   await expect(win.locator('#threadPrompt')).toHaveValue('');
   await expect(submit).toBeDisabled();

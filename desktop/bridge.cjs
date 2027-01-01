@@ -173,19 +173,25 @@ async function currentHarnessVersion(paths,harness,signal) {
   } catch { return ''; }
 }
 
-async function listHarnesses(paths,strict = false) {
+async function listHarnesses(paths,strict = false,participants) {
   const {executable,env}=paths;
+  const scoped=participants!==undefined;
+  if (scoped && (!strict || env?.COGNIX_MANAGED_ONLY!=='1' || !Array.isArray(participants) ||
+      !participants.length || participants.some(id=>!harnesses.includes(id))))
+    throw new Error('请核对参与本次项目线程的受管智能体。');
+  const ids=scoped ? [...new Set(participants)] : harnesses;
   try {
     if (paths.storageError) throw new Error(paths.storageError);
     if (!executable) throw new Error('未找到 Rust 桥接程序，请重新构建或安装 CogniX。');
-    const { stdout } = await exec(executable, ['probe'], {
+    const { stdout } = await exec(executable, scoped ? ['probe-managed',...ids] : ['probe'], {
       env, windowsHide: true, timeout:harnessProbeTimeout, maxBuffer: 512 * 1024,
     });
     const catalog = JSON.parse(stdout).harnesses;
     if (!Array.isArray(catalog)) throw new Error('Rust 桥接程序返回了无效的检测结果。');
-    if (strict && harnesses.some(id => !catalog.some(item => item?.id === id && typeof item.available === 'boolean')))
-      throw new Error('Rust 桥接程序未能确认所有本机 CLI 的状态。');
-    return Promise.all(harnesses.map(async id => {
+    if (strict && (scoped && catalog.length!==ids.length ||
+        ids.some(id => !catalog.some(item => item?.id === id && typeof item.available === 'boolean'))))
+      throw new Error('Rust 桥接程序未能确认所需 CLI 的状态。');
+    return Promise.all(ids.map(async id => {
       const item = catalog.find(entry => entry.id === id);
       const available = item?.available === true;
       const version = await installationVersion(item);

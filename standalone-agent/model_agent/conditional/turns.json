@@ -1,0 +1,10 @@
+[
+  {
+    "op": "resolve",
+    "hypothesis": "If the formatter keeps at most two dots, 'X...Y' returns 'x..y'. Otherwise it returns 'x.y'.",
+    "body": "return x.s.toLowerCase().replace(/[.]+/g, '.');",
+    "alternative": "return x.s.toLowerCase().replace(/[.]+/g, dots => dots.slice(0, 2));",
+    "inputs": ["X...Y"],
+    "compare": false
+  }
+]

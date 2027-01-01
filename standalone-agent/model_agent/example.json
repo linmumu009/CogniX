@@ -1,0 +1,15 @@
+{
+  "text": "Migrate an inventory key. Trim and lowercase. A deployment may preserve or collapse repeated colons.",
+  "public": [
+    {"input": {"s": " A "}, "output": "a"},
+    {"input": {"s": "B:C"}, "output": "b:c"},
+    {"input": {"s": ""}, "output": ""}
+  ],
+  "sources": {
+    "legacy": {"A::B": "a::b", "Y:::Z": "y:::z"},
+    "contract": {"A::B": "a:b", "Y:::Z": "y:z"}
+  },
+  "required": ["contract"],
+  "budget": 3,
+  "minimum": 1
+}

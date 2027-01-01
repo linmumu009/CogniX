@@ -101,6 +101,7 @@ CogniX 会按 CLI 和版本分别保存批准方式。切回旧版本时会恢�
 - 全绿后的独立复核 · [第七阶段报告](standalone-agent/RESPONSIBILITY-VERIFICATION.md) · [查看 146 个起点](standalone-agent/RESPONSIBILITY.html) · [离线重放](standalone-agent/RESPONSIBILITY.md) · 在相同补丁上比较已有验收、固定扩展和自主实验，分开看人工配对、现场初稿和历史遗漏的交付结果。
 - 上游历史复验 · [八次真实修复与费用](standalone-agent/RESPONSIBILITY-HISTORY.md) · [查看 24 份记录](standalone-agent/RESPONSIBILITY-HISTORY.html) · 用后续回归测试复核交付，区分找到遗漏、修好问题与误拦正确修改。
 - 独立工程 Agent · [命令行示例](standalone-agent/INTEGRATED.md) · [四种 Agent 的原子流程图](standalone-agent/AGENT-LOOPS.html) · [第十阶段四方实测与能力取舍](standalone-agent/INTEGRATED-RESULTS.md) · [交互查看器](standalone-agent/INTEGRATED.html) · [离线核验](standalone-agent/INTEGRATED-REPLAY.md) · 在临时副本中定位、修改、查证写入并验证交付。
+- 模型主导的实验与交付 · [第十二阶段用法与实测](standalone-agent/MODEL-AGENT.md) · [事前约定](standalone-agent/checks/twelve/PROTOCOL.md) · 模型编写候选、构造输入并根据反证改稿。主机保留验收和预算约束。四组实测中，首轮筛选与多轮交付结论相同，另有可离线试用的条件交付动作。
 - 自主决策与纠错 · [第十一阶段结果](standalone-agent/DELIBERATION.md) · [自己选问并查看改判](standalone-agent/DELIBERATION.html) · [运行与复核](standalone-agent/DELIBERATION-REPLAY.md) · [实验约定](standalone-agent/checks/eleven/PROTOCOL.md) · 同一批初稿的 24 个部署中，直接交付通过 10 组，按覆盖度通过 18 组，只查分歧通过 22 组。另查候选共同出错时，独立实现能否帮助推翻首选。
 - 前提检验 · [第九阶段实测](standalone-agent/PREMISES.md) · [逐项查看](standalone-agent/PREMISES.html) · [离线复核](standalone-agent/PREMISES-REPLAY.md) · 对照真实库，验证未拆开的条件和修复新引入的限制。
 - 交付裁决 · [第八阶段实测](standalone-agent/ADJUDICATION.md) · [逐件查看裁决与费用](standalone-agent/ADJUDICATION.html) · [离线重放](standalone-agent/ADJUDICATION-REPLAY.md) · 在 16 组上游修复与现场初稿上区分预测失败、实际违约和修复后的交付。

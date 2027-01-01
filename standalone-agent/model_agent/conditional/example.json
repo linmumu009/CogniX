@@ -1,0 +1,16 @@
+{
+  "text": "Migrate the tag editor. Lowercase letters. In a run of dots the deployment keeps either one dot or at most two. Match the required formatter.",
+  "public": [
+    {"input": {"s": "A"}, "output": "a"},
+    {"input": {"s": "A.B"}, "output": "a.b"},
+    {"input": {"s": ""}, "output": ""}
+  ],
+  "alphabet": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz.",
+  "max_length": 24,
+  "sources": {
+    "formatter": "return x.s.toLowerCase().replace(/[.]{3,}/g, '..');"
+  },
+  "required": ["formatter"],
+  "budget": 4,
+  "minimum": 1
+}

@@ -1,0 +1,18 @@
+[
+  {
+    "op": "probe",
+    "hypothesis": "A repeated colon is literal.",
+    "body": "return x.s.trim().toLowerCase();",
+    "alternative": "return x.s.trim().toLowerCase().replace(/:+/g, ':');",
+    "inputs": ["A::B"],
+    "compare": true
+  },
+  {
+    "op": "deliver",
+    "hypothesis": "The requested contract collapses runs of colons, including longer runs.",
+    "body": "return x.s.trim().toLowerCase().replace(/:+/g, ':');",
+    "alternative": "",
+    "inputs": ["Y:::Z"],
+    "compare": false
+  }
+]

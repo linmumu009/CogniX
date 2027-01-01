@@ -6,7 +6,9 @@
 
 ## 在真实副本中独立工作
 
-[独立程序与示例](INTEGRATED.md) · [第十阶段结果与取舍](INTEGRATED-RESULTS.md) · [交互查看任务和补丁](INTEGRATED.html) · [核验与重放](INTEGRATED-REPLAY.md) · [预先固定的规则](checks/tenth/PROTOCOL.md)
+[独立程序与示例](INTEGRATED.md) · [三种 Agent 的原子流程图](AGENT-LOOPS.html) · [第十阶段结果与取舍](INTEGRATED-RESULTS.md) · [交互查看任务和补丁](INTEGRATED.html) · [核验与重放](INTEGRATED-REPLAY.md) · [预先固定的规则](checks/tenth/PROTOCOL.md)
+
+下载或在本地用浏览器打开 `AGENT-LOOPS.html`，即可离线对照独立 Agent、DeepSeek Harness 和 ZCode 的主循环。点击节点看输入、输出和源码位置，选择「模型请求」可同时高亮三图中与模型调用有关的环节。可单独导出每张 SVG，也可整页打印。访问 GitHub 上的源码需要联网。
 
 工程 Agent 在隔离副本中定位、修改和验证。运行它需要 Node、QuickJS 和 TypeScript。相同桌面模型下与 Codex、DeepSeek Harness、ZCode 的 32 组主比较中，四方分别合格 29、22、21、23 次。另有 8 组复测与失败稿补测。查看器可离线查看每份补丁，包括事后发现的格式回归。实验统一工具和模型，结果无法直接推断默认产品的表现。
 

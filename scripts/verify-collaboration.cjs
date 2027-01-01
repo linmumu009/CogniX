@@ -132,7 +132,8 @@ async function verify() {
       const id=result.projects.find(row=>row.name==='验收项目').id;
       await window.cognix.projectsChange({type:'savePage',projectId:id,title:'验收页面',text:'PAGE-ORIGINAL'});return id;
     });
-    await close(A);await A.win.locator('#openProjects').click();
+    await close(A);await require('./sidebar-actions-fixture.cjs').revealSidebarActions(A.win);
+    await A.win.locator('#openProjects').click();
     await A.win.locator('#projectPicker').selectOption(projectId);
     await A.win.getByRole('button',{name:'分享项目',exact:true}).click();
     await btn(A,'发布所选内容').click();

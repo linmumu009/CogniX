@@ -270,7 +270,7 @@ window.CognixRealtime = (() => {
         view = null;
       }
       dialog.remove();
-      if (!document.querySelector('dialog[open]')) $('openMedia')?.focus();
+      if (!document.querySelector('dialog[open]')) $('pickFiles')?.focus();
     },{once:true});
     document.body.append(dialog);dialog.showModal();close.focus();
     try {

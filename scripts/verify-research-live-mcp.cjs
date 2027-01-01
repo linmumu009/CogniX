@@ -106,7 +106,7 @@ async function verify() {
     await app.close();app=null;
     page = await start();
     await chooseChatModel(page,provider.id);
-    await page.locator('#researchOptions').click();await page.selectOption('#researchMode','report');await page.click('#applyResearch');
+    await page.locator('#pickFiles').click();await page.locator('#researchOptions').click();await page.selectOption('#researchMode','report');await page.click('#applyResearch');
     await page.fill('#prompt',question);await page.click('#send');
     await expect.poll(async () => {
       if (gateway.errors.length) throw new Error(gateway.errors[0]);

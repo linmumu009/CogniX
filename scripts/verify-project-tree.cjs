@@ -148,7 +148,7 @@ async function verify() {
     const first = disclosure(names[0]);
     await first.focus();
     await page.keyboard.press('Shift+F10');
-    await expect(item('编辑项目')).toBeFocused();
+    await expect(item('项目设置')).toBeFocused();
     await screenshot('02-project-menu');
     await page.keyboard.press('End');
     await expect(item('置顶项目')).toBeFocused();
@@ -186,12 +186,12 @@ async function verify() {
     await launch();
     await expect(pinnedProjects()).toHaveText([names[2]]);
     await desktop.evaluate(w => w.setContentSize(760,615));
-    for (const id of ['openProjects','openBrowser','desktopSettings']) {
+    for (const id of ['toggleSidebarTools','desktopSettings']) {
       await expect(page.locator('#'+id)).toBeInViewport();
     }
     const toggle = page.locator('#toggleSidebarTools');
     await expect(toggle).toHaveAttribute('aria-expanded','false');
-    const additionalControls = ['openTasks','openRemote','openLibrary','openCollaboration','openSchedules']
+    const additionalControls = ['openProjects','openTasks','openRemote','openLibrary','openCollaboration','openSchedules']
       .map(id => page.locator('#'+id));
     for (const control of additionalControls) await expect(control).toBeHidden();
     await revealSidebarActions(page);
@@ -265,11 +265,15 @@ async function verify() {
     await input.press('Escape');
 
     await disclosure(names[1]).press('Shift+F10');
-    await item('编辑项目').press('Enter');
-    const rename = page.getByRole('dialog',{name:'项目设置',exact:true});
+    await item('项目设置').press('Enter');
+    await expect(page.locator('#projectPicker option:checked')).toHaveText(names[1]);
+    await page.locator('[data-project-settings]').click();
+    const rename = page.locator('dialog.project-editor');
     const newName = names[1]+'（已复核）';
     await rename.getByRole('textbox',{name:'项目名称',exact:true}).fill(newName);
     await rename.getByRole('button',{name:'保存项目设置',exact:true}).press('Enter');
+    await expect(rename).toHaveCount(0);
+    await page.keyboard.press('Escape');
     await expect(disclosure(newName)).toBeVisible();
 
     await app.evaluate(({shell}) => {shell.openPath = async folder => {globalThis.cognixProjectFolder = folder; return '';};});
@@ -282,7 +286,7 @@ async function verify() {
     const projectNew = project(names[0]).locator('.project-history-new');
     await expect(projectNew).toBeFocused();
     await projectNew.press('Enter');
-    await expect(page.locator('#currentProjectLabel')).toHaveText(names[0]);
+    await expect(page.locator('#composerProject span')).toHaveText(names[0]);
     const draft = '重启后继续的项目草稿';
     await page.locator('#prompt').fill(draft);
     await expect.poll(() => page.evaluate(async () => {
@@ -298,7 +302,7 @@ async function verify() {
     await launch('light');
     for (const key of ['pinned','projects','recent']) await expect(group(key)).toHaveAttribute('aria-expanded','false');
     await expect(page.locator('#prompt')).toHaveValue(draft);
-    await expect(page.locator('#currentProjectLabel')).toHaveText(names[0]);
+    await expect(page.locator('#composerProject span')).toHaveText(names[0]);
     await group('projects').press('ArrowRight');
     await expect(disclosure(names[0])).toHaveAttribute('aria-expanded','false');
     await screenshot('14-restored-sidebar');

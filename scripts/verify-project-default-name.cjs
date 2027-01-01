@@ -128,6 +128,7 @@ async function verify() {
     checks.push('Sidebar creates with the Chinese folder name and canonical directory while preserving interior spaces and handling a trailing separator.');
 
     const management = manager();
+    await require('./sidebar-actions-fixture.cjs').revealSidebarActions(page);
     await page.locator('#openProjects').click();
     await button(management,'新建项目').click();
     await name.fill(' \u3000 ');

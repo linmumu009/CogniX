@@ -5,6 +5,7 @@
   const speechErrors = new Map([
     ['请选择支持录音转写的 OpenAI 兼容供应商和模型。','Select a compatible transcription provider and model.'],
     ['录音为空、格式不支持或超过 25 MB。','The clip is empty, unsupported, or larger than 25 MB.'],
+    ['听写连接已变化，请重新选择。','The dictation connection changed. Select it again in Model settings.'],
     ['听写已取消。','Dictation was cancelled.'],['朗读已取消。','Read-aloud was cancelled.'],
     ['转写超时，可重试本次录音。','Transcription timed out. You can retry this recording.'],
     ['无法连接转写服务，请检查供应商地址和网络。','Check the transcription provider address and network connection.'],
@@ -56,7 +57,7 @@
     const actions = element('div','dialog-actions media-dock audio-dock');
     body.append(activity.panel,fields);
     dialog.append(head,body,actions);
-    const opener = kind === 'transcribe' ? $('openMedia') : document.activeElement;
+    const opener = kind === 'transcribe' ? $('pickFiles') : document.activeElement;
     const s = {kind,dialog,fields,activity,actions,opener,requesting:false};
     current = s;
     dialog.addEventListener('cancel',event => {event.preventDefault();stop(true);});
@@ -74,7 +75,11 @@
     return el;
   }
 
-  async function dictate() {
+  function settings() {
+    openProviderSettings({selectedId:'media:dictation'});
+  }
+
+  async function dictate(quick = false) {
     const chat = selected();
     if (!chat || window.CognixPrivacy?.settings.historyEnabled === false) {
       notice(t('请在可编辑的聊天草稿中开始听写。','Open an editable chat draft to dictate.'));
@@ -82,10 +87,18 @@
     }
     const s = panel('transcribe',t('听写','Dictation'));
     let selection, devices, recording, route;
+    if (quick) {
+      s.opener = $('dictate');
+      s.dialog.classList.add('quick-dictation');
+    }
     const cancel = control(s,'dictationCancel','取消','Cancel',() => stop(true));
     const record = control(s,'dictationStart','开始录音','Record',start,true,'microphone');
     const finish = control(s,'dictationFinish','结束并转写','Finish and transcribe',finishRecording,true,'stop');
     const retry = control(s,'dictationRetry','转写这段录音','Transcribe this recording',upload,true,'refresh');
+    const configure = quick && control(s,'dictationSettings','听写设置','Dictation settings',() => {
+      stop();
+      settings();
+    });
     const clock = element('time','audio-clock');
     clock.setAttribute('aria-hidden','true');
     s.activity.panel.append(clock);
@@ -109,7 +122,8 @@
       finish.hidden = name !== 'recording';
       retry.hidden = name !== 'recorded';
       s.fields.disabled = !['idle','recorded'].includes(name);
-      s.fields.hidden = s.fields.disabled && name !== 'loading';
+      s.fields.hidden = quick || (s.fields.disabled && name !== 'loading');
+      if (quick) configure.hidden = !failed && name !== 'recorded';
       const [zh,en,icon] = labels[failed && name === 'idle' ? 'unavailable' : name];
       s.activity.set(failed ? 'error' : name,t(zh,en),text,failed ? 'alert' : icon);
       clock.hidden = name !== 'recording';
@@ -133,7 +147,7 @@
         route = selection.value();
         if (!route?.providerId || !route.model) throw new Error(t('请选择转写服务和模型。','Choose a transcription connection and model.'));
         stage('opening',t('正在请求麦克风…','Requesting microphone…'));
-        stream = await window.CognixMedia.capture('dictation',devices.input());
+        stream = await window.CognixMedia.capture('dictation',devices?.input() || '',quick);
         if (current !== s) {stream.getTracks().forEach(track => track.stop());return;}
         const mimeType = ['audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/mp4'].find(type => MediaRecorder.isTypeSupported(type));
         if (!mimeType) throw new Error(t('此设备没有可用的录音格式。','No supported recording format is available.'));
@@ -173,7 +187,9 @@
         recorder.start(400);
         recording = null;
         s.timer = setTimeout(() => s.finish(false),5*60*1000);
-        stage('recording',t('单次最长五分钟。','Up to five minutes per clip.'));
+        stage('recording',quick ? t('最长 5 分钟。结束后发送至 ','Up to 5 minutes. Finish to send to ')+route.name+' · '+route.model :
+          t('单次最长五分钟。','Up to five minutes per clip.'));
+        if (quick) finish.focus();
       } catch (error) {
         if (current !== s) return;
         window.CognixMedia.release('dictation');
@@ -191,7 +207,8 @@
         stage('uploading',t('正在转写…','Transcribing…'));
         const audio = new Uint8Array(await recording.arrayBuffer());
         if (current !== s) return;
-        const result = await window.cognix.media.run('transcribe',{...route,audio,mimeType:recording.type});
+        const result = await window.cognix.media.run('transcribe',{providerId:route.providerId,providerRevision:route.providerRevision,model:route.model,
+          chatId:chat.id,quick,audio,mimeType:recording.type});
         s.requesting = false;
         if (current !== s) return;
         if (selected()?.id !== chat.id || window.CognixPrivacy?.settings.historyEnabled === false) {
@@ -208,6 +225,15 @@
     }
     stage('loading',t('正在读取设备和连接…','Loading devices and connections…'));
     try {
+      if (quick) {
+        const saved = await window.cognix.media.dictation();
+        if (current !== s) return;
+        if (!saved) {stop();settings();return;}
+        selection = {value:() => saved,available:() => true};
+        s.stage = 'idle';
+        await start();
+        return;
+      }
       selection = await window.CognixMedia.connectionControls(s.fields,{kind:'transcribe',providerId:chat.providerId});
       if (current !== s) return;
       devices = await window.CognixMedia.devices(s.fields,{input:true});
@@ -308,5 +334,5 @@
     } catch (error) {if (current === s) s.activity.set('error',t('无法朗读','Reading unavailable'),errorText(error),'alert');}
     finally {s.requesting = false;}
   }
-  window.CognixSpeech = {dictate,read,stop};
+  window.CognixSpeech = {dictate,quick:() => dictate(true),read,stop};
 })();

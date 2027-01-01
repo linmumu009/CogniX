@@ -68,13 +68,6 @@
 #sidebar .history-placeholder {margin:4px 0 6px; padding-inline:var(--history-row-inset); line-height:18px}
 #sidebar .history-group + .history-group {margin-top:10px}
 #sidebar .history-project + .history-project {margin-top:1px}
-#sidebar .sidebar-tools {
-  flex:0 0 auto;
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  margin-block-start:5px;
-}
-#sidebar .sidebar-tools .nav-action {min-height:29px; gap:5px; padding-inline:5px; font-size:12px}
 #sidebar :is(.new-chat,.nav-action) > i:first-child svg,
 #sidebar :is(.history-tool,.history-add-project,.history-disclosure,.session-open,.session-menu,.project-history-new) svg {
   width:var(--icon-size);
@@ -260,6 +253,5 @@
 }
 @media(max-height:680px) {
   .history-header {margin-block-start:6px}
-  #sidebar .sidebar-tools .nav-action {min-height:25px}
   #sidebar #sessions {flex-basis:120px; min-height:84px}
 }

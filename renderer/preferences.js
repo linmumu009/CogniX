@@ -62,6 +62,7 @@
     ['shell','#pref-pet','浮动伙伴','Floating companion','宠物 quick chat'],
     ['shell','#pref-windowsIntegration','Windows 入口','Windows integration','开始菜单 右键 start menu','system'],
     ['account','#preferencesUsage','账号、套餐与额度','Account, plan and limits','用量 配额 subscription usage quota'],
+    ['providers','#dictationModel','听写模型','Dictation model','麦克风 录音 语音转文字 转写 microphone speech transcription whisper'],
     ['providers','.connection-form input[type=password]','API 密钥','API key','凭证 鉴权 token credentials password'],
     ['agents','#pref-harness-storage','智能体安装位置','Agent installation folder','下载 存储 迁移 目录 路径 空间 移动 CLI download location storage disk path move'],
     ['agents','#preference-approval-heading','CLI 默认批准方式','CLI approval defaults','请求批准 按需批准 自动批准 审批 permission approval Codex Gemini Qwen Step Antigravity ZCode'],
@@ -299,7 +300,11 @@
           const target = page.section.querySelector(item.target);
           if (target || item.id !== 'providers') return target;
           const directory = page.section.querySelector('.connection-nav');
-          if (!directory?.querySelector('[data-method=account][aria-current=true]')) return null;
+          if (item.target === '#dictationModel') {
+            directory?.querySelector('[data-method=dictation]:not([aria-current=true])')?.click();
+            return null;
+          }
+          if (!directory?.querySelector(':is([data-method=account],[data-method=dictation])[aria-current=true]')) return null;
           const apiEntry = directory.querySelector('[data-method=api]');
           apiEntry?.click();
           return page.section.querySelector(item.target);

@@ -120,13 +120,13 @@ window.CognixMedia = (() => {
     return {input:() => mic?.value || '',output:() => speaker?.value || ''};
   }
 
-  async function capture(purpose,deviceId) {
+  async function capture(purpose,deviceId,quick = false) {
     if (microphone) throw new Error(t('请先停止当前的麦克风操作。','Stop the current microphone session first.'));
     if (!navigator.mediaDevices?.getUserMedia) throw new Error(t('本机无法访问麦克风。','Microphone access is unavailable.'));
     const current = {purpose,token:crypto.randomUUID(),stream:null};
     microphone = current;
     try {
-      if (!await bridge().requestMic(purpose,current.token) || microphone !== current)
+      if (!await bridge().requestMic(purpose,current.token,quick) || microphone !== current)
         throw new Error(t('本次麦克风授权已取消。','Microphone access was declined or cancelled.'));
       const stream = await navigator.mediaDevices.getUserMedia({audio:deviceId ? {deviceId:{exact:deviceId}} : true,video:false});
       if (microphone !== current) {
@@ -139,7 +139,7 @@ window.CognixMedia = (() => {
       return stream;
     } catch (error) {
       if (microphone === current) release(purpose);
-      if (error.name === 'NotAllowedError') throw new Error(t('系统拒绝麦克风访问。请检查 Windows 麦克风隐私设置。','Microphone access was denied. Check Windows microphone privacy settings.'));
+      if (error.name === 'NotAllowedError') throw new Error(t('系统拒绝麦克风访问。请检查系统的麦克风隐私设置。','Microphone access was denied. Check your system microphone privacy settings.'));
       if (['NotFoundError','OverconstrainedError'].includes(error.name)) throw new Error(t('找不到所选麦克风，可改用系统默认设备。','The selected microphone is unavailable. Try the system default.'));
       throw error;
     }
@@ -183,16 +183,16 @@ window.CognixMedia = (() => {
         control.append(CognixIcon(icon),element('span','',label));
         control.id = id;body.append(control);
       }
-    },{anchor:$('openMedia')});
+    },{anchor:$('pickFiles')});
   }
   function wire() {
-    const control = $('openMedia'), media = window.cognix?.media;
+    const control = $('dictate'), media = window.cognix?.media;
     if (!media) return;
     control.hidden = false;
-    const hint = () => {control.dataset.surfaceHint = t('图像与语音','Images and voice');};
+    const hint = () => {control.dataset.surfaceHint = t('听写','Dictate');control.setAttribute('aria-label',control.dataset.surfaceHint);};
     hint();
     document.addEventListener('cognix:language',hint);
-    control.onclick = show;
+    control.onclick = () => window.CognixSpeech.quick();
     media.onStop(stopAudio);
     window.addEventListener('pagehide',stopAudio);
     document.addEventListener('visibilitychange',() => {if (document.hidden) stopAudio();});
@@ -200,5 +200,5 @@ window.CognixMedia = (() => {
       if (document.querySelector('[data-media-devices]')) void updateDevices().catch(() => {});
     });
   }
-  return {connectionControls,activity,devices,capture,release,setOutput,syncChat,wire};
+  return {show,connectionControls,activity,devices,capture,release,setOutput,syncChat,wire};
 })();

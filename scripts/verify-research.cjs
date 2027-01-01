@@ -72,7 +72,7 @@ async function verify() {
     await expect(shell.locator('#referenceSelection')).toBeEnabled();
   };
   async function options(mode,tabId) {
-    await win.locator('#researchOptions').click();await win.locator('#researchMode').selectOption(mode);
+    await win.locator('#pickFiles').click();await win.locator('#researchOptions').click();await win.locator('#researchMode').selectOption(mode);
     if (tabId) await win.locator('#researchTab').selectOption(tabId);
     await win.locator('#applyResearch').click();
   }
@@ -109,7 +109,7 @@ async function verify() {
     await close();await launch(profile);
     await chooseChatModel(win,'research-gateway');
     chatId=(await saved()).selected;
-    await win.locator('#openBrowser').click();await findShell();await visit(a,'OLD_QUOTE_A');
+    await require('./sidebar-actions-fixture.cjs').openBrowser(win);await findShell();await visit(a,'OLD_QUOTE_A');
     assert.equal(await remote(a.url,true),'OLD_QUOTE_A');
     await shell.locator('#referenceSelection').click();await expect(win.locator('#attachments')).toContainText('Research');
 

@@ -1,8 +1,3 @@
-#currentProjectLabel {
-  overflow:hidden;
-  text-overflow:ellipsis;
-  white-space:nowrap;
-}
 .project-dialog { width:min(560px, calc(100% - 30px)); }
 .project-editor { width:min(530px, calc(100% - 30px)); }
 .project-body { padding:16px 18px; }

@@ -107,7 +107,7 @@ async function verify() {
     await win.getByRole('button',{name:'移除 original.pdf',exact:true}).click();
     await expect(win.locator('#send')).toBeEnabled();
 
-    await win.locator('#openMedia').click();
+    await win.locator('#pickFiles').click();await win.locator('#openMedia').click();
     await win.locator('#openMediaImages').click();
     await win.locator('[data-media-provider]').selectOption('image-studio');
     await win.locator('#imagePrompt').fill('生成一张绿色方块作为附件');

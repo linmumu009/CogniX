@@ -23,6 +23,8 @@
 }
 #modal[data-surface=image-studio] > .modal-head,:is(.speech-dialog,.realtime-dialog) > .modal-head {flex:none}
 :is(.speech-dialog,.realtime-dialog) {width:min(540px,calc(100% - 24px))}
+.speech-dialog.quick-dictation {width:min(420px,calc(100% - 24px))}
+.quick-dictation .audio-copy {overflow-wrap:anywhere}
 .realtime-body,.speech-panel {min-height:0;overflow:auto;display:grid;gap:12px;padding:14px;scrollbar-width:thin}
 .realtime-options,.speech-panel fieldset {display:grid;gap:11px;padding:0;margin:0;border:0;min-width:0}
 .media-dock.dialog-actions {

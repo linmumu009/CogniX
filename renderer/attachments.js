@@ -450,8 +450,19 @@ function addMaterials() {
       {label:materialText('生成或编辑图片…','Generate or edit an image…'),icon:'image',
         run:() => Promise.resolve(window.CognixMediaImages.open(chat)).catch(error => notice(error.message))},
     ];
-    for (const {label,icon,run} of actions) {
-      const action = button('','dialog-option material-entry',() => {closeModal();run();});
+    if (api.browser) actions.push({id:'researchOptions',label:materialText('本轮网页工具','Web tools for this turn'),
+      icon:'globe',run:() => CognixResearch.options(chat)});
+    if (api.media) actions.push({id:'openMedia',label:materialText('图像与语音','Images and voice'),
+      icon:'image-voice',run:() => CognixMedia.show()});
+    for (const {id,label,icon,run} of actions) {
+      const action = button('','dialog-option material-entry',() => {
+        if (!id) closeModal();
+        run();
+      });
+      if (id) {
+        action.id = id;
+        if (id === 'researchOptions') CognixResearch.decorate(action,chat);
+      }
       action.append(CognixIcon(icon),element('span','',label));
       body.append(action);
     }

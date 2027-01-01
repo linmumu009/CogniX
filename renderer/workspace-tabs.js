@@ -104,8 +104,9 @@ window.CognixWorkspaceTabs = (() => {
       const entries=Object.entries(definitions).slice(1).map(([id,[icon,zh,en]])=>({
         id:'wbTool-'+id,icon,label:uiText(zh,en),action:()=>open(id)
       }));
-      if ($('openBrowser') && !$('openBrowser').disabled)
-        entries.push({icon:'globe',label:uiText('网页浏览器','Web browser'),action:()=>$('openBrowser').click()});
+      if (window.cognix?.browser)
+        entries.push({id:'openBrowser',icon:'globe',label:uiText('网页浏览器','Web browser'),
+          action:()=>CognixResearch.openBrowser(selected()).catch(error=>notice(error.message))});
       entries.push({separator:true},{id:'workbenchRefresh',icon:'refresh',label:uiText('刷新当前视图','Refresh view'),action:refresh});
       if (host.scrollWidth>host.clientWidth) entries.push({
         label:uiText('已打开的标签','Open tabs'),icon:'layers',

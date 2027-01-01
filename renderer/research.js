@@ -69,7 +69,9 @@ window.CognixResearch = (() => {
     return () => ({mode:select.value});
   }
 
+  let busy = false;
   function options(chat) {
+    if (busy || !api?.browser || chat !== selected()) return;
     openModal(t('本轮网页工具','Web tools for this turn'),body => {
       const pane = element('div','research-settings');
       body.append(pane);
@@ -120,20 +122,32 @@ window.CognixResearch = (() => {
         openBrowser(chat).then(closeModal).catch(e => notice(errorText(e)));
       }),button(t('研究记录','Research history'),'dialog-btn',history));
       pane.append(actions);
-    },{anchor:$('researchOptions')});
+    },{anchor:$('pickFiles')});
   }
 
-  function sync(chat,busy) {
-    const control = $('researchOptions'), current = choice(chat);
+  function sync(chat,locked) {
+    busy = locked;
+    const control = $('researchOptions');
+    if (control) decorate(control,chat);
+    const detail = choiceDetail(chat);
+    const add = $('pickFiles');
+    add.toggleAttribute('data-web-active',Boolean(detail));
+    if (detail) add.setAttribute('aria-description',detail);
+    else add.removeAttribute('aria-description');
+  }
+  function decorate(control,chat) {
+    const detail = choiceDetail(chat);
     control.disabled = busy;
-    const detail = [
-      current.mode === 'off' ? t('检索已关','Search off') : current.mode !== 'native' && label(current.mode),
-      current.browserTool && t('标签工具','Tab tools'),
-    ].filter(Boolean).join(' · ');
-    control.dataset.surfaceHint = [t('本轮网页工具','Web tools for this turn'),detail].filter(Boolean).join(' · ');
     control.dataset.active = String(Boolean(detail));
     if (detail) control.setAttribute('aria-description',detail);
     else control.removeAttribute('aria-description');
+  }
+  function choiceDetail(chat) {
+    const current = choice(chat);
+    return [
+      current.mode === 'off' ? t('检索已关','Search off') : current.mode !== 'native' && label(current.mode),
+      current.browserTool && t('标签工具','Tab tools'),
+    ].filter(Boolean).join(' · ');
   }
 
   function brief(mode,prompt) {
@@ -339,12 +353,6 @@ window.CognixResearch = (() => {
       if (!back || $('modal').dataset.surface !== 'research-source') return;
       event.preventDefault();back.click();
     });
-    $('openBrowser').onclick = () => openBrowser(selected()).catch(e => notice(errorText(e)));
-    const control = $('researchOptions');
-    if (api?.browser) {
-      control.hidden = false;
-      control.onclick = () => options(selected());
-    }
     document.addEventListener('cognix:privacy',event => {
       if (event.detail?.historyEnabled === false) {
         choices = new WeakMap();
@@ -353,5 +361,5 @@ window.CognixResearch = (() => {
     });
     api?.browser?.onReference(reference);
   }
-  return {openBrowser,history,report,retryChoice,choice,clear:chat => choices.delete(chat),sync,brief,updateReport,wire};
+  return {openBrowser,options,decorate,get available(){return Boolean(api?.browser && !busy);},history,report,retryChoice,choice,clear:chat => choices.delete(chat),sync,brief,updateReport,wire};
 })();

@@ -99,7 +99,7 @@ async function verify() {
       webContents.getAllWebContents().some(contents => contents.getURL() === url),webURL)).toBe(true);
     await page.bringToFront();
     await page.locator('#prompt').fill('仍可编辑的原文字草稿');
-    await page.locator('#openMedia').click();await page.locator('#openMediaRealtime').click();
+    await page.locator('#pickFiles').click();await page.locator('#openMedia').click();await page.locator('#openMediaRealtime').click();
     const pane = page.locator('#realtimeDialog'), button = name => pane.getByRole('button',{name,exact:true});
     await pane.locator('[data-media-provider]').selectOption('voice-test');
     await pane.locator('[data-media-model]').selectOption('rtc-test');
@@ -127,7 +127,7 @@ async function verify() {
     await expect.poll(() => app.evaluate(() => typeof globalThis.finishDeviceConsent)).toBe('function');
     await button('关闭').click();await expect(pane).toHaveCount(0);
     await expect(page.locator('#prompt')).toHaveValue('仍可编辑的原文字草稿');
-    await page.locator('#openMedia').click();await page.locator('#openMediaRealtime').click();
+    await page.locator('#pickFiles').click();await page.locator('#openMedia').click();await page.locator('#openMediaRealtime').click();
     await pane.getByLabel('通话音色').selectOption('cedar');
     await button('识别音频设备').click();
     const microphone = pane.locator('[data-media-input]');
@@ -234,7 +234,7 @@ async function verify() {
       await expect(pane.locator('.audio-activity')).toHaveAttribute('data-phase','connecting');
       await snapshot(app,page,'voice-connecting-dark');
       await page.keyboard.press('Escape');
-      await expect(page.locator('#openMedia')).toBeFocused();
+      await expect(page.locator('#pickFiles')).toBeFocused();
     } else await button('关闭').click();
     await expect.poll(noMic).toBe(true);
     await expect(page.locator('#prompt')).toHaveValue('仍可编辑的原文字草稿');
@@ -248,13 +248,15 @@ async function verify() {
       const mini = await opened;
       await expect(mini.locator('html')).toHaveAttribute('data-window-kind','mini');
       await layout(app,mini,{width:360,height:310,theme:'dark',fontSize:'extra-large'});
-      const trigger = mini.locator('#openMedia');
+      const trigger = mini.locator('#pickFiles');
       await trigger.focus();
       await mini.keyboard.press('Enter');
+      await mini.locator('#openMedia').press('Enter');
       await expect(mini.locator('#openMediaRealtime')).toBeVisible();
       await mini.keyboard.press('Escape');
       await expect(trigger).toBeFocused();
       await mini.keyboard.press('Enter');
+      await mini.locator('#openMedia').press('Enter');
       await mini.locator('#openMediaRealtime').press('Enter');
       await expect(mini.getByRole('button',{name:'开始通话'})).toBeEnabled();
       assert.ok(await fits(mini,'#realtimeDialog .media-dock'));

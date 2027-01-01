@@ -57,7 +57,7 @@ async function verify() {
     await expect(win.locator('html')).toHaveAttribute('data-window-kind','main');
   }
   async function openDictation() {
-    await win.locator('#openMedia').click();
+    await win.locator('#pickFiles').click();await win.locator('#openMedia').click();
     await win.locator('#openMediaDictation').click();
     await win.locator('[data-media-provider]').selectOption('dictation-test');
     await win.locator('[data-media-model]').selectOption('gpt-transcribe');

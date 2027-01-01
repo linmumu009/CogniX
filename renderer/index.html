@@ -190,14 +190,11 @@
       </div>
       <div id="historyFilters" class="history-filters" hidden></div>
       <nav id="sessions" aria-labelledby="historyHeading"></nav>
-      <div class="sidebar-tools">
-        <button class="nav-action" id="openProjects" aria-haspopup="dialog" title="管理项目与 Space"><i data-icon="folder"></i><span id="currentProjectLabel">项目与 Space</span></button>
-        <button class="nav-action" id="openBrowser"><i data-icon="globe"></i><span>网页浏览器</span></button>
-      </div>
       <div class="sidebar-footer">
         <button type="button" class="nav-action" id="clientUpdateButton" aria-haspopup="dialog" aria-controls="clientUpdateDialog" hidden><i id="clientUpdateIcon" aria-hidden="true"></i><span id="clientUpdateLabel"></span></button>
         <button type="button" class="nav-action" id="toggleSidebarTools" aria-controls="extraSidebarTools" aria-expanded="false"><i data-icon="more" aria-hidden="true"></i><span id="sidebarToolsLabel">更多</span><i class="sidebar-tools-chevron" data-icon="chevron-down" aria-hidden="true"></i></button>
         <div id="extraSidebarTools" role="group" aria-labelledby="sidebarToolsLabel" hidden>
+          <button class="nav-action" id="openProjects" aria-haspopup="dialog"><i data-icon="folder"></i><span>项目与 Space</span></button>
           <button class="nav-action" id="openTasks" aria-haspopup="dialog"><i data-icon="list"></i><span>任务运行</span><small id="taskCount" hidden></small></button>
           <button class="nav-action" id="openLibrary" aria-haspopup="dialog"><i data-icon="library"></i><span>资料库</span></button>
           <button class="nav-action" id="openSchedules" aria-haspopup="dialog"><i data-icon="calendar"></i><span>计划任务</span></button>
@@ -298,8 +295,6 @@
               <div class="compose-utilities">
                 <button type="button" id="pickFiles" class="icon-btn attach-btn" title="添加附件或引用" aria-label="添加附件或引用" aria-haspopup="dialog" aria-controls="modal" aria-expanded="false"><i data-icon="plus"></i></button>
                 <button type="button" id="composerApproval" class="approval-trigger" aria-haspopup="menu" aria-expanded="false" hidden><i data-icon="task-approval" aria-hidden="true"></i><span></span></button>
-                <button type="button" id="researchOptions" class="icon-btn" aria-haspopup="dialog" aria-controls="modal" aria-expanded="false" aria-label="本轮网页工具" hidden><i data-icon="globe" aria-hidden="true"></i></button>
-                <button type="button" id="openMedia" class="icon-btn" aria-haspopup="dialog" aria-controls="modal" aria-expanded="false" aria-label="图像与语音" hidden><i data-icon="image-voice" aria-hidden="true"></i></button>
                 <button id="acceptPrediction" type="button" aria-keyshortcuts="Tab" hidden>Tab ↹</button>
               </div>
               <input type="file" id="fileInput" multiple hidden>
@@ -309,6 +304,7 @@
                   <button type="button" id="pickHarness" class="tool-pill" aria-haspopup="dialog" aria-controls="modal" aria-expanded="false"><img class="provider-mark" id="currentMark" alt=""><span id="currentHarness">Codex</span><i data-icon="chevron-down"></i></button>
                   <button type="button" id="pickModel" class="tool-pill model-pill" aria-haspopup="dialog" aria-controls="modal" aria-expanded="false"><span id="currentModel"><span id="currentProvider" hidden></span><span id="currentModelName">默认模型</span><span id="currentEffort"></span></span><i data-icon="chevron-down"></i></button>
                 </div>
+                <button type="button" id="dictate" class="icon-btn" aria-label="听写" hidden><i data-icon="microphone" aria-hidden="true"></i></button>
                 <button id="send" type="submit" aria-label="发送消息" title="发送消息" disabled><i data-icon="arrow-up"></i></button>
               </div>
             </div>

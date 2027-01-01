@@ -1,0 +1,50 @@
+name: Composer and dictation desktop checks
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/composer-dictation]
+    paths:
+      - 'desktop/**'
+      - 'renderer/**'
+      - 'scripts/verify-quick-dictation.cjs'
+      - 'scripts/macos.mjs'
+      - 'scripts/app-payload.mjs'
+      - 'scripts/windows.mjs'
+      - '.github/workflows/quick-dictation.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [windows-2025, macos-26, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    env:
+      COGNIX_PLAYWRIGHT_ROOT: ${{ github.workspace }}/build/voice-qa
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Install development dependencies
+        run: |
+          npm ci --ignore-scripts
+          npm install --prefix build/voice-qa --no-package-lock --no-audit --no-fund playwright@1.65.2
+          npm run build:shared
+          npm run native
+      - if: runner.os == 'macOS'
+        run: node scripts/macos.mjs runtime
+      - if: runner.os == 'Windows'
+        run: node scripts/windows.mjs runtime
+      - name: Verify provider binding and audio permissions
+        run: node --test desktop/providers.test.cjs desktop/media*.test.cjs
+      - name: Verify the project menu, browser, tools and dictation in Electron
+        run: node scripts/verify-quick-dictation.cjs

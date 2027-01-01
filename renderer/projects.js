@@ -305,9 +305,9 @@
     return {tools,footer,annotations,versions,getNotes:() => notes};
   }
 
-  function open({activeId = null, copyDraft, onSelect, onChange, onSource}) {
+  function open({activeId = null, settingsId, copyDraft, onSelect, onChange, onSource}) {
     if (document.getElementById('projectsDialog')) return;
-    const {dialog, body} = makeDialog(uiText('项目与 Space'), 'project-dialog');
+    const {dialog, body} = makeDialog(settingsId ? uiText('项目设置','Project settings') : uiText('项目与 Space'), 'project-dialog');
     dialog.id = 'projectsDialog';
     const picker = element('select', 'project-select');
     picker.id = 'projectPicker';
@@ -324,7 +324,7 @@
     const status = element('p', 'project-feedback', uiText('正在读取项目…'));
     status.setAttribute('role', 'status');
     body.append(toolbar, details, footer, status);
-    let catalog, currentId = activeId, section = copyDraft ? 'pages' : 'materials', revision = 0;
+    let catalog, currentId = settingsId || activeId, section = copyDraft ? 'pages' : 'materials', revision = 0;
     const views = {materials:{query:'',sort:'default'},pages:{query:'',sort:'default'}};
     const current = () => catalog?.projects.find(project => project.id === currentId);
 
@@ -718,7 +718,7 @@
       currentSection.setAttribute('aria-current','page');
       breadcrumb.append(projectName,CognixIcon('chevron-right'),currentSection);
       const actions = element('div', 'project-actions');
-      const projectSettings = button(uiText('项目设置'), 'dialog-btn', () => settings(project));
+      const projectSettings = button(settingsId ? uiText('编辑项目','Edit project') : uiText('项目设置'), 'dialog-btn', () => settings(project));
       projectSettings.dataset.projectSettings = '';
       actions.append(button(uiText('进入项目对话'), 'dialog-btn primary', () => enter(project.id)),
         projectSettings,
@@ -774,6 +774,7 @@
     dialog.addEventListener('close',() => document.removeEventListener('cognix-projects-changed',syncCatalog),{once:true});
     dialog.showModal();
     void load();
+    return dialog;
   }
 
   window.CognixProjects = {open,edit:editProject,create:onSave => editProject(null,onSave)};

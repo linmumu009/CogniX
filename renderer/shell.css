@@ -360,20 +360,21 @@ html:not([data-window-kind=quick],[data-window-kind=mini]) #composer .tool-pill 
 body:has(#modal[open][data-surface=chat-model-picker]) .composer-route-notice {visibility: hidden}
 .compose-utilities, .compose-actions {display: flex; align-items: center; min-width: 0; gap: 3px}
 .compose-actions {justify-self: end; max-width: min(100%, 30rem); gap: clamp(5px, 1.2cqw, 9px)}
-.compose-utilities :is(#researchOptions,#openMedia) {width: 30px; height: 30px; flex: none}
-.compose-utilities :is(#researchOptions,#openMedia) svg {width: 20px; height: 20px}
+#dictate {width: 30px; height: 30px; flex: none}
+#dictate svg {width: 20px; height: 20px}
 .compose-tools button:focus-visible {outline-offset: 1px}
 .attach-btn {flex: none; border-color: var(--line); background: var(--work-quiet)}
 #composer button[aria-expanded=true] {background: var(--work-selected); color: var(--ink)}
 #composer button[aria-expanded=true]:enabled:hover {background: var(--work-hover)}
 #composer button[aria-expanded=true]:enabled:active,
 :root:not([data-high-contrast=true]) #composer .attach-btn:enabled:active {background: var(--work-pressed)}
-#researchOptions[data-active=true] {box-shadow: inset 0 -2px currentColor}
+#pickFiles[data-web-active] {box-shadow: inset 0 -2px currentColor}
+#dictate {color:var(--ink);border-radius:50%}
 #researchOptions[data-active=true]:enabled {background: var(--work-selected); color: var(--ink)}
 #researchOptions[data-active=true]:enabled:hover {background: var(--work-hover)}
 #researchOptions[data-active=true]:enabled:active {background: var(--work-pressed)}
 #composer[data-running=true] .compose-route {background: transparent}
-:root:not([data-high-contrast=true]) #composer :is(.compose-route .tool-pill,#researchOptions,#openMedia):disabled {background: transparent}
+:root:not([data-high-contrast=true]) #composer .compose-route .tool-pill:disabled {background: transparent}
 #composer #send {flex: none; margin: 0; width: 34px; height: 34px; border-radius: 50%}
 #composer #send:disabled {background: var(--work-disabled-fill); color: var(--work-disabled-text)}
 /* Keep the permission and effort labels readable by stacking the groups together. */
@@ -389,7 +390,7 @@ body:has(#modal[open][data-surface=chat-model-picker]) .composer-route-notice {v
   #currentEffort:not(:empty)::before {margin-inline-end: 2px}
 }
 @media (any-pointer: coarse) {
-  .compose-utilities :is(#researchOptions,#openMedia) {width: 44px; height: 44px}
+  #dictate {width: 44px; height: 44px}
   @container (max-width: 464px) {
     .compose-tools {grid-template-columns: minmax(0,1fr); row-gap: 5px}
   }

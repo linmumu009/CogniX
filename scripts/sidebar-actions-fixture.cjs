@@ -24,4 +24,12 @@ async function chooseChatPreset(page,scene,{keyboard=false} = {}) {
   }
 }
 
-module.exports = {revealSidebarActions,chooseChatPreset};
+async function openBrowser(page) {
+  if (!await page.locator('#openBrowser').isVisible()) {
+    if (!await page.locator('#workbenchAdd').isVisible()) await page.locator('#openWorkbench').click();
+    await page.locator('#workbenchAdd').click();
+  }
+  await page.locator('#openBrowser').click();
+}
+
+module.exports = {revealSidebarActions,chooseChatPreset,openBrowser};

@@ -154,7 +154,7 @@ async function verify() {
     await titles([legacyTitle]);
     await options('历史分组','全部分组');
     await manage(projectTitle,'移动到项目…'); await win.locator('#modal').getByRole('button',{name:projectName,exact:true}).click();
-    await expect(win.locator('#currentProjectLabel')).toHaveText(projectName);
+    await expect(win.locator('#composerProject span')).toHaveText(projectName);
     await titles([projectTitle]);
     await expect(win.locator('#message-a-new')).toContainText(newText);
     await manage(projectTitle,'归档对话');

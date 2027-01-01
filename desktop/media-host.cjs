@@ -60,7 +60,7 @@ class MediaHost {
       if (['image','transcribe','realtime'].includes(kind)) {
         if (!request.providerId || request.providerId.startsWith('chatgpt:'))
           throw new Error('请选择提供所需媒体 API 的供应商连接。');
-        connection = await this.resolve(request.providerId,request.model);
+        connection = await this.resolve(request.providerId,request.model,{dictation:kind === 'transcribe' && request.quick === true});
         if (!['openai-chat','openai-responses'].includes(connection.protocol) ||
             !connection.revision || request.providerRevision !== connection.revision)
           throw new Error('媒体连接或协议已变化，请重新选择。');

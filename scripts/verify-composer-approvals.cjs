@@ -194,9 +194,8 @@ export default function (pi) {
         if (toolbarBefore) continue;
         await expect(page.locator('#pickHarness')).toHaveAccessibleName(/Codex/);
         await expect(page.locator('#pickModel')).toHaveAccessibleName(/Enterprise reasoning/);
-        await expect(page.locator('#researchOptions')).toHaveAccessibleName('本轮网页工具');
-        await expect(page.locator('#openMedia')).toHaveAccessibleName('图像与语音');
-        await expect(page.locator('#researchOptions,#openMedia').filter({hasText:/\S/})).toHaveCount(0);
+        await expect(page.locator('#dictate')).toHaveAccessibleName('听写');
+        await expect(page.locator('#composer #researchOptions,#composer #openMedia')).toHaveCount(0);
         await expect(action(card,'allow')).toBeInViewport({ratio:.99});
         await expect(page.locator('#send')).toBeInViewport({ratio:.99});
         for (const label of ['#currentEffort','#currentHarness','#composerApproval span'])
@@ -210,7 +209,7 @@ export default function (pi) {
         }));
         assert.ok(layout.model>=90,`model label loses its space at ${width}px`);
         assert.equal(layout.actionsBelow,width!==1240);
-        assert.deepEqual(layout.tools,['pickFiles','composerApproval','researchOptions','openMedia','pickHarness','pickModel','send']);
+        assert.deepEqual(layout.tools,['pickFiles','composerApproval','pickHarness','pickModel','dictate','send']);
         assert.ok(await page.locator('.compose-tools').evaluate(row => {
           const bounds = row.getBoundingClientRect();
           const boxes = [...row.querySelectorAll('button:not([hidden])')].map(button => button.getBoundingClientRect());

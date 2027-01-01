@@ -10,6 +10,8 @@ CogniX 是一个支持 Windows 和 macOS 的桌面对话工作台。每个对话
 
 **macOS 预览版** · [Apple 芯片 DMG 0.53.0](https://github.com/linmumu009/CogniX/releases/download/v0.53.0/CogniX-0.53.0-macos-arm64.dmg) · [Intel 芯片 DMG 0.53.0](https://github.com/linmumu009/CogniX/releases/download/v0.53.0/CogniX-0.53.0-macos-x64.dmg)
 
+**开发版 · 听写与工具入口**　在「桌面设置 → 模型设置 → 听写模型」选择兼容的 API 供应商并填写转写模型 ID。点发送键左侧的麦克风录音，结束并转写后文字追加到草稿。项目管理在项目「⋯ → 项目设置」，网页浏览器在右侧栏「＋」，本轮网页工具和图像与语音在输入框「＋」。
+
 **0.53.0 新功能**　点回复里的文件链接，在摘要旁打开预览标签。可拖动标签排序、切换 Markdown 源码与预览，也可用「＋」打开文件树、Git 和终端。两种 Mac 均支持在本地转换旧更新缓存。
 
 **项目独立线程**　八个智能体都能在同一项目下新建独立线程。可并行提问、查看每条原答并继续追问，原对话会等待回复并汇总。

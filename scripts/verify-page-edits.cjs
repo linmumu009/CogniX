@@ -42,10 +42,11 @@ async function main() {
       args:[...(executable ? [] : [root]), '--user-data-dir=' + profile]});
     win = await app.firstWindow();
     win.on('pageerror', error => errors.push(error.message));
-    await expect(win.locator('#openProjects')).toBeVisible();
+    await expect(win.locator('#toggleSidebarTools')).toBeVisible();
     await nativeWindow(window => window.setContentSize(1240,820));
   }
   async function pages() {
+    await require('./sidebar-actions-fixture.cjs').revealSidebarActions(win);
     await win.locator('#openProjects').click();
     await win.getByRole('button', {name:/^Space 页面 ·/}).click();
   }

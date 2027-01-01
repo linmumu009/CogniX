@@ -411,14 +411,10 @@
       };
       const reportError = error => notice(String(error?.message || error).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''));
       CognixSurfaces.open(anchor,uiText('项目操作','Project actions'),[{
-        label:uiText('编辑项目','Edit project'),icon:'edit',
+        label:uiText('项目设置','Project settings'),icon:'settings',
         action:() => {
-          const editor = CognixProjects.edit(current,snapshot => {
-            state.projectCatalog = snapshot;
-            render();
-            $('announcer').textContent = uiText('已保存项目设置。');
-          });
-          editor.addEventListener('close',() => {
+          const editor = openProjects(undefined,current.id);
+          editor?.addEventListener('close',() => {
             const control = returnTo();
             control?.focus({preventScroll:true});
             scrollWithinList(control);

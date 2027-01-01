@@ -136,9 +136,8 @@ window.CognixChatActions = (() => {
           input.focus();
         });
       }
-      const web = $('researchOptions');
-      if (chat.harness === 'codex' && !activeIn(chat.id) && !web.disabled)
-        add('web',t('本轮网页工具','Web tools for this turn'),() => web.click());
+      if (chat.harness === 'codex' && !activeIn(chat.id) && window.CognixResearch?.available)
+        add('web',t('本轮网页工具','Web tools for this turn'),() => CognixResearch.options(chat));
       const folder = $(chat.projectId ? 'composerProject' : 'pickFolder');
       if (!folder.disabled && folder.getClientRects().length)
         add('folder',t('选择工作目录','Choose working folder'),() => {folder.focus();void chooseComposerFolder(folder);});

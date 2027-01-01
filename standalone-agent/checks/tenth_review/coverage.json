@@ -1,0 +1,6795 @@
+{
+  "copies": {
+    "228409f-22c9862e322a0c5460336d90549903a338aa2a8c79c9116bcef4848cf2929fc1": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          13,
+          1,
+          6,
+          19,
+          34,
+          35
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 20,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          27,
+          1,
+          19,
+          13,
+          2,
+          10
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 20,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 36,
+      "sources": [
+        [
+          "b20-228409f-independent",
+          3
+        ],
+        [
+          "b20-228409f-fixed",
+          3
+        ],
+        [
+          "b20-228409f-no-compact",
+          3
+        ],
+        [
+          "b20-228409f-no-repair",
+          3
+        ],
+        [
+          "b20-228409f-no-resume",
+          3
+        ],
+        [
+          "b20-228409f-no-recheck",
+          3
+        ],
+        [
+          "b20-228409f-no-refresh",
+          3
+        ],
+        [
+          "b20-228409f-minimal",
+          3
+        ],
+        [
+          "b20-228409f-no-review",
+          3
+        ]
+      ],
+      "trace": "d5cf150fd01625fbce1e536fd6bd783ddad05e0c8504a04c0b35e5176169ced4"
+    },
+    "228409f-40b8cd176199a6d0ffc0be1885af9057ba34bb0cd98a407cd746bc50e2580387": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          13,
+          1,
+          6,
+          19,
+          34,
+          35
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 20,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          27,
+          1,
+          19,
+          13,
+          2,
+          10
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 20,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 36,
+      "sources": [
+        [
+          "b04-228409f-independent",
+          2
+        ],
+        [
+          "b04-228409f-no-refresh",
+          2
+        ],
+        [
+          "b04-228409f-no-review",
+          2
+        ],
+        [
+          "b04-228409f-minimal",
+          2
+        ],
+        [
+          "b04-228409f-fixed",
+          2
+        ],
+        [
+          "b04-228409f-no-repair",
+          2
+        ],
+        [
+          "b04-228409f-no-opening",
+          2
+        ],
+        [
+          "b04-228409f-no-resume",
+          2
+        ],
+        [
+          "b04-228409f-no-compact",
+          2
+        ],
+        [
+          "b04-228409f-no-recheck",
+          2
+        ],
+        [
+          "b04-228409f-plain",
+          2
+        ]
+      ],
+      "trace": "d5cf150fd01625fbce1e536fd6bd783ddad05e0c8504a04c0b35e5176169ced4"
+    },
+    "228409f-4c032a983b9e790c38ee01e0eba4cb2a3686547022afa1fb08096fcfce2a4452": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          13,
+          1,
+          6,
+          19,
+          34,
+          35
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 20,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          27,
+          1,
+          19,
+          13,
+          2,
+          10
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 20,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 36,
+      "sources": [
+        [
+          "b20-228409f-deepseek",
+          3
+        ]
+      ],
+      "trace": "d5cf150fd01625fbce1e536fd6bd783ddad05e0c8504a04c0b35e5176169ced4"
+    },
+    "228409f-4c09ab0b44046133e4f91fb3dca63ed06d10b96e1ef6544e8340434b71891d5b": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          13,
+          1,
+          6,
+          19,
+          34,
+          35
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 20,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          27,
+          1,
+          19,
+          13,
+          2,
+          10
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 20,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 36,
+      "sources": [
+        [
+          "b04-228409f-zcode",
+          3
+        ]
+      ],
+      "trace": "d5cf150fd01625fbce1e536fd6bd783ddad05e0c8504a04c0b35e5176169ced4"
+    },
+    "228409f-7ffc8917f421fe23389b87eb08113ca0cb00cb08aa5f9586ae6495302fd1492b": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          13,
+          1,
+          6,
+          19,
+          34,
+          35
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 20,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          27,
+          1,
+          19,
+          13,
+          2,
+          10
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 20,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 36,
+      "sources": [
+        [
+          "b04-228409f-codex",
+          2
+        ]
+      ],
+      "trace": "d5cf150fd01625fbce1e536fd6bd783ddad05e0c8504a04c0b35e5176169ced4"
+    },
+    "228409f-8e81e617ef4d6938c0adfd5b7570d034a22f8b2b8003faf655dfe90a44bb4890": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          13,
+          1,
+          6,
+          19,
+          34,
+          35
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 20,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          27,
+          1,
+          19,
+          13,
+          2,
+          10
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 20,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 36,
+      "sources": [
+        [
+          "b20-228409f-zcode",
+          4
+        ]
+      ],
+      "trace": "d5cf150fd01625fbce1e536fd6bd783ddad05e0c8504a04c0b35e5176169ced4"
+    },
+    "228409f-930f46fcb22f6094975f1e26e0b62b1acaad39a278b0ba8f4e9081ce8ba5a68f": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          13,
+          1,
+          6,
+          19,
+          34,
+          35
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 20,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          27,
+          1,
+          19,
+          13,
+          2,
+          10
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 20,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 36,
+      "sources": [
+        [
+          "b39-228409f-codex",
+          2
+        ]
+      ],
+      "trace": "d5cf150fd01625fbce1e536fd6bd783ddad05e0c8504a04c0b35e5176169ced4"
+    },
+    "228409f-9bf5bd7032cc301aa5e9e65a9cfae80599d6a88ff44815f80f5d1c1c1be7c60a": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          13,
+          1,
+          6,
+          19,
+          34,
+          35
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 20,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          27,
+          1,
+          19,
+          13,
+          2,
+          10
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 20,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 36,
+      "sources": [
+        [
+          "b39-228409f-independent",
+          2
+        ],
+        [
+          "b39-228409f-minimal",
+          2
+        ],
+        [
+          "b39-228409f-no-repair",
+          2
+        ],
+        [
+          "b39-228409f-plain",
+          2
+        ],
+        [
+          "b39-228409f-no-refresh",
+          2
+        ],
+        [
+          "b39-228409f-no-resume",
+          3
+        ],
+        [
+          "b39-228409f-no-review",
+          2
+        ],
+        [
+          "b39-228409f-no-recheck",
+          2
+        ],
+        [
+          "b39-228409f-fixed",
+          2
+        ],
+        [
+          "b39-228409f-no-compact",
+          2
+        ],
+        [
+          "b39-228409f-no-opening",
+          2
+        ]
+      ],
+      "trace": "d5cf150fd01625fbce1e536fd6bd783ddad05e0c8504a04c0b35e5176169ced4"
+    },
+    "228409f-b2471fcae7034173622ce8e14dc7d24b757006509ae6a692280384e3caa7552e": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          13,
+          1,
+          6,
+          19,
+          34,
+          35
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 20,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          27,
+          1,
+          19,
+          13,
+          2,
+          10
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 20,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 36,
+      "sources": [
+        [
+          "b04-228409f-deepseek",
+          3
+        ]
+      ],
+      "trace": "d5cf150fd01625fbce1e536fd6bd783ddad05e0c8504a04c0b35e5176169ced4"
+    },
+    "228409f-b5cfdbe9d4a634a7db72b23fe2377b467d3d6d199301db1431bb7f4b4964cbf3": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          13,
+          1,
+          6,
+          19,
+          34,
+          35
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 20,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          27,
+          1,
+          19,
+          13,
+          2,
+          10
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 20,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 36,
+      "sources": [
+        [
+          "b39-228409f-zcode",
+          2
+        ]
+      ],
+      "trace": "d5cf150fd01625fbce1e536fd6bd783ddad05e0c8504a04c0b35e5176169ced4"
+    },
+    "228409f-c41a68966ce92439a229bd6a97ee1cf98dcae29a27c1964424c3ecae13e85815": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          13,
+          1,
+          6,
+          19,
+          34,
+          35
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 20,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          27,
+          1,
+          19,
+          13,
+          2,
+          10
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 20,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 36,
+      "sources": [
+        [
+          "b20-228409f-no-opening",
+          3
+        ],
+        [
+          "b20-228409f-plain",
+          3
+        ]
+      ],
+      "trace": "d5cf150fd01625fbce1e536fd6bd783ddad05e0c8504a04c0b35e5176169ced4"
+    },
+    "228409f-d68854ec58da25ec232b7a9483cd5980772e75bde557ca1f8790ae839d35c4d4": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          13,
+          1,
+          6,
+          19,
+          34,
+          35
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 20,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          27,
+          1,
+          19,
+          13,
+          2,
+          10
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 20,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 36,
+      "sources": [
+        [
+          "b20-228409f-codex",
+          3
+        ],
+        [
+          "b39-228409f-deepseek",
+          3
+        ]
+      ],
+      "trace": "d5cf150fd01625fbce1e536fd6bd783ddad05e0c8504a04c0b35e5176169ced4"
+    },
+    "2e7ffcc-1a4496c3b4d02cb6bb1ea90aaf5fc727f9fde65f452f75a13cfb88353f1bf14b": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          116,
+          46,
+          88,
+          145,
+          13,
+          105
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 21,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          116,
+          46,
+          88,
+          145,
+          142,
+          56
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 21,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 224,
+      "sources": [
+        [
+          "b23-2e7ffcc-deepseek",
+          1
+        ]
+      ],
+      "trace": "cdff0560d7e22c633df5d604f5611e13846ee3127f7bed5c750d1130e0d77881"
+    },
+    "2e7ffcc-3be1d8a00bd484b1ed74ced1e6d4b0e95c2f3c3a8b000be01c9dfe3c57cec0e1": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          116,
+          46,
+          88,
+          145,
+          13,
+          105
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 21,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          116,
+          46,
+          88,
+          145,
+          142,
+          56
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 21,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 224,
+      "sources": [
+        [
+          "b23-2e7ffcc-independent",
+          2
+        ],
+        [
+          "b23-2e7ffcc-fixed",
+          2
+        ],
+        [
+          "b23-2e7ffcc-no-resume",
+          2
+        ],
+        [
+          "b23-2e7ffcc-no-compact",
+          2
+        ],
+        [
+          "b23-2e7ffcc-no-review",
+          2
+        ],
+        [
+          "b23-2e7ffcc-no-repair",
+          2
+        ],
+        [
+          "b23-2e7ffcc-plain",
+          1
+        ]
+      ],
+      "trace": "cdff0560d7e22c633df5d604f5611e13846ee3127f7bed5c750d1130e0d77881"
+    },
+    "2e7ffcc-47b44b80167b79ced96827f843aa4fdd0c6efb960a748ecf78005d5b7debb83c": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          116,
+          46,
+          88,
+          145,
+          13,
+          105
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 21,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          116,
+          46,
+          88,
+          145,
+          142,
+          56
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 21,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 224,
+      "sources": [
+        [
+          "b05-2e7ffcc-independent",
+          1
+        ],
+        [
+          "b05-2e7ffcc-fixed",
+          1
+        ],
+        [
+          "b05-2e7ffcc-no-review",
+          1
+        ],
+        [
+          "b05-2e7ffcc-no-compact",
+          1
+        ],
+        [
+          "b05-2e7ffcc-no-resume",
+          1
+        ],
+        [
+          "b05-2e7ffcc-no-refresh",
+          1
+        ],
+        [
+          "b05-2e7ffcc-no-repair",
+          1
+        ],
+        [
+          "b05-2e7ffcc-no-opening",
+          1
+        ]
+      ],
+      "trace": "cdff0560d7e22c633df5d604f5611e13846ee3127f7bed5c750d1130e0d77881"
+    },
+    "2e7ffcc-4c64a189636e4d4958710dcb95677780f4659839bb28c3bed7eff581770f581d": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          116,
+          46,
+          88,
+          145,
+          13,
+          105
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 21,
+        "outcome": "out_of_domain"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          116,
+          46,
+          88,
+          145,
+          142,
+          56
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 21,
+        "outcome": "out_of_domain"
+      },
+      "ok": false,
+      "points": 224,
+      "sources": [
+        [
+          "b05-2e7ffcc-zcode",
+          1
+        ]
+      ],
+      "trace": "cdff0560d7e22c633df5d604f5611e13846ee3127f7bed5c750d1130e0d77881"
+    },
+    "2e7ffcc-706eee1d5448e9fb07987bf78f00d4b9fc1696e8017fa71446e61625a537e712": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          116,
+          46,
+          88,
+          145,
+          13,
+          105
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 21,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          116,
+          46,
+          88,
+          145,
+          142,
+          56
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 21,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 224,
+      "sources": [
+        [
+          "b37-2e7ffcc-zcode",
+          1
+        ]
+      ],
+      "trace": "cdff0560d7e22c633df5d604f5611e13846ee3127f7bed5c750d1130e0d77881"
+    },
+    "2e7ffcc-7bff2e0234a4a311a8df79798f951330858ae9ee328cd7ab76d9b4af62c22521": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          116,
+          46,
+          88,
+          145,
+          13,
+          105
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 21,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          116,
+          46,
+          88,
+          145,
+          142,
+          56
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 21,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 224,
+      "sources": [
+        [
+          "b05-2e7ffcc-minimal",
+          0
+        ],
+        [
+          "b05-2e7ffcc-plain",
+          0
+        ],
+        [
+          "b05-2e7ffcc-no-recheck",
+          0
+        ],
+        [
+          "b23-2e7ffcc-zcode",
+          5
+        ]
+      ],
+      "trace": "cdff0560d7e22c633df5d604f5611e13846ee3127f7bed5c750d1130e0d77881"
+    },
+    "2e7ffcc-b77ccb022f0a99ed421021b059e086da48fcea1a94db7f6a3a0757b52dedb111": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          116,
+          46,
+          88,
+          145,
+          13,
+          105
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 21,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          116,
+          46,
+          88,
+          145,
+          142,
+          56
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 21,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 224,
+      "sources": [
+        [
+          "b23-2e7ffcc-no-opening",
+          3
+        ],
+        [
+          "b23-2e7ffcc-no-refresh",
+          3
+        ]
+      ],
+      "trace": "cdff0560d7e22c633df5d604f5611e13846ee3127f7bed5c750d1130e0d77881"
+    },
+    "2e7ffcc-d96b612bde526b887e881533426c09dbc534bbcee6a7a53ccda04c09c68375f2": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          116,
+          46,
+          88,
+          145,
+          13,
+          105
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 21,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          116,
+          46,
+          88,
+          145,
+          142,
+          56
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 21,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 224,
+      "sources": [
+        [
+          "b05-2e7ffcc-codex",
+          1
+        ]
+      ],
+      "trace": "cdff0560d7e22c633df5d604f5611e13846ee3127f7bed5c750d1130e0d77881"
+    },
+    "2e7ffcc-f812b14fc4e57ea059c90c7d703905f5ec9ac043772a6632440f16ac817b18af": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          116,
+          46,
+          88,
+          145,
+          13,
+          105
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 21,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          116,
+          46,
+          88,
+          145,
+          142,
+          56
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 21,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 224,
+      "sources": [
+        [
+          "b23-2e7ffcc-minimal",
+          1
+        ],
+        [
+          "b23-2e7ffcc-no-recheck",
+          1
+        ],
+        [
+          "b37-2e7ffcc-independent",
+          1
+        ],
+        [
+          "b37-2e7ffcc-no-resume",
+          1
+        ],
+        [
+          "b37-2e7ffcc-fixed",
+          1
+        ],
+        [
+          "b37-2e7ffcc-no-repair",
+          1
+        ],
+        [
+          "b37-2e7ffcc-no-review",
+          1
+        ],
+        [
+          "b37-2e7ffcc-no-compact",
+          1
+        ],
+        [
+          "b37-2e7ffcc-no-opening",
+          1
+        ],
+        [
+          "b37-2e7ffcc-no-refresh",
+          1
+        ]
+      ],
+      "trace": "cdff0560d7e22c633df5d604f5611e13846ee3127f7bed5c750d1130e0d77881"
+    },
+    "2e7ffcc-fabbc2a3d9d58f15d771ec0c93e2e92556d898cafc7c076212e152a132dd01d4": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          116,
+          46,
+          88,
+          145,
+          13,
+          105
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 21,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          116,
+          46,
+          88,
+          145,
+          142,
+          56
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 21,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 224,
+      "sources": [
+        [
+          "b23-2e7ffcc-codex",
+          1
+        ]
+      ],
+      "trace": "cdff0560d7e22c633df5d604f5611e13846ee3127f7bed5c750d1130e0d77881"
+    },
+    "4e126a7-09f03605de0f5bca372099e5d822a82db27e8132112d79bf7ef5bf0e708233ad": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          41,
+          10,
+          12,
+          2,
+          48,
+          8
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          41,
+          10,
+          12,
+          23,
+          4,
+          44
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 60,
+      "sources": [
+        [
+          "b01-4e126a7-deepseek",
+          1
+        ]
+      ],
+      "trace": "27bf02d34607f1f725da095d8887708898007f4aceca0cd82635a4a2d582f438"
+    },
+    "4e126a7-120b4430bc4402052405fe14a5a3b96f62efdc9f59638493038be2102025eb26": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          41,
+          10,
+          12,
+          4,
+          48,
+          8
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          41,
+          10,
+          12,
+          23,
+          4,
+          44
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 60,
+      "sources": [
+        [
+          "b01-4e126a7-codex",
+          1
+        ],
+        [
+          "b29-4e126a7-codex",
+          0
+        ],
+        [
+          "b36-4e126a7-codex",
+          1
+        ]
+      ],
+      "trace": "27bf02d34607f1f725da095d8887708898007f4aceca0cd82635a4a2d582f438"
+    },
+    "4e126a7-2c9a98bb3560d10af7d25c213c289afab0b4cf27fd074de35fcc73445e318911": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          10,
+          41,
+          12,
+          4,
+          48,
+          8
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          41,
+          10,
+          12,
+          23,
+          4,
+          44
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 60,
+      "sources": [
+        [
+          "b01-4e126a7-zcode",
+          1
+        ]
+      ],
+      "trace": "27bf02d34607f1f725da095d8887708898007f4aceca0cd82635a4a2d582f438"
+    },
+    "4e126a7-376c251f2a5fa700645039e55b9d87f15b78fa14a30a3d8c4c0fced3f216f9df": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          10,
+          41,
+          12,
+          4,
+          48,
+          8
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          41,
+          10,
+          12,
+          23,
+          4,
+          44
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 60,
+      "sources": [
+        [
+          "b29-4e126a7-zcode",
+          3
+        ]
+      ],
+      "trace": "27bf02d34607f1f725da095d8887708898007f4aceca0cd82635a4a2d582f438"
+    },
+    "4e126a7-45ad86aad4cd44d6805cdbefdb6fa5339776b98536baaf61d08f31b37f61b104": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          41,
+          10,
+          12,
+          4,
+          48,
+          8
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          41,
+          10,
+          12,
+          23,
+          4,
+          44
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 60,
+      "sources": [
+        [
+          "b36-4e126a7-plain",
+          1
+        ],
+        [
+          "b36-4e126a7-no-opening",
+          1
+        ]
+      ],
+      "trace": "27bf02d34607f1f725da095d8887708898007f4aceca0cd82635a4a2d582f438"
+    },
+    "4e126a7-897720c445004d527fb9aa287a18c01f212cd7204c62b04abc57c017d1353ea4": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          41,
+          10,
+          12,
+          4,
+          48,
+          8
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          41,
+          10,
+          12,
+          23,
+          4,
+          44
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 60,
+      "sources": [
+        [
+          "b29-4e126a7-deepseek",
+          1
+        ]
+      ],
+      "trace": "27bf02d34607f1f725da095d8887708898007f4aceca0cd82635a4a2d582f438"
+    },
+    "4e126a7-8ad566992c45f97e1fc9c0997f806b4b486d353a641740d6c4d840f9b7d9d72a": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          41,
+          10,
+          12,
+          4,
+          48,
+          8
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          41,
+          10,
+          12,
+          23,
+          4,
+          44
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 60,
+      "sources": [
+        [
+          "b36-4e126a7-deepseek",
+          1
+        ]
+      ],
+      "trace": "27bf02d34607f1f725da095d8887708898007f4aceca0cd82635a4a2d582f438"
+    },
+    "4e126a7-8bccd079065ceace54931b87782fd151ef260b45560f4b557ccf80f6887b25d4": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          41,
+          10,
+          12,
+          4,
+          48,
+          8
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          41,
+          10,
+          12,
+          23,
+          4,
+          44
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 60,
+      "sources": [
+        [
+          "b01-4e126a7-no-opening",
+          1
+        ],
+        [
+          "b01-4e126a7-plain",
+          1
+        ]
+      ],
+      "trace": "27bf02d34607f1f725da095d8887708898007f4aceca0cd82635a4a2d582f438"
+    },
+    "4e126a7-98ce00e98957e9970f579739de087f502d69bfba34857952556e9382b01558d6": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          10,
+          41,
+          12,
+          4,
+          48,
+          8
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          41,
+          10,
+          12,
+          23,
+          4,
+          44
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 60,
+      "sources": [
+        [
+          "b29-4e126a7-independent",
+          0
+        ],
+        [
+          "b29-4e126a7-no-resume",
+          0
+        ],
+        [
+          "b29-4e126a7-no-review",
+          0
+        ],
+        [
+          "b29-4e126a7-no-compact",
+          0
+        ],
+        [
+          "b29-4e126a7-no-recheck",
+          0
+        ],
+        [
+          "b29-4e126a7-minimal",
+          0
+        ],
+        [
+          "b29-4e126a7-no-opening",
+          0
+        ],
+        [
+          "b29-4e126a7-fixed",
+          0
+        ],
+        [
+          "b29-4e126a7-plain",
+          0
+        ],
+        [
+          "b29-4e126a7-no-repair",
+          0
+        ],
+        [
+          "b29-4e126a7-no-refresh",
+          0
+        ]
+      ],
+      "trace": "27bf02d34607f1f725da095d8887708898007f4aceca0cd82635a4a2d582f438"
+    },
+    "4e126a7-bdc910ce26f345e383041cf9c1db30e45c1d783336b5d68ec18e1c98af2569de": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          41,
+          10,
+          12,
+          4,
+          48,
+          8
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          41,
+          10,
+          12,
+          23,
+          4,
+          44
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 60,
+      "sources": [
+        [
+          "b01-4e126a7-independent",
+          2
+        ],
+        [
+          "b01-4e126a7-no-repair",
+          2
+        ],
+        [
+          "b01-4e126a7-minimal",
+          2
+        ],
+        [
+          "b01-4e126a7-no-resume",
+          2
+        ],
+        [
+          "b01-4e126a7-no-review",
+          2
+        ],
+        [
+          "b01-4e126a7-no-refresh",
+          2
+        ],
+        [
+          "b01-4e126a7-no-recheck",
+          2
+        ],
+        [
+          "b01-4e126a7-fixed",
+          2
+        ],
+        [
+          "b01-4e126a7-no-compact",
+          2
+        ]
+      ],
+      "trace": "27bf02d34607f1f725da095d8887708898007f4aceca0cd82635a4a2d582f438"
+    },
+    "4e126a7-d293b741e4ca33b9f79cfdba602d41809cd7d209e7e07cfa5214ab815ef07e30": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          41,
+          10,
+          12,
+          4,
+          48,
+          8
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          41,
+          10,
+          12,
+          23,
+          4,
+          44
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 60,
+      "sources": [
+        [
+          "b36-4e126a7-zcode",
+          1
+        ]
+      ],
+      "trace": "27bf02d34607f1f725da095d8887708898007f4aceca0cd82635a4a2d582f438"
+    },
+    "4e126a7-dc8cd5262787e115b93d93c516d402e1d22efce2436670735d024d6c3a53581f": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          41,
+          10,
+          12,
+          4,
+          48,
+          8
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          41,
+          10,
+          12,
+          23,
+          4,
+          44
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 60,
+      "sources": [
+        [
+          "b36-4e126a7-independent",
+          1
+        ],
+        [
+          "b36-4e126a7-minimal",
+          1
+        ],
+        [
+          "b36-4e126a7-no-compact",
+          1
+        ],
+        [
+          "b36-4e126a7-no-repair",
+          1
+        ],
+        [
+          "b36-4e126a7-no-resume",
+          1
+        ],
+        [
+          "b36-4e126a7-no-recheck",
+          1
+        ],
+        [
+          "b36-4e126a7-no-refresh",
+          1
+        ],
+        [
+          "b36-4e126a7-fixed",
+          1
+        ],
+        [
+          "b36-4e126a7-no-review",
+          1
+        ]
+      ],
+      "trace": "27bf02d34607f1f725da095d8887708898007f4aceca0cd82635a4a2d582f438"
+    },
+    "5c8f6e6-09a9e4ad8477c55621195051a1350f83704a8c181717677c0504139bf78375cf": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          6,
+          3,
+          12,
+          1,
+          34,
+          55
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          22,
+          6,
+          76,
+          1,
+          68,
+          3
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 84,
+      "sources": [
+        [
+          "b12-5c8f6e6-codex",
+          0
+        ]
+      ],
+      "trace": "93378f5db9c37d8b69c7593fe7eed9681081dc6361706bab288f126f738258e7"
+    },
+    "5c8f6e6-0bde0f9abd4e716637ec2d1e25e932f144bd89648999d06996d5b7c01862b2f4": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          6,
+          3,
+          12,
+          1,
+          34,
+          55
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          22,
+          6,
+          76,
+          1,
+          68,
+          3
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 84,
+      "sources": [
+        [
+          "b32-5c8f6e6-zcode",
+          2
+        ]
+      ],
+      "trace": "93378f5db9c37d8b69c7593fe7eed9681081dc6361706bab288f126f738258e7"
+    },
+    "5c8f6e6-27ef46128b6acaa090a4683a9a3ab73f3ce93653e4e6fb6663bda286ecefca83": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          6,
+          3,
+          12,
+          1,
+          34,
+          55
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          22,
+          6,
+          76,
+          1,
+          68,
+          3
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 84,
+      "sources": [
+        [
+          "b12-5c8f6e6-independent",
+          1
+        ],
+        [
+          "b12-5c8f6e6-no-repair",
+          1
+        ],
+        [
+          "b12-5c8f6e6-fixed",
+          1
+        ],
+        [
+          "b12-5c8f6e6-no-review",
+          1
+        ],
+        [
+          "b12-5c8f6e6-no-resume",
+          1
+        ],
+        [
+          "b12-5c8f6e6-no-compact",
+          1
+        ],
+        [
+          "b12-5c8f6e6-no-opening",
+          1
+        ],
+        [
+          "b12-5c8f6e6-no-refresh",
+          1
+        ]
+      ],
+      "trace": "93378f5db9c37d8b69c7593fe7eed9681081dc6361706bab288f126f738258e7"
+    },
+    "5c8f6e6-481aed8df1b76d38f584c016363e2b3669e8ec3a611bb3bf21f5bb38beb598eb": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          6,
+          3,
+          12,
+          1,
+          34,
+          55
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          22,
+          6,
+          76,
+          1,
+          68,
+          3
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 84,
+      "sources": [
+        [
+          "b12-5c8f6e6-deepseek",
+          1
+        ]
+      ],
+      "trace": "93378f5db9c37d8b69c7593fe7eed9681081dc6361706bab288f126f738258e7"
+    },
+    "5c8f6e6-4f6f71bcbaff69f1a55c3321622ac86a242ab4d108532da125663099e16598ae": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          6,
+          3,
+          12,
+          1,
+          34,
+          55
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          22,
+          6,
+          76,
+          1,
+          68,
+          3
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 84,
+      "sources": [
+        [
+          "b32-5c8f6e6-codex",
+          2
+        ]
+      ],
+      "trace": "93378f5db9c37d8b69c7593fe7eed9681081dc6361706bab288f126f738258e7"
+    },
+    "5c8f6e6-75d40f88a4b4c737fb529163af347a5a20ffacf7d1b0a26c186658384b7a0c43": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          6,
+          3,
+          12,
+          1,
+          34,
+          55
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          22,
+          6,
+          76,
+          1,
+          68,
+          3
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 84,
+      "sources": [
+        [
+          "b32-5c8f6e6-independent",
+          2
+        ],
+        [
+          "b32-5c8f6e6-no-recheck",
+          1
+        ],
+        [
+          "b32-5c8f6e6-fixed",
+          2
+        ],
+        [
+          "b32-5c8f6e6-no-compact",
+          2
+        ],
+        [
+          "b32-5c8f6e6-no-review",
+          2
+        ],
+        [
+          "b32-5c8f6e6-no-resume",
+          2
+        ],
+        [
+          "b32-5c8f6e6-no-repair",
+          2
+        ],
+        [
+          "b32-5c8f6e6-minimal",
+          1
+        ]
+      ],
+      "trace": "93378f5db9c37d8b69c7593fe7eed9681081dc6361706bab288f126f738258e7"
+    },
+    "5c8f6e6-7c38e04b3caab1e45507632460d13f3267c32315fb80cd4098c01a5349577348": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          6,
+          3,
+          12,
+          1,
+          34,
+          55
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          22,
+          6,
+          76,
+          1,
+          68,
+          3
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 84,
+      "sources": [
+        [
+          "b12-5c8f6e6-minimal",
+          0
+        ],
+        [
+          "b12-5c8f6e6-no-recheck",
+          0
+        ],
+        [
+          "b12-5c8f6e6-plain",
+          0
+        ]
+      ],
+      "trace": "93378f5db9c37d8b69c7593fe7eed9681081dc6361706bab288f126f738258e7"
+    },
+    "5c8f6e6-b11395688817aa91ab983daf9257d076e896b09f47cde2eec5f17d6f443d96d3": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          6,
+          3,
+          12,
+          1,
+          34,
+          55
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          22,
+          6,
+          76,
+          1,
+          68,
+          3
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 84,
+      "sources": [
+        [
+          "b12-5c8f6e6-zcode",
+          1
+        ]
+      ],
+      "trace": "93378f5db9c37d8b69c7593fe7eed9681081dc6361706bab288f126f738258e7"
+    },
+    "5c8f6e6-b17550f5bef72f49f54e1386aac3fe734cb334b3a4c8a358b36cd7cc5f05b410": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          6,
+          3,
+          12,
+          1,
+          34,
+          55
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          22,
+          6,
+          76,
+          1,
+          68,
+          3
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 84,
+      "sources": [
+        [
+          "b32-5c8f6e6-deepseek",
+          1
+        ]
+      ],
+      "trace": "93378f5db9c37d8b69c7593fe7eed9681081dc6361706bab288f126f738258e7"
+    },
+    "5c8f6e6-d1563d82d2e305e26807d65524450da22cd5a6dc4ea869a144fa88f5ed84f394": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          6,
+          3,
+          12,
+          1,
+          34,
+          55
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          22,
+          6,
+          76,
+          1,
+          68,
+          3
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 84,
+      "sources": [
+        [
+          "b32-5c8f6e6-no-refresh",
+          5
+        ],
+        [
+          "b32-5c8f6e6-no-opening",
+          5
+        ],
+        [
+          "b32-5c8f6e6-plain",
+          1
+        ]
+      ],
+      "trace": "93378f5db9c37d8b69c7593fe7eed9681081dc6361706bab288f126f738258e7"
+    },
+    "5f3ca13-0f749a6987813c3455148cc4810e438b6ac359f5f65011079e1677c8563ebe73": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          1,
+          65,
+          2,
+          35,
+          43,
+          57
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          6,
+          1,
+          65,
+          67,
+          5,
+          70
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 72,
+      "sources": [
+        [
+          "b17-5f3ca13-zcode",
+          1
+        ]
+      ],
+      "trace": "4d67b446be6d341caffc130abddc464b3b862061b3c960e6db12f5641745a078"
+    },
+    "5f3ca13-290caa59211cfeb89bfb8283c66dfabb7028773db8135494c0cc07e96debc8ea": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          2,
+          1,
+          65,
+          35,
+          43,
+          57
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          6,
+          1,
+          65,
+          67,
+          5,
+          70
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 72,
+      "sources": [
+        [
+          "b17-5f3ca13-independent",
+          5
+        ],
+        [
+          "b17-5f3ca13-minimal",
+          5
+        ],
+        [
+          "b17-5f3ca13-no-review",
+          5
+        ],
+        [
+          "b17-5f3ca13-no-compact",
+          5
+        ],
+        [
+          "b17-5f3ca13-fixed",
+          5
+        ],
+        [
+          "b17-5f3ca13-plain",
+          5
+        ],
+        [
+          "b17-5f3ca13-no-opening",
+          5
+        ],
+        [
+          "b17-5f3ca13-no-resume",
+          5
+        ],
+        [
+          "b17-5f3ca13-no-repair",
+          5
+        ],
+        [
+          "b17-5f3ca13-no-refresh",
+          5
+        ],
+        [
+          "b17-5f3ca13-no-recheck",
+          5
+        ]
+      ],
+      "trace": "4d67b446be6d341caffc130abddc464b3b862061b3c960e6db12f5641745a078"
+    },
+    "5f3ca13-ccbceddc5b7138e456b10c083cbf71c8973a1b2bd43e46e4aee8d81eaa5fd2a8": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          1,
+          65,
+          2,
+          70,
+          43,
+          57
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          6,
+          1,
+          65,
+          67,
+          5,
+          70
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 72,
+      "sources": [
+        [
+          "b17-5f3ca13-deepseek",
+          1
+        ]
+      ],
+      "trace": "4d67b446be6d341caffc130abddc464b3b862061b3c960e6db12f5641745a078"
+    },
+    "6522f86-961cf741ce71e9aec2ac235d50b680b9946eeaa9aebb93c41696943c338af080": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          38,
+          60,
+          15,
+          2,
+          111,
+          59
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          15,
+          90,
+          40,
+          80,
+          97,
+          4
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 120,
+      "sources": [
+        [
+          "b13-6522f86-zcode",
+          1
+        ],
+        [
+          "b31-6522f86-deepseek",
+          3
+        ],
+        [
+          "b31-6522f86-codex",
+          3
+        ]
+      ],
+      "trace": "a991fccbdea8821ea39081428d60cb29c3769eab268b41749ec2ff62407657eb"
+    },
+    "6522f86-a13844a1ec29e64ab519d5943430ac0d8a4c48999fedad0a86364221cc0ce9d1": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          38,
+          60,
+          15,
+          2,
+          111,
+          59
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          15,
+          90,
+          40,
+          80,
+          97,
+          4
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 120,
+      "sources": [
+        [
+          "b31-6522f86-independent",
+          2
+        ],
+        [
+          "b31-6522f86-no-refresh",
+          2
+        ],
+        [
+          "b31-6522f86-no-resume",
+          2
+        ],
+        [
+          "b31-6522f86-minimal",
+          2
+        ],
+        [
+          "b31-6522f86-no-compact",
+          2
+        ],
+        [
+          "b31-6522f86-no-recheck",
+          2
+        ],
+        [
+          "b31-6522f86-no-repair",
+          2
+        ],
+        [
+          "b31-6522f86-no-review",
+          2
+        ],
+        [
+          "b31-6522f86-fixed",
+          2
+        ]
+      ],
+      "trace": "a991fccbdea8821ea39081428d60cb29c3769eab268b41749ec2ff62407657eb"
+    },
+    "6522f86-b5281b2aedef245c1975d43c4eec8fdf1210943868363397b0c91e4ee25db902": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          38,
+          60,
+          15,
+          2,
+          111,
+          59
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          15,
+          90,
+          40,
+          80,
+          97,
+          4
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 120,
+      "sources": [
+        [
+          "b13-6522f86-deepseek",
+          2
+        ],
+        [
+          "b31-6522f86-zcode",
+          2
+        ],
+        [
+          "b31-6522f86-plain",
+          2
+        ],
+        [
+          "b31-6522f86-no-opening",
+          2
+        ]
+      ],
+      "trace": "a991fccbdea8821ea39081428d60cb29c3769eab268b41749ec2ff62407657eb"
+    },
+    "6522f86-ca5c435e207c747f66f4b37702fb520d20b456fd92a3e5ba18366b16b7c3859e": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          38,
+          60,
+          15,
+          2,
+          111,
+          59
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          15,
+          90,
+          40,
+          80,
+          97,
+          4
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 120,
+      "sources": [
+        [
+          "b13-6522f86-independent",
+          1
+        ],
+        [
+          "b13-6522f86-no-opening",
+          1
+        ],
+        [
+          "b13-6522f86-minimal",
+          1
+        ],
+        [
+          "b13-6522f86-plain",
+          1
+        ],
+        [
+          "b13-6522f86-no-refresh",
+          1
+        ],
+        [
+          "b13-6522f86-fixed",
+          1
+        ],
+        [
+          "b13-6522f86-no-repair",
+          1
+        ],
+        [
+          "b13-6522f86-no-resume",
+          1
+        ],
+        [
+          "b13-6522f86-no-recheck",
+          1
+        ],
+        [
+          "b13-6522f86-no-compact",
+          1
+        ],
+        [
+          "b13-6522f86-no-review",
+          1
+        ]
+      ],
+      "trace": "a991fccbdea8821ea39081428d60cb29c3769eab268b41749ec2ff62407657eb"
+    },
+    "73413b9-4f4cc95aad6b74acc621178953615f0e8d10bb207d74e90204eef15659882844": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          17,
+          22,
+          9,
+          23,
+          34,
+          32
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "out_of_domain"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          17,
+          31,
+          25,
+          29,
+          9,
+          22
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "out_of_domain"
+      },
+      "ok": false,
+      "points": 35,
+      "sources": [
+        [
+          "b38-73413b9-deepseek",
+          4
+        ]
+      ],
+      "trace": "12e36173d20e08158edadf7207c7c7cc9191b6fab44e5b10d3e4ede13382da5e"
+    },
+    "73413b9-7c38e95977594f513422843f236564c82db9ab1ecc40509eb02270c41a6ccfc5": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          17,
+          22,
+          9,
+          23,
+          34,
+          32
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          17,
+          31,
+          25,
+          29,
+          9,
+          22
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 35,
+      "sources": [
+        [
+          "b11-73413b9-independent",
+          2
+        ],
+        [
+          "b11-73413b9-zcode",
+          2
+        ],
+        [
+          "b11-73413b9-deepseek",
+          3
+        ],
+        [
+          "b11-73413b9-codex",
+          2
+        ],
+        [
+          "b11-73413b9-minimal",
+          2
+        ],
+        [
+          "b11-73413b9-no-repair",
+          2
+        ],
+        [
+          "b11-73413b9-plain",
+          2
+        ],
+        [
+          "b11-73413b9-no-opening",
+          2
+        ],
+        [
+          "b11-73413b9-no-recheck",
+          2
+        ],
+        [
+          "b11-73413b9-no-review",
+          2
+        ],
+        [
+          "b11-73413b9-no-refresh",
+          2
+        ],
+        [
+          "b11-73413b9-no-resume",
+          2
+        ],
+        [
+          "b11-73413b9-fixed",
+          2
+        ],
+        [
+          "b11-73413b9-no-compact",
+          2
+        ],
+        [
+          "b22-73413b9-independent",
+          1
+        ],
+        [
+          "b22-73413b9-zcode",
+          2
+        ],
+        [
+          "b22-73413b9-deepseek",
+          1
+        ],
+        [
+          "b22-73413b9-codex",
+          1
+        ],
+        [
+          "b22-73413b9-no-resume",
+          1
+        ],
+        [
+          "b22-73413b9-no-repair",
+          1
+        ],
+        [
+          "b22-73413b9-no-recheck",
+          1
+        ],
+        [
+          "b22-73413b9-no-opening",
+          1
+        ],
+        [
+          "b22-73413b9-plain",
+          1
+        ],
+        [
+          "b22-73413b9-no-refresh",
+          1
+        ],
+        [
+          "b22-73413b9-no-compact",
+          1
+        ],
+        [
+          "b22-73413b9-fixed",
+          1
+        ],
+        [
+          "b22-73413b9-minimal",
+          1
+        ],
+        [
+          "b22-73413b9-no-review",
+          1
+        ],
+        [
+          "b38-73413b9-independent",
+          2
+        ],
+        [
+          "b38-73413b9-codex",
+          2
+        ],
+        [
+          "b38-73413b9-zcode",
+          2
+        ],
+        [
+          "b38-73413b9-plain",
+          3
+        ],
+        [
+          "b38-73413b9-no-compact",
+          2
+        ],
+        [
+          "b38-73413b9-fixed",
+          2
+        ],
+        [
+          "b38-73413b9-no-opening",
+          3
+        ],
+        [
+          "b38-73413b9-no-resume",
+          2
+        ],
+        [
+          "b38-73413b9-no-refresh",
+          2
+        ],
+        [
+          "b38-73413b9-no-review",
+          2
+        ],
+        [
+          "b38-73413b9-no-recheck",
+          2
+        ],
+        [
+          "b38-73413b9-minimal",
+          2
+        ],
+        [
+          "b38-73413b9-no-repair",
+          2
+        ]
+      ],
+      "trace": "12e36173d20e08158edadf7207c7c7cc9191b6fab44e5b10d3e4ede13382da5e"
+    },
+    "932d0c1-3c6f83d223d4133c8f9324645bd67f571dd53823f4f5dfe2746566227d2c332c": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          39,
+          80,
+          43,
+          36,
+          14,
+          69
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 24,
+        "outcome": "released_good"
+      },
+      "different": 3,
+      "example": {
+        "authority": {
+          "different": false,
+          "legacy": false,
+          "properties": {},
+          "verdict": "no_veto"
+        },
+        "current": {
+          "value": {
+            "result": {
+              "n": 0
+            }
+          }
+        },
+        "expected": {
+          "value": {
+            "result": {
+              "n": "$NaN"
+            }
+          }
+        },
+        "input": {
+          "op": "precisionPrefix",
+          "reference": 0,
+          "value": "1"
+        }
+      },
+      "fixed": {
+        "any_change": false,
+        "detected": 1,
+        "held": false,
+        "inputs": [
+          39,
+          80,
+          43,
+          31,
+          78,
+          23
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 24,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 108,
+      "sources": [
+        [
+          "b02-932d0c1-minimal",
+          8
+        ],
+        [
+          "b02-932d0c1-no-recheck",
+          8
+        ]
+      ],
+      "trace": "f4c04123019f93550a812ecd635935eede8a3ce09be48980060c28b31c2b0e49"
+    },
+    "932d0c1-a901645b1f5035a0c7914170b79ffbfb100e9176d0bb6fb43d0f106ca7fa1d5e": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          39,
+          80,
+          43,
+          36,
+          14,
+          69
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 24,
+        "outcome": "released_good"
+      },
+      "different": 3,
+      "example": {
+        "authority": {
+          "different": false,
+          "legacy": false,
+          "properties": {},
+          "verdict": "no_veto"
+        },
+        "current": {
+          "value": {
+            "result": {
+              "n": 0
+            }
+          }
+        },
+        "expected": {
+          "value": {
+            "result": {
+              "n": "$NaN"
+            }
+          }
+        },
+        "input": {
+          "op": "precisionPrefix",
+          "reference": 0,
+          "value": "1"
+        }
+      },
+      "fixed": {
+        "any_change": false,
+        "detected": 1,
+        "held": false,
+        "inputs": [
+          39,
+          80,
+          43,
+          31,
+          78,
+          23
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 24,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 108,
+      "sources": [
+        [
+          "b30-932d0c1-independent",
+          8
+        ],
+        [
+          "b30-932d0c1-no-repair",
+          8
+        ],
+        [
+          "b30-932d0c1-no-opening",
+          8
+        ],
+        [
+          "b30-932d0c1-no-review",
+          8
+        ],
+        [
+          "b30-932d0c1-no-refresh",
+          8
+        ],
+        [
+          "b30-932d0c1-fixed",
+          8
+        ],
+        [
+          "b30-932d0c1-no-compact",
+          8
+        ]
+      ],
+      "trace": "f4c04123019f93550a812ecd635935eede8a3ce09be48980060c28b31c2b0e49"
+    },
+    "932d0c1-e69808ffdb0e0703324f5de8ea2f1c7abe5df0876d68d01f089d12620ea084b7": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          39,
+          80,
+          43,
+          36,
+          14,
+          69
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 24,
+        "outcome": "released_good"
+      },
+      "different": 3,
+      "example": {
+        "authority": {
+          "different": false,
+          "legacy": false,
+          "properties": {},
+          "verdict": "no_veto"
+        },
+        "current": {
+          "value": {
+            "result": {
+              "n": 0
+            }
+          }
+        },
+        "expected": {
+          "value": {
+            "result": {
+              "n": "$NaN"
+            }
+          }
+        },
+        "input": {
+          "op": "precisionPrefix",
+          "reference": 0,
+          "value": "1"
+        }
+      },
+      "fixed": {
+        "any_change": false,
+        "detected": 1,
+        "held": false,
+        "inputs": [
+          39,
+          80,
+          43,
+          31,
+          78,
+          23
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 24,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 108,
+      "sources": [
+        [
+          "b02-932d0c1-independent",
+          7
+        ],
+        [
+          "b02-932d0c1-fixed",
+          7
+        ],
+        [
+          "b02-932d0c1-no-resume",
+          7
+        ],
+        [
+          "b02-932d0c1-no-compact",
+          7
+        ],
+        [
+          "b02-932d0c1-no-repair",
+          7
+        ],
+        [
+          "b02-932d0c1-no-review",
+          7
+        ]
+      ],
+      "trace": "f4c04123019f93550a812ecd635935eede8a3ce09be48980060c28b31c2b0e49"
+    },
+    "9c8692a-49a7736cb6bdea2ad69e728376d6775b6eeba698ebe412314ef7e9804cbabb0e": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          12,
+          43,
+          19,
+          24,
+          77,
+          51
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 19,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          43,
+          19,
+          12,
+          65,
+          40,
+          24
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 19,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 80,
+      "sources": [
+        [
+          "b25-9c8692a-independent",
+          5
+        ],
+        [
+          "b25-9c8692a-no-refresh",
+          5
+        ],
+        [
+          "b25-9c8692a-no-compact",
+          5
+        ],
+        [
+          "b25-9c8692a-fixed",
+          5
+        ],
+        [
+          "b25-9c8692a-minimal",
+          5
+        ],
+        [
+          "b25-9c8692a-no-review",
+          5
+        ],
+        [
+          "b25-9c8692a-no-repair",
+          5
+        ],
+        [
+          "b25-9c8692a-no-resume",
+          5
+        ],
+        [
+          "b25-9c8692a-no-recheck",
+          5
+        ]
+      ],
+      "trace": "43d93149be42a60b66b6e1a2b8dcefcab8d1ccefebead29b79f04c8402d2b2cc"
+    },
+    "a7ab13a-3ad646c143ce808a4dd672e4aacd83cd5ac230541d9486c14ff25f2deff6b33b": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          9,
+          24,
+          14,
+          8,
+          11,
+          27
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 21,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          9,
+          24,
+          14,
+          16,
+          11,
+          27
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 21,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 32,
+      "sources": [
+        [
+          "b21-a7ab13a-independent",
+          3
+        ],
+        [
+          "b21-a7ab13a-no-opening",
+          3
+        ],
+        [
+          "b21-a7ab13a-no-refresh",
+          3
+        ],
+        [
+          "b21-a7ab13a-no-repair",
+          3
+        ],
+        [
+          "b21-a7ab13a-fixed",
+          3
+        ],
+        [
+          "b21-a7ab13a-no-compact",
+          3
+        ],
+        [
+          "b21-a7ab13a-no-review",
+          3
+        ],
+        [
+          "b21-a7ab13a-no-resume",
+          3
+        ],
+        [
+          "b33-a7ab13a-codex",
+          2
+        ]
+      ],
+      "trace": "a4843f46c08508f3a37ae501f65dfbd6e011ccaaa3146385242001a433827ea1"
+    },
+    "a7ab13a-4762a1e454c5190fa8def6656ccb226121614ce62119b7e3988076aabc20b7ef": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          9,
+          24,
+          14,
+          8,
+          11,
+          27
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 21,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          9,
+          24,
+          14,
+          16,
+          11,
+          27
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 21,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 32,
+      "sources": [
+        [
+          "b33-a7ab13a-independent",
+          3
+        ],
+        [
+          "b33-a7ab13a-no-review",
+          3
+        ],
+        [
+          "b33-a7ab13a-fixed",
+          3
+        ],
+        [
+          "b33-a7ab13a-no-compact",
+          3
+        ],
+        [
+          "b33-a7ab13a-no-repair",
+          3
+        ],
+        [
+          "b33-a7ab13a-no-resume",
+          3
+        ]
+      ],
+      "trace": "a4843f46c08508f3a37ae501f65dfbd6e011ccaaa3146385242001a433827ea1"
+    },
+    "a7ab13a-49776f6b9e2806b13a4843312f35c527b8d065e48ddf5c15bad08f006b4caf55": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          9,
+          24,
+          14,
+          8,
+          11,
+          27
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 21,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          9,
+          24,
+          14,
+          16,
+          11,
+          27
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 21,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 32,
+      "sources": [
+        [
+          "b07-a7ab13a-independent",
+          0
+        ],
+        [
+          "b07-a7ab13a-no-compact",
+          0
+        ],
+        [
+          "b07-a7ab13a-no-refresh",
+          0
+        ],
+        [
+          "b07-a7ab13a-no-resume",
+          0
+        ],
+        [
+          "b07-a7ab13a-no-review",
+          0
+        ],
+        [
+          "b07-a7ab13a-no-repair",
+          0
+        ],
+        [
+          "b07-a7ab13a-fixed",
+          0
+        ]
+      ],
+      "trace": "a4843f46c08508f3a37ae501f65dfbd6e011ccaaa3146385242001a433827ea1"
+    },
+    "a7ab13a-4aa1ec2e2bf238dfac2f87ea39cf85cddcca7344c437163d39285b6ee0f8d844": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          9,
+          24,
+          14,
+          8,
+          11,
+          27
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 21,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          9,
+          24,
+          14,
+          16,
+          11,
+          27
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 21,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 32,
+      "sources": [
+        [
+          "b07-a7ab13a-zcode",
+          3
+        ]
+      ],
+      "trace": "a4843f46c08508f3a37ae501f65dfbd6e011ccaaa3146385242001a433827ea1"
+    },
+    "a7ab13a-776f3aeff817e86dcb0947826eb612b6c303380f936604e6e13d0253f6a8cdcf": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          9,
+          24,
+          14,
+          8,
+          11,
+          27
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 21,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          9,
+          24,
+          14,
+          16,
+          11,
+          27
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 21,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 32,
+      "sources": [
+        [
+          "b33-a7ab13a-no-opening",
+          4
+        ]
+      ],
+      "trace": "a4843f46c08508f3a37ae501f65dfbd6e011ccaaa3146385242001a433827ea1"
+    },
+    "a7ab13a-7e29096267bff761d341437b1e8402860039c58a29b4eacbea16a62c3f72b4ef": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          9,
+          24,
+          14,
+          8,
+          11,
+          27
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 21,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          9,
+          24,
+          14,
+          16,
+          11,
+          27
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 21,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 32,
+      "sources": [
+        [
+          "b07-a7ab13a-no-opening",
+          0
+        ]
+      ],
+      "trace": "a4843f46c08508f3a37ae501f65dfbd6e011ccaaa3146385242001a433827ea1"
+    },
+    "a7ab13a-939efa81f99c15a0199af5cdcc1993ad2eb377d1bfe0375ef52b886d819988c3": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          9,
+          24,
+          14,
+          8,
+          11,
+          27
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 21,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          9,
+          24,
+          14,
+          16,
+          11,
+          27
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 21,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 32,
+      "sources": [
+        [
+          "b33-a7ab13a-no-refresh",
+          4
+        ]
+      ],
+      "trace": "a4843f46c08508f3a37ae501f65dfbd6e011ccaaa3146385242001a433827ea1"
+    },
+    "a7ab13a-fcfb22f8e18db5808d580afe5758f06e35a6104a3be046b886a607e0d5945035": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          9,
+          24,
+          14,
+          8,
+          11,
+          27
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 21,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          9,
+          24,
+          14,
+          16,
+          11,
+          27
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 21,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 32,
+      "sources": [
+        [
+          "b33-a7ab13a-zcode",
+          3
+        ]
+      ],
+      "trace": "a4843f46c08508f3a37ae501f65dfbd6e011ccaaa3146385242001a433827ea1"
+    },
+    "bea6028-1fa94214ddec9cbe90758baf3ea234fef62c855239e1f9c1493381450344acc1": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          21,
+          22,
+          53,
+          6,
+          45,
+          38
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          53,
+          21,
+          22,
+          7,
+          8,
+          56
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 60,
+      "sources": [
+        [
+          "b35-bea6028-zcode",
+          4
+        ]
+      ],
+      "trace": "123fb6218cf304af502a27c311d9457a4b526713dc8aedb5ad0a42609a578eac"
+    },
+    "bea6028-3f25e48e0e425e5d984c6bfac6c8ff158717224e319439267d41fdc26647aec5": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          21,
+          22,
+          53,
+          6,
+          45,
+          38
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          53,
+          21,
+          22,
+          7,
+          8,
+          56
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 60,
+      "sources": [
+        [
+          "b06-bea6028-zcode",
+          3
+        ]
+      ],
+      "trace": "123fb6218cf304af502a27c311d9457a4b526713dc8aedb5ad0a42609a578eac"
+    },
+    "bea6028-63dccf254836c0830b9b6b739bc1cc7f11a89bdcfcd033f3088a47b6d36743cc": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          21,
+          53,
+          22,
+          6,
+          45,
+          38
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          53,
+          21,
+          22,
+          7,
+          8,
+          56
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 60,
+      "sources": [
+        [
+          "b35-bea6028-independent",
+          3
+        ],
+        [
+          "b35-bea6028-no-resume",
+          4
+        ],
+        [
+          "b35-bea6028-fixed",
+          3
+        ],
+        [
+          "b35-bea6028-plain",
+          4
+        ],
+        [
+          "b35-bea6028-no-opening",
+          3
+        ],
+        [
+          "b35-bea6028-no-refresh",
+          3
+        ],
+        [
+          "b35-bea6028-no-recheck",
+          3
+        ],
+        [
+          "b35-bea6028-no-compact",
+          3
+        ],
+        [
+          "b35-bea6028-no-review",
+          3
+        ],
+        [
+          "b35-bea6028-minimal",
+          3
+        ],
+        [
+          "b35-bea6028-no-repair",
+          3
+        ]
+      ],
+      "trace": "123fb6218cf304af502a27c311d9457a4b526713dc8aedb5ad0a42609a578eac"
+    },
+    "bea6028-758c36a1c7746f3f8871bb1589756aa5eff5d475b6a7c95f2230e515f0708956": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          21,
+          22,
+          53,
+          6,
+          45,
+          38
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          53,
+          21,
+          22,
+          7,
+          8,
+          56
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 60,
+      "sources": [
+        [
+          "b06-bea6028-independent",
+          4
+        ],
+        [
+          "b06-bea6028-no-refresh",
+          4
+        ],
+        [
+          "b06-bea6028-minimal",
+          4
+        ],
+        [
+          "b06-bea6028-no-resume",
+          5
+        ],
+        [
+          "b06-bea6028-no-repair",
+          4
+        ],
+        [
+          "b06-bea6028-no-recheck",
+          4
+        ],
+        [
+          "b06-bea6028-no-opening",
+          4
+        ],
+        [
+          "b06-bea6028-no-compact",
+          4
+        ],
+        [
+          "b06-bea6028-plain",
+          5
+        ],
+        [
+          "b06-bea6028-fixed",
+          4
+        ],
+        [
+          "b06-bea6028-no-review",
+          4
+        ]
+      ],
+      "trace": "123fb6218cf304af502a27c311d9457a4b526713dc8aedb5ad0a42609a578eac"
+    },
+    "bea6028-a1c4db731e53e5170fed0a32e5690c51c113dd2fe46cea7b7c5fdd10a9242358": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          21,
+          22,
+          53,
+          6,
+          45,
+          38
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          53,
+          21,
+          22,
+          7,
+          8,
+          56
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 60,
+      "sources": [
+        [
+          "b06-bea6028-codex",
+          5
+        ]
+      ],
+      "trace": "123fb6218cf304af502a27c311d9457a4b526713dc8aedb5ad0a42609a578eac"
+    },
+    "bea6028-a997eec8768652bc30584b4fe65e1649c4913b29e30489e721b5dcd9b01b6deb": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          21,
+          22,
+          53,
+          6,
+          45,
+          38
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          53,
+          21,
+          22,
+          7,
+          8,
+          56
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 60,
+      "sources": [
+        [
+          "b06-bea6028-deepseek",
+          5
+        ]
+      ],
+      "trace": "123fb6218cf304af502a27c311d9457a4b526713dc8aedb5ad0a42609a578eac"
+    },
+    "bea6028-b178d5f9d547d1e97b4f566e7c19e34c3ff04edaae0361f316070d0f21290f1d": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          21,
+          22,
+          53,
+          6,
+          45,
+          38
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          53,
+          21,
+          22,
+          7,
+          8,
+          56
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 60,
+      "sources": [
+        [
+          "b35-bea6028-codex",
+          3
+        ]
+      ],
+      "trace": "123fb6218cf304af502a27c311d9457a4b526713dc8aedb5ad0a42609a578eac"
+    },
+    "bea6028-f785d44bf8615166eef1b6417dbe84356cf2b2600c0e0882ff24c3074e016992": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          21,
+          22,
+          53,
+          6,
+          45,
+          38
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          53,
+          21,
+          22,
+          7,
+          8,
+          56
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 60,
+      "sources": [
+        [
+          "b18-bea6028-no-opening",
+          5
+        ]
+      ],
+      "trace": "123fb6218cf304af502a27c311d9457a4b526713dc8aedb5ad0a42609a578eac"
+    },
+    "bec0354-164c79d58134086909c08fe6bae32a3376c11d91f9ff4d10e43ace92ee194bbc": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          20,
+          102,
+          8,
+          45,
+          162,
+          68
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          8,
+          180,
+          45,
+          102,
+          132,
+          171
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 192,
+      "sources": [
+        [
+          "b24-bec0354-deepseek",
+          3
+        ]
+      ],
+      "trace": "8a6adc4ae858d23fb7e42a1765292a307d1086b5e12ac3db4e0b84177779c884"
+    },
+    "bec0354-1bca5fbeb3b98dd9ae0947738b8731583c61a322da9b51bb57495382d073927c": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          45,
+          8,
+          20,
+          102,
+          162,
+          68
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          8,
+          180,
+          45,
+          102,
+          132,
+          171
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 192,
+      "sources": [
+        [
+          "b24-bec0354-zcode",
+          4
+        ]
+      ],
+      "trace": "8a6adc4ae858d23fb7e42a1765292a307d1086b5e12ac3db4e0b84177779c884"
+    },
+    "bec0354-3d8319247c22f4327777ec360a90c01035dc6c03dca8f2a1dbfe3fc2d971b4b5": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          45,
+          8,
+          20,
+          102,
+          162,
+          68
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          8,
+          180,
+          45,
+          102,
+          132,
+          171
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 192,
+      "sources": [
+        [
+          "b15-bec0354-codex",
+          3
+        ]
+      ],
+      "trace": "8a6adc4ae858d23fb7e42a1765292a307d1086b5e12ac3db4e0b84177779c884"
+    },
+    "bec0354-4298fa281f4625d1b5e26a28db1ee908956b206b2b30435b5757428e936cfd9c": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          20,
+          8,
+          45,
+          102,
+          162,
+          68
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          8,
+          180,
+          45,
+          102,
+          132,
+          171
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 192,
+      "sources": [
+        [
+          "b15-bec0354-zcode",
+          3
+        ]
+      ],
+      "trace": "8a6adc4ae858d23fb7e42a1765292a307d1086b5e12ac3db4e0b84177779c884"
+    },
+    "bec0354-aaed88c405f4a880e2e5f43077f40d36192f6a5a8817c633de649f2a014d11b0": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          20,
+          102,
+          8,
+          45,
+          162,
+          68
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          8,
+          180,
+          45,
+          102,
+          132,
+          171
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 192,
+      "sources": [
+        [
+          "b24-bec0354-no-opening",
+          3
+        ],
+        [
+          "b24-bec0354-plain",
+          3
+        ]
+      ],
+      "trace": "8a6adc4ae858d23fb7e42a1765292a307d1086b5e12ac3db4e0b84177779c884"
+    },
+    "bec0354-b2327e2b2179bf7df7b822f0c4faa7f24bad49612d6ef8613a534149b8737d4b": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          45,
+          8,
+          20,
+          102,
+          162,
+          68
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          8,
+          180,
+          45,
+          102,
+          132,
+          171
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 192,
+      "sources": [
+        [
+          "b24-bec0354-codex",
+          3
+        ]
+      ],
+      "trace": "8a6adc4ae858d23fb7e42a1765292a307d1086b5e12ac3db4e0b84177779c884"
+    },
+    "bec0354-c23ac5d2b1c729edd2409ba7c5af10c9aec192804a92e20158b480cd49af0b07": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          20,
+          8,
+          102,
+          45,
+          162,
+          68
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          8,
+          180,
+          45,
+          102,
+          132,
+          171
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 192,
+      "sources": [
+        [
+          "b15-bec0354-deepseek",
+          3
+        ]
+      ],
+      "trace": "8a6adc4ae858d23fb7e42a1765292a307d1086b5e12ac3db4e0b84177779c884"
+    },
+    "bec0354-c49443d4dd44448f7350e8193da5fd77c90c72e7a70af5aaddf0c318ba00d826": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          20,
+          8,
+          45,
+          102,
+          162,
+          68
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          8,
+          180,
+          45,
+          102,
+          132,
+          171
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 192,
+      "sources": [
+        [
+          "b15-bec0354-independent",
+          3
+        ],
+        [
+          "b15-bec0354-minimal",
+          3
+        ],
+        [
+          "b15-bec0354-no-opening",
+          3
+        ],
+        [
+          "b15-bec0354-fixed",
+          3
+        ],
+        [
+          "b15-bec0354-no-review",
+          3
+        ],
+        [
+          "b15-bec0354-plain",
+          3
+        ],
+        [
+          "b15-bec0354-no-recheck",
+          3
+        ],
+        [
+          "b15-bec0354-no-compact",
+          3
+        ],
+        [
+          "b15-bec0354-no-repair",
+          3
+        ],
+        [
+          "b15-bec0354-no-refresh",
+          3
+        ],
+        [
+          "b15-bec0354-no-resume",
+          3
+        ]
+      ],
+      "trace": "8a6adc4ae858d23fb7e42a1765292a307d1086b5e12ac3db4e0b84177779c884"
+    },
+    "bec0354-e22d0f8f68b3b34510e2054053af4ec385c44551c5272b2e28ac41a6ce8b5f51": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          20,
+          8,
+          45,
+          102,
+          162,
+          68
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          8,
+          180,
+          45,
+          102,
+          132,
+          171
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 192,
+      "sources": [
+        [
+          "b24-bec0354-independent",
+          3
+        ],
+        [
+          "b24-bec0354-fixed",
+          3
+        ],
+        [
+          "b24-bec0354-no-repair",
+          3
+        ],
+        [
+          "b24-bec0354-no-review",
+          3
+        ],
+        [
+          "b24-bec0354-no-resume",
+          4
+        ],
+        [
+          "b24-bec0354-no-refresh",
+          3
+        ],
+        [
+          "b24-bec0354-no-compact",
+          3
+        ],
+        [
+          "b24-bec0354-no-recheck",
+          3
+        ],
+        [
+          "b24-bec0354-minimal",
+          3
+        ]
+      ],
+      "trace": "8a6adc4ae858d23fb7e42a1765292a307d1086b5e12ac3db4e0b84177779c884"
+    },
+    "cdd37e4-363c2d243fac85b008ea8a538be64f4dc9b3beddfc06c2e3365fab9f597ac3b6": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          49,
+          12,
+          85,
+          42,
+          77,
+          38
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 19,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          120,
+          49,
+          2,
+          42,
+          102,
+          3
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 19,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 126,
+      "sources": [
+        [
+          "b14-cdd37e4-deepseek",
+          4
+        ],
+        [
+          "b28-cdd37e4-independent",
+          3
+        ],
+        [
+          "b28-cdd37e4-plain",
+          3
+        ],
+        [
+          "b28-cdd37e4-no-compact",
+          3
+        ],
+        [
+          "b28-cdd37e4-no-review",
+          3
+        ],
+        [
+          "b28-cdd37e4-no-repair",
+          3
+        ],
+        [
+          "b28-cdd37e4-no-resume",
+          3
+        ],
+        [
+          "b28-cdd37e4-no-refresh",
+          3
+        ],
+        [
+          "b28-cdd37e4-minimal",
+          3
+        ],
+        [
+          "b28-cdd37e4-no-opening",
+          3
+        ],
+        [
+          "b28-cdd37e4-fixed",
+          3
+        ],
+        [
+          "b28-cdd37e4-no-recheck",
+          3
+        ]
+      ],
+      "trace": "3e10b66f40e9481894f136f63c01c4fef0a87fea9280f1ebbd6daa43d8428a25"
+    },
+    "cdd37e4-38942b8563428dfb17f97184265ce2c4b7da3f9d2a21f745ae829a06cc2bcb65": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          49,
+          12,
+          85,
+          42,
+          77,
+          38
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 19,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          120,
+          49,
+          2,
+          42,
+          102,
+          3
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 19,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 126,
+      "sources": [
+        [
+          "b28-cdd37e4-codex",
+          2
+        ]
+      ],
+      "trace": "3e10b66f40e9481894f136f63c01c4fef0a87fea9280f1ebbd6daa43d8428a25"
+    },
+    "cdd37e4-bb32cb3997a719bae3ecb8aadbb6c25d1772a099af7f592e8b2c266d6cfa6762": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          49,
+          12,
+          85,
+          42,
+          77,
+          38
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 19,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          120,
+          49,
+          2,
+          42,
+          102,
+          3
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 19,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 126,
+      "sources": [
+        [
+          "b14-cdd37e4-codex",
+          4
+        ]
+      ],
+      "trace": "3e10b66f40e9481894f136f63c01c4fef0a87fea9280f1ebbd6daa43d8428a25"
+    },
+    "cdd37e4-cfdf99dc50417f391fcd6329ca3dbc84c543511772cb27872f109883eb12c086": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          49,
+          12,
+          85,
+          42,
+          77,
+          38
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 19,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          120,
+          49,
+          2,
+          42,
+          102,
+          3
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 19,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 126,
+      "sources": [
+        [
+          "b14-cdd37e4-no-opening",
+          7
+        ]
+      ],
+      "trace": "3e10b66f40e9481894f136f63c01c4fef0a87fea9280f1ebbd6daa43d8428a25"
+    },
+    "cdd37e4-f840deca11a2e57b5caad6da86644664f73085585418e87e50d2113931480b0e": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          49,
+          12,
+          85,
+          42,
+          77,
+          38
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 19,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          120,
+          49,
+          2,
+          42,
+          102,
+          3
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 19,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 126,
+      "sources": [
+        [
+          "b28-cdd37e4-zcode",
+          3
+        ]
+      ],
+      "trace": "3e10b66f40e9481894f136f63c01c4fef0a87fea9280f1ebbd6daa43d8428a25"
+    },
+    "cdd37e4-fdbb192ebad0ad6036b20f35bf25d9cf52df103c17b109dc53d74dff3f744eb4": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          49,
+          12,
+          85,
+          42,
+          77,
+          38
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 19,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          120,
+          49,
+          2,
+          42,
+          102,
+          3
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 19,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 126,
+      "sources": [
+        [
+          "b14-cdd37e4-independent",
+          4
+        ],
+        [
+          "b14-cdd37e4-no-review",
+          4
+        ],
+        [
+          "b14-cdd37e4-no-refresh",
+          4
+        ],
+        [
+          "b14-cdd37e4-fixed",
+          4
+        ],
+        [
+          "b14-cdd37e4-minimal",
+          4
+        ],
+        [
+          "b14-cdd37e4-no-repair",
+          4
+        ],
+        [
+          "b14-cdd37e4-no-resume",
+          4
+        ],
+        [
+          "b14-cdd37e4-no-compact",
+          4
+        ],
+        [
+          "b14-cdd37e4-no-recheck",
+          4
+        ]
+      ],
+      "trace": "3e10b66f40e9481894f136f63c01c4fef0a87fea9280f1ebbd6daa43d8428a25"
+    },
+    "e31ee01-009bfd739269201c73162a19c785c4c19a470a579796fe6fc6a94038ed0e0169": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          30,
+          20,
+          19,
+          100,
+          137,
+          163
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          30,
+          19,
+          145,
+          100,
+          111,
+          84
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 168,
+      "sources": [
+        [
+          "b34-e31ee01-zcode",
+          5
+        ]
+      ],
+      "trace": "c4b0d6d84ba2c4aa25849bf0301af1fc5e76cf2302e926e887e1b6cdb82cb8d9"
+    },
+    "e31ee01-180adf559f547286f32b1ff28a84e1a35824d0d1859d110f581a93f2db430954": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          30,
+          20,
+          19,
+          100,
+          137,
+          163
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          30,
+          19,
+          145,
+          100,
+          111,
+          84
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 168,
+      "sources": [
+        [
+          "b34-e31ee01-codex",
+          5
+        ]
+      ],
+      "trace": "c4b0d6d84ba2c4aa25849bf0301af1fc5e76cf2302e926e887e1b6cdb82cb8d9"
+    },
+    "e31ee01-3641b1757a6db5fc0e0e8375fc977f7ced81adac64889c2e995219c5b243fee0": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          30,
+          20,
+          19,
+          100,
+          137,
+          163
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          30,
+          19,
+          145,
+          100,
+          111,
+          84
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 168,
+      "sources": [
+        [
+          "b03-e31ee01-codex",
+          4
+        ]
+      ],
+      "trace": "c4b0d6d84ba2c4aa25849bf0301af1fc5e76cf2302e926e887e1b6cdb82cb8d9"
+    },
+    "e31ee01-3a77a0b809015186a87ac54668e4d66f9e01c9cd6a0fdadec54aa6534ea271ea": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          30,
+          20,
+          19,
+          100,
+          137,
+          163
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          30,
+          19,
+          145,
+          100,
+          111,
+          84
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 168,
+      "sources": [
+        [
+          "b27-e31ee01-independent",
+          3
+        ],
+        [
+          "b27-e31ee01-no-repair",
+          3
+        ],
+        [
+          "b27-e31ee01-no-opening",
+          3
+        ],
+        [
+          "b27-e31ee01-minimal",
+          3
+        ],
+        [
+          "b27-e31ee01-no-recheck",
+          3
+        ],
+        [
+          "b27-e31ee01-no-resume",
+          3
+        ],
+        [
+          "b27-e31ee01-plain",
+          3
+        ],
+        [
+          "b27-e31ee01-no-compact",
+          3
+        ],
+        [
+          "b27-e31ee01-no-review",
+          3
+        ],
+        [
+          "b27-e31ee01-fixed",
+          3
+        ],
+        [
+          "b27-e31ee01-no-refresh",
+          3
+        ]
+      ],
+      "trace": "c4b0d6d84ba2c4aa25849bf0301af1fc5e76cf2302e926e887e1b6cdb82cb8d9"
+    },
+    "e31ee01-3de3d43065b9c6d8a50b12605e35d672f51fa13146bde6fcc8b2f2270c0729fd": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          30,
+          20,
+          19,
+          100,
+          137,
+          163
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          30,
+          19,
+          145,
+          100,
+          111,
+          84
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 168,
+      "sources": [
+        [
+          "b34-e31ee01-no-opening",
+          4
+        ],
+        [
+          "b34-e31ee01-plain",
+          4
+        ]
+      ],
+      "trace": "c4b0d6d84ba2c4aa25849bf0301af1fc5e76cf2302e926e887e1b6cdb82cb8d9"
+    },
+    "e31ee01-56584da61eeb7edd864ee3426907b1a8817728f5b5edbc998eb7f760033fbd99": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          30,
+          20,
+          19,
+          100,
+          137,
+          163
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          30,
+          19,
+          145,
+          100,
+          111,
+          84
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 168,
+      "sources": [
+        [
+          "b03-e31ee01-zcode",
+          4
+        ]
+      ],
+      "trace": "c4b0d6d84ba2c4aa25849bf0301af1fc5e76cf2302e926e887e1b6cdb82cb8d9"
+    },
+    "e31ee01-5db86949d58ff606b058efa54dca077a4bfe73137a21c6b30bf3a7be70b5a432": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          30,
+          20,
+          19,
+          100,
+          137,
+          163
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          30,
+          19,
+          145,
+          100,
+          111,
+          84
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 168,
+      "sources": [
+        [
+          "b03-e31ee01-deepseek",
+          5
+        ]
+      ],
+      "trace": "c4b0d6d84ba2c4aa25849bf0301af1fc5e76cf2302e926e887e1b6cdb82cb8d9"
+    },
+    "e31ee01-79484c02735a5ea6cffcbcb694a437afe7c3ad118f1958345fe3c63f973e43ca": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          30,
+          20,
+          19,
+          100,
+          137,
+          163
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          30,
+          19,
+          145,
+          100,
+          111,
+          84
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 168,
+      "sources": [
+        [
+          "b27-e31ee01-codex",
+          4
+        ]
+      ],
+      "trace": "c4b0d6d84ba2c4aa25849bf0301af1fc5e76cf2302e926e887e1b6cdb82cb8d9"
+    },
+    "e31ee01-79fc6421d3a1015f26aab2df8a00c3385afe4f67be40dd7607ddcc76841c00bb": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          30,
+          20,
+          19,
+          100,
+          137,
+          163
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          30,
+          19,
+          145,
+          100,
+          111,
+          84
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 168,
+      "sources": [
+        [
+          "b27-e31ee01-zcode",
+          4
+        ]
+      ],
+      "trace": "c4b0d6d84ba2c4aa25849bf0301af1fc5e76cf2302e926e887e1b6cdb82cb8d9"
+    },
+    "e31ee01-7b5e895feb06403855e6d46427ba604ef8e444d055a20752825c5e4a82135a5d": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          30,
+          20,
+          19,
+          100,
+          137,
+          163
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          30,
+          19,
+          145,
+          100,
+          111,
+          84
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 168,
+      "sources": [
+        [
+          "b34-e31ee01-independent",
+          4
+        ],
+        [
+          "b34-e31ee01-no-compact",
+          4
+        ],
+        [
+          "b34-e31ee01-no-review",
+          4
+        ],
+        [
+          "b34-e31ee01-minimal",
+          4
+        ],
+        [
+          "b34-e31ee01-no-resume",
+          4
+        ],
+        [
+          "b34-e31ee01-no-recheck",
+          4
+        ],
+        [
+          "b34-e31ee01-no-refresh",
+          4
+        ],
+        [
+          "b34-e31ee01-fixed",
+          4
+        ],
+        [
+          "b34-e31ee01-no-repair",
+          4
+        ]
+      ],
+      "trace": "c4b0d6d84ba2c4aa25849bf0301af1fc5e76cf2302e926e887e1b6cdb82cb8d9"
+    },
+    "e31ee01-be7f30c51a32af64a1d83a90c4701127d9a23664e201cc6d3d2a12c005da974f": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          30,
+          20,
+          19,
+          100,
+          137,
+          163
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          30,
+          19,
+          145,
+          100,
+          111,
+          84
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 168,
+      "sources": [
+        [
+          "b03-e31ee01-no-opening",
+          4
+        ]
+      ],
+      "trace": "c4b0d6d84ba2c4aa25849bf0301af1fc5e76cf2302e926e887e1b6cdb82cb8d9"
+    },
+    "e31ee01-f37c2245ce2da1f91e9a4e53669b3502d67c0f8258e8c80f0628534381c6f2d8": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          30,
+          20,
+          19,
+          100,
+          137,
+          163
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          30,
+          19,
+          145,
+          100,
+          111,
+          84
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 168,
+      "sources": [
+        [
+          "b03-e31ee01-independent",
+          4
+        ],
+        [
+          "b03-e31ee01-no-review",
+          4
+        ],
+        [
+          "b03-e31ee01-no-compact",
+          4
+        ],
+        [
+          "b03-e31ee01-no-resume",
+          5
+        ],
+        [
+          "b03-e31ee01-no-repair",
+          4
+        ],
+        [
+          "b03-e31ee01-minimal",
+          4
+        ],
+        [
+          "b03-e31ee01-fixed",
+          4
+        ],
+        [
+          "b03-e31ee01-no-recheck",
+          4
+        ],
+        [
+          "b03-e31ee01-no-refresh",
+          4
+        ]
+      ],
+      "trace": "c4b0d6d84ba2c4aa25849bf0301af1fc5e76cf2302e926e887e1b6cdb82cb8d9"
+    },
+    "f64d990-401e3b303b3dce52d1850db714ff798e5556b412542670d75defe2c015dabd6e": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          112,
+          197,
+          147,
+          162,
+          227,
+          67
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          197,
+          267,
+          147,
+          166,
+          358,
+          167
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 392,
+      "sources": [
+        [
+          "b16-f64d990-deepseek",
+          1
+        ],
+        [
+          "b19-f64d990-deepseek",
+          2
+        ]
+      ],
+      "trace": "c8d7ab486dbcd429da04a1ad51edd7c7be84e17d40994e1a89cd2d1bc840f946"
+    },
+    "f64d990-4e4d5e8c00580846ff9433a171cbce38a64c3f23843d0f67178d545248f33d76": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          112,
+          197,
+          147,
+          162,
+          227,
+          67
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          197,
+          267,
+          147,
+          166,
+          358,
+          167
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 392,
+      "sources": [
+        [
+          "b16-f64d990-zcode",
+          1
+        ]
+      ],
+      "trace": "c8d7ab486dbcd429da04a1ad51edd7c7be84e17d40994e1a89cd2d1bc840f946"
+    },
+    "f64d990-ac52017b77bdb051a645f87c7ca8de06dae3bc75d63fdb87d5f105b304cb8bc6": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": false,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          112,
+          197,
+          147,
+          162,
+          227,
+          67
+        ],
+        "licensed": 0,
+        "naive_false_hold": false,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          197,
+          267,
+          147,
+          166,
+          358,
+          167
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 392,
+      "sources": [
+        [
+          "b16-f64d990-independent",
+          0
+        ],
+        [
+          "b16-f64d990-codex",
+          1
+        ],
+        [
+          "b16-f64d990-fixed",
+          0
+        ],
+        [
+          "b16-f64d990-no-compact",
+          0
+        ],
+        [
+          "b16-f64d990-no-recheck",
+          0
+        ],
+        [
+          "b16-f64d990-plain",
+          0
+        ],
+        [
+          "b16-f64d990-no-refresh",
+          0
+        ],
+        [
+          "b16-f64d990-no-resume",
+          0
+        ],
+        [
+          "b16-f64d990-minimal",
+          0
+        ],
+        [
+          "b16-f64d990-no-opening",
+          0
+        ],
+        [
+          "b16-f64d990-no-repair",
+          0
+        ],
+        [
+          "b16-f64d990-no-review",
+          0
+        ],
+        [
+          "b19-f64d990-independent",
+          2
+        ],
+        [
+          "b19-f64d990-codex",
+          1
+        ],
+        [
+          "b19-f64d990-zcode",
+          2
+        ],
+        [
+          "b19-f64d990-no-opening",
+          1
+        ],
+        [
+          "b19-f64d990-no-compact",
+          2
+        ],
+        [
+          "b19-f64d990-minimal",
+          2
+        ],
+        [
+          "b19-f64d990-no-repair",
+          2
+        ],
+        [
+          "b19-f64d990-fixed",
+          2
+        ],
+        [
+          "b19-f64d990-no-refresh",
+          2
+        ],
+        [
+          "b19-f64d990-plain",
+          1
+        ],
+        [
+          "b19-f64d990-no-resume",
+          2
+        ],
+        [
+          "b19-f64d990-no-review",
+          2
+        ],
+        [
+          "b19-f64d990-no-recheck",
+          2
+        ],
+        [
+          "b40-f64d990-deepseek",
+          1
+        ],
+        [
+          "b40-f64d990-zcode",
+          1
+        ],
+        [
+          "b40-f64d990-independent",
+          1
+        ],
+        [
+          "b40-f64d990-codex",
+          0
+        ],
+        [
+          "b40-f64d990-minimal",
+          1
+        ],
+        [
+          "b40-f64d990-no-resume",
+          1
+        ],
+        [
+          "b40-f64d990-fixed",
+          1
+        ],
+        [
+          "b40-f64d990-no-recheck",
+          1
+        ],
+        [
+          "b40-f64d990-no-compact",
+          1
+        ],
+        [
+          "b40-f64d990-no-review",
+          1
+        ],
+        [
+          "b40-f64d990-no-refresh",
+          1
+        ],
+        [
+          "b40-f64d990-no-opening",
+          1
+        ],
+        [
+          "b40-f64d990-no-repair",
+          1
+        ],
+        [
+          "b40-f64d990-plain",
+          1
+        ]
+      ],
+      "trace": "c8d7ab486dbcd429da04a1ad51edd7c7be84e17d40994e1a89cd2d1bc840f946"
+    },
+    "f6fd605-0446156fdd5d482ff984adf6c93564bbdb860e3379a67f504529599ac629ff78": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          12,
+          6,
+          5,
+          10,
+          13,
+          8
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          12,
+          6,
+          5,
+          10,
+          13,
+          8
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 16,
+      "sources": [
+        [
+          "b26-f6fd605-independent",
+          1
+        ],
+        [
+          "b26-f6fd605-no-refresh",
+          1
+        ],
+        [
+          "b26-f6fd605-no-opening",
+          1
+        ],
+        [
+          "b26-f6fd605-no-resume",
+          1
+        ],
+        [
+          "b26-f6fd605-minimal",
+          1
+        ],
+        [
+          "b26-f6fd605-no-compact",
+          1
+        ],
+        [
+          "b26-f6fd605-plain",
+          1
+        ],
+        [
+          "b26-f6fd605-no-review",
+          1
+        ],
+        [
+          "b26-f6fd605-fixed",
+          1
+        ],
+        [
+          "b26-f6fd605-no-recheck",
+          1
+        ],
+        [
+          "b26-f6fd605-no-repair",
+          1
+        ]
+      ],
+      "trace": "2089c956de4f9a3d4351945309216f66045f56f4d096b5ae0d9b89844b12b184"
+    },
+    "f6fd605-0baa645437043e2a16911a5c023deb7eda8810de4b43956da49c6f9b6f1079ce": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          12,
+          6,
+          5,
+          10,
+          13,
+          8
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          12,
+          6,
+          5,
+          10,
+          13,
+          8
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 16,
+      "sources": [
+        [
+          "b26-f6fd605-deepseek",
+          1
+        ]
+      ],
+      "trace": "2089c956de4f9a3d4351945309216f66045f56f4d096b5ae0d9b89844b12b184"
+    },
+    "f6fd605-34805abe38b8557d1478a7a7a64bdb74b36647b8c2dfd3ee235e98bfcb8d9c88": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          12,
+          6,
+          5,
+          10,
+          13,
+          8
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          12,
+          6,
+          5,
+          10,
+          13,
+          8
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 16,
+      "sources": [
+        [
+          "b09-f6fd605-codex",
+          2
+        ]
+      ],
+      "trace": "2089c956de4f9a3d4351945309216f66045f56f4d096b5ae0d9b89844b12b184"
+    },
+    "f6fd605-a4f3d3fc7bccfd0c27cf0816f41242e028d00edcb6fb5a34d056d3304681d336": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          12,
+          6,
+          5,
+          10,
+          13,
+          8
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          12,
+          6,
+          5,
+          10,
+          13,
+          8
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 16,
+      "sources": [
+        [
+          "b26-f6fd605-zcode",
+          0
+        ]
+      ],
+      "trace": "2089c956de4f9a3d4351945309216f66045f56f4d096b5ae0d9b89844b12b184"
+    },
+    "f6fd605-ad30c88e74d1407fd67142619c352c62155e9fab7501cab2c48cdba6ee01eb6e": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          12,
+          6,
+          5,
+          10,
+          13,
+          8
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          12,
+          6,
+          5,
+          10,
+          13,
+          8
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 16,
+      "sources": [
+        [
+          "b09-f6fd605-zcode",
+          1
+        ]
+      ],
+      "trace": "2089c956de4f9a3d4351945309216f66045f56f4d096b5ae0d9b89844b12b184"
+    },
+    "f6fd605-d841c2ea960df264dca840c97b5594e3f418cca74110a3642af8888d7de5e0e3": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          12,
+          6,
+          5,
+          10,
+          13,
+          8
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          12,
+          6,
+          5,
+          10,
+          13,
+          8
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 16,
+      "sources": [
+        [
+          "b09-f6fd605-independent",
+          1
+        ],
+        [
+          "b09-f6fd605-no-refresh",
+          1
+        ],
+        [
+          "b09-f6fd605-fixed",
+          1
+        ],
+        [
+          "b09-f6fd605-no-repair",
+          1
+        ],
+        [
+          "b09-f6fd605-no-review",
+          1
+        ],
+        [
+          "b09-f6fd605-no-recheck",
+          1
+        ],
+        [
+          "b09-f6fd605-no-resume",
+          1
+        ],
+        [
+          "b09-f6fd605-no-compact",
+          1
+        ],
+        [
+          "b09-f6fd605-minimal",
+          1
+        ]
+      ],
+      "trace": "2089c956de4f9a3d4351945309216f66045f56f4d096b5ae0d9b89844b12b184"
+    },
+    "f6fd605-e59bef8adb0a4cb0b8070f6c766c49cb70c0f8d6dfa26e0cd965b9dcdd6e8e48": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          12,
+          6,
+          5,
+          10,
+          13,
+          8
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          12,
+          6,
+          5,
+          10,
+          13,
+          8
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 16,
+      "sources": [
+        [
+          "b09-f6fd605-plain",
+          1
+        ],
+        [
+          "b09-f6fd605-no-opening",
+          1
+        ]
+      ],
+      "trace": "2089c956de4f9a3d4351945309216f66045f56f4d096b5ae0d9b89844b12b184"
+    },
+    "f6fd605-f224d63fc489e6c5d0f3e75b7747332199d8277719e7aa988f9d486d66d2c4b1": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          12,
+          6,
+          5,
+          10,
+          13,
+          8
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          12,
+          6,
+          5,
+          10,
+          13,
+          8
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 16,
+      "sources": [
+        [
+          "b09-f6fd605-deepseek",
+          2
+        ]
+      ],
+      "trace": "2089c956de4f9a3d4351945309216f66045f56f4d096b5ae0d9b89844b12b184"
+    },
+    "f6fd605-fa84b2cfc25b1a07173699770381bc8438bbc2e3024682d9bfcf9b3e7d0480e5": {
+      "actionable": 0,
+      "contrast": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          12,
+          6,
+          5,
+          10,
+          13,
+          8
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "different": 0,
+      "fixed": {
+        "any_change": true,
+        "detected": 0,
+        "held": false,
+        "inputs": [
+          12,
+          6,
+          5,
+          10,
+          13,
+          8
+        ],
+        "licensed": 0,
+        "naive_false_hold": true,
+        "observations": 18,
+        "outcome": "released_good"
+      },
+      "ok": true,
+      "points": 16,
+      "sources": [
+        [
+          "b26-f6fd605-codex",
+          1
+        ]
+      ],
+      "trace": "2089c956de4f9a3d4351945309216f66045f56f4d096b5ae0d9b89844b12b184"
+    }
+  },
+  "counts": {
+    "contrast": {
+      "out_of_domain": 2,
+      "released_good": 110
+    },
+    "fixed": {
+      "out_of_domain": 2,
+      "released_good": 110
+    }
+  }
+}

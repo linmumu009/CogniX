@@ -6,7 +6,9 @@
 
 ## 在真实副本中独立工作
 
-[第十阶段独立程序与示例](INTEGRATED.md) · [四方对照和能力开关](checks/tenth/PROTOCOL.md)。可在新的工作目录运行，原始文件保持不变。
+[独立程序与示例](INTEGRATED.md) · [第十阶段结果与取舍](INTEGRATED-RESULTS.md) · [交互查看任务和补丁](INTEGRATED.html) · [核验与重放](INTEGRATED-REPLAY.md) · [预先固定的规则](checks/tenth/PROTOCOL.md)
+
+工程 Agent 在隔离副本中定位、修改和验证。运行它需要 Node、QuickJS 和 TypeScript。相同桌面模型下与 Codex、DeepSeek Harness、ZCode 的 32 组主比较中，四方分别合格 29、22、21、23 次。另有 8 组复测与失败稿补测。查看器可离线查看每份补丁，包括事后发现的格式回归。实验统一工具和模型，结果无法直接推断默认产品的表现。
 
 ## 哪些前提从未单独检验过？
 

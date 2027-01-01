@@ -283,3 +283,53 @@ class ReviewTest(unittest.TestCase):
         self.assertEqual(pair["losses"], [1])
         self.assertEqual(pair["ok"]["delta"], 1)
         self.assertEqual(pair["ok"]["tasks"], {"0": -1, "1": 1, "2": 1})
+
+    def test_reduced_controller_keeps_required_checks_and_stops_on_question_drift(self):
+        from checks.tenth_review.reduced import Reduced, compare
+        from checks.tenth_review.replay import Answers
+
+        spec = Trial(1, 1, 1, "cdd37e4", False, "independent")
+        rt = Runtime()
+        original = execute(spec, Fixed(spec.h), rt)
+        replay = execute(spec, Answers(original), rt, Reduced)
+        compare(original, replay)
+        self.assertTrue(original["stages"][0]["tests"][0]["probes"])
+        self.assertFalse(replay["stages"][0]["tests"][0]["probes"])
+        for field in ("version", "authority", "ready"):
+            shifted = deepcopy(replay)
+            shifted["stages"][0][field] = None
+            with self.assertRaises(ValueError):
+                compare(original, shifted)
+        shifted = deepcopy(replay)
+        shifted["stages"][0]["tests"][0]["mandatory"].pop()
+        with self.assertRaises(ValueError):
+            compare(original, shifted)
+        original["stages"][0]["calls"][0]["debit"]["request"] = "wrong question"
+        with self.assertRaises(ValueError):
+            execute(spec, Answers(original), rt, Reduced)
+
+    def test_increased_visibility_is_independent_of_permission(self):
+        from checks.tenth.tickets import steps
+        from checks.tenth_review.callers import TASKS, additions
+        from integrated_agent.review import license_change
+        from premise_agent.domain import accepts
+
+        before = {"value": {"result": {"text": "kept"}}}
+        after = {"value": {"result": {"text": "changed"}}}
+        for h in TASKS:
+            xs, opened, authorized = additions(h)
+            original = steps(h)[-1]
+            self.assertEqual(authorized.tests, original.tests)
+            self.assertEqual(opened.surface.programs(xs), authorized.surface.programs(xs))
+            self.assertNotEqual(opened.binding(), authorized.binding())
+            for x in xs:
+                self.assertFalse(accepts(original.surface.spec, x))
+                self.assertEqual(
+                    license_change(opened.surface, x, before, after)["verdict"], "open"
+                )
+                self.assertEqual(
+                    license_change(authorized.surface, x, before, after)["verdict"], "veto"
+                )
+                self.assertEqual(
+                    license_change(authorized.surface, x, after, after)["verdict"], "no_veto"
+                )

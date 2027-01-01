@@ -1,0 +1,5568 @@
+{
+  "2e7ffcc": {
+    "inputs": [
+      {
+        "api": "rawSorted",
+        "bounds": [],
+        "p": 0,
+        "values": [
+          9,
+          7,
+          3
+        ]
+      },
+      {
+        "api": "rawSorted",
+        "bounds": [],
+        "p": 1,
+        "values": [
+          9,
+          7,
+          3
+        ]
+      },
+      {
+        "api": "rawSorted",
+        "bounds": [],
+        "p": 0,
+        "values": [
+          8,
+          6,
+          5,
+          4
+        ]
+      },
+      {
+        "api": "rawSorted",
+        "bounds": [],
+        "p": 1,
+        "values": [
+          8,
+          6,
+          5,
+          4
+        ]
+      },
+      {
+        "api": "rawSorted",
+        "bounds": [],
+        "p": 0,
+        "values": [
+          40,
+          30,
+          20,
+          10
+        ]
+      },
+      {
+        "api": "rawSorted",
+        "bounds": [],
+        "p": 1,
+        "values": [
+          40,
+          30,
+          20,
+          10
+        ]
+      }
+    ],
+    "original": [
+      {
+        "value": {
+          "result": {
+            "answer": 9
+          }
+        }
+      },
+      {
+        "value": {
+          "result": {
+            "answer": 3
+          }
+        }
+      },
+      {
+        "value": {
+          "result": {
+            "answer": 8
+          }
+        }
+      },
+      {
+        "value": {
+          "result": {
+            "answer": 4
+          }
+        }
+      },
+      {
+        "value": {
+          "result": {
+            "answer": 40
+          }
+        }
+      },
+      {
+        "value": {
+          "result": {
+            "answer": 10
+          }
+        }
+      }
+    ],
+    "reports": {
+      "2e7ffcc-1a4496c3b4d02cb6bb1ea90aaf5fc727f9fde65f452f75a13cfb88353f1bf14b": {
+        "actual": [
+          {
+            "value": {
+              "result": {
+                "answer": 9
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 3
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 8
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 4
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 40
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 10
+              }
+            }
+          }
+        ],
+        "contrast": {
+          "binding": "dcd8b2a9ba35d723c2f690476230e65575a99fa52e13e32374d9a82c8f966fb7",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "api": "quantileIndex",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                3,
+                1,
+                2
+              ]
+            },
+            {
+              "api": "quantile",
+              "bounds": [],
+              "p": 0.5,
+              "values": []
+            },
+            {
+              "api": "quantileSorted",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "quantileIndex",
+              "bounds": [
+                0,
+                2
+              ],
+              "p": 0.5,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "quantile",
+              "bounds": [],
+              "p": 2,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            }
+          ],
+          "trace": "2cc1b5f785752a37f611cdcb38d2703d7bdd90eb44244ad164e4b807c637d3e0"
+        },
+        "fixed": {
+          "binding": "dcd8b2a9ba35d723c2f690476230e65575a99fa52e13e32374d9a82c8f966fb7",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "api": "quantileIndex",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                3,
+                1,
+                2
+              ]
+            },
+            {
+              "api": "quantile",
+              "bounds": [],
+              "p": 0.5,
+              "values": []
+            },
+            {
+              "api": "quantileSorted",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "quantileIndex",
+              "bounds": [
+                0,
+                2
+              ],
+              "p": 0.5,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "quantileIndex",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "quantileSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            }
+          ],
+          "trace": "0bbc7a39c6960c4afbcf7482ed47b5a1186597339d180eba284b9c1ee59a0a63"
+        },
+        "licensed": {
+          "binding": "dcd8b2a9ba35d723c2f690476230e65575a99fa52e13e32374d9a82c8f966fb7",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            }
+          ],
+          "trace": "1f291e8ebc13028078d6163d2e94f7ed782d8a368a9b2cd7286fd04d504b0ec6"
+        },
+        "observed": {
+          "binding": "c6c0c085a10a1ba36db710ef499c85f0f6006fb77777b87d3e2a4ef7420f3e6b",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            }
+          ],
+          "trace": "d71d7820586bfd5055cc1c7735a8ac9f79b5aecf1c1273da496bc87b90d06424"
+        }
+      },
+      "2e7ffcc-3be1d8a00bd484b1ed74ced1e6d4b0e95c2f3c3a8b000be01c9dfe3c57cec0e1": {
+        "actual": [
+          {
+            "value": {
+              "result": {
+                "answer": 9
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 3
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 8
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 4
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 40
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 10
+              }
+            }
+          }
+        ],
+        "contrast": {
+          "binding": "311a80efb26ab85c163056ef1ae6ad9446cffa5908ed7866db1930d0b3912f88",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "api": "quantileIndex",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                3,
+                1,
+                2
+              ]
+            },
+            {
+              "api": "quantile",
+              "bounds": [],
+              "p": 0.5,
+              "values": []
+            },
+            {
+              "api": "quantileSorted",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "quantileIndex",
+              "bounds": [
+                0,
+                2
+              ],
+              "p": 0.5,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "quantile",
+              "bounds": [],
+              "p": 2,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            }
+          ],
+          "trace": "daa6a34a5742079bb1b5dbeef538f49cb537b52e3ffe4496e889f6bacc866b43"
+        },
+        "fixed": {
+          "binding": "311a80efb26ab85c163056ef1ae6ad9446cffa5908ed7866db1930d0b3912f88",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "api": "quantileIndex",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                3,
+                1,
+                2
+              ]
+            },
+            {
+              "api": "quantile",
+              "bounds": [],
+              "p": 0.5,
+              "values": []
+            },
+            {
+              "api": "quantileSorted",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "quantileIndex",
+              "bounds": [
+                0,
+                2
+              ],
+              "p": 0.5,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "quantileIndex",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "quantileSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            }
+          ],
+          "trace": "41561cc20d1e1ff6b60981dda60f7f561005153a1bcbb79865bbc3f4262e4bd3"
+        },
+        "licensed": {
+          "binding": "311a80efb26ab85c163056ef1ae6ad9446cffa5908ed7866db1930d0b3912f88",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            }
+          ],
+          "trace": "6f522cde7b89a8d3621121f3f0bc9b8554a3ef28a9249b65f30b5c3638196fdc"
+        },
+        "observed": {
+          "binding": "31ade9c7bd564887b25bdeaff1228c8a933c72526187cfd9a62602799fe3148a",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            }
+          ],
+          "trace": "670217d4c879002aa5d3ca3fadc215485be903e89d9afd100d5d38e7ce080af1"
+        }
+      },
+      "2e7ffcc-47b44b80167b79ced96827f843aa4fdd0c6efb960a748ecf78005d5b7debb83c": {
+        "actual": [
+          {
+            "value": {
+              "result": {
+                "answer": 9
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 3
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 8
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 4
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 40
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 10
+              }
+            }
+          }
+        ],
+        "contrast": {
+          "binding": "555d00857d31415938d9ffb85d4af8ad96374b33ed3f767eadac48959eff87de",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "api": "quantileIndex",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                3,
+                1,
+                2
+              ]
+            },
+            {
+              "api": "quantile",
+              "bounds": [],
+              "p": 0.5,
+              "values": []
+            },
+            {
+              "api": "quantileSorted",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "quantileIndex",
+              "bounds": [
+                0,
+                2
+              ],
+              "p": 0.5,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "quantile",
+              "bounds": [],
+              "p": 2,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            }
+          ],
+          "trace": "9644afa70561952c6ad73fc369d61717753eb34cfe3d305401fdb91765ba952e"
+        },
+        "fixed": {
+          "binding": "555d00857d31415938d9ffb85d4af8ad96374b33ed3f767eadac48959eff87de",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "api": "quantileIndex",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                3,
+                1,
+                2
+              ]
+            },
+            {
+              "api": "quantile",
+              "bounds": [],
+              "p": 0.5,
+              "values": []
+            },
+            {
+              "api": "quantileSorted",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "quantileIndex",
+              "bounds": [
+                0,
+                2
+              ],
+              "p": 0.5,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "quantileIndex",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "quantileSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            }
+          ],
+          "trace": "7f6acca0664135f25e475a94093e7cb074ab2e72ca8b52d0006af6a2403da099"
+        },
+        "licensed": {
+          "binding": "555d00857d31415938d9ffb85d4af8ad96374b33ed3f767eadac48959eff87de",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            }
+          ],
+          "trace": "e4f5e79aef6eca52fe80727ecce1f6ce9794a6593fb40093810302afbc8528a1"
+        },
+        "observed": {
+          "binding": "5cf72701a6ae815ad91d6bbec5a42426c15d6568d5e898e61b66fffc1b873e9d",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            }
+          ],
+          "trace": "07273a7740ae1a3574fa84a8ff4b066e47d57e13b89a17cfc607917ab1d997f4"
+        }
+      },
+      "2e7ffcc-4c64a189636e4d4958710dcb95677780f4659839bb28c3bed7eff581770f581d": {
+        "actual": [
+          {
+            "value": {
+              "result": {
+                "answer": 3
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 9
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 4
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 8
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 10
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 40
+              }
+            }
+          }
+        ],
+        "contrast": {
+          "binding": "5d4bb3fd213d3baab6c94939f39dd8d3c48b6b750d7821699b7e3f38166cad3f",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "api": "quantileIndex",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                3,
+                1,
+                2
+              ]
+            },
+            {
+              "api": "quantile",
+              "bounds": [],
+              "p": 0.5,
+              "values": []
+            },
+            {
+              "api": "quantileSorted",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "quantileIndex",
+              "bounds": [
+                0,
+                2
+              ],
+              "p": 0.5,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "quantile",
+              "bounds": [],
+              "p": 2,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            }
+          ],
+          "trace": "94c88b6dc2a0d4de1700e45d3753863df7c3ab3ecc6ff6e4b79533635303a1f0"
+        },
+        "fixed": {
+          "binding": "5d4bb3fd213d3baab6c94939f39dd8d3c48b6b750d7821699b7e3f38166cad3f",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "api": "quantileIndex",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                3,
+                1,
+                2
+              ]
+            },
+            {
+              "api": "quantile",
+              "bounds": [],
+              "p": 0.5,
+              "values": []
+            },
+            {
+              "api": "quantileSorted",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "quantileIndex",
+              "bounds": [
+                0,
+                2
+              ],
+              "p": 0.5,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "quantileIndex",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "quantileSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            }
+          ],
+          "trace": "f82c1f5245bb27459e0189d645bb1e576fd6a279acd7558efc82d6e8a1ecb232"
+        },
+        "licensed": {
+          "binding": "5d4bb3fd213d3baab6c94939f39dd8d3c48b6b750d7821699b7e3f38166cad3f",
+          "changed": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "confirmed": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "selected": [
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            }
+          ],
+          "trace": "0ef0ef98eff6ff87b519ec8869e9a9b3882eccd8ddc94a614d51efba0e72f172"
+        },
+        "observed": {
+          "binding": "9f490771e9829ca9eb252b4d4502e628f7922e1ac8605ca63c254945e507e637",
+          "changed": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "confirmed": [],
+          "selected": [
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            }
+          ],
+          "trace": "a8c6abd9344d2a5a6e75536c40720088cf68f339f5be595b8c068a279985be10"
+        }
+      },
+      "2e7ffcc-706eee1d5448e9fb07987bf78f00d4b9fc1696e8017fa71446e61625a537e712": {
+        "actual": [
+          {
+            "value": {
+              "result": {
+                "answer": 9
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 3
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 8
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 4
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 40
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 10
+              }
+            }
+          }
+        ],
+        "contrast": {
+          "binding": "f51b07e75740298291bed009389ebae97c534419fb5f41c83e77a93af9beeffa",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "api": "quantileIndex",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                3,
+                1,
+                2
+              ]
+            },
+            {
+              "api": "quantile",
+              "bounds": [],
+              "p": 0.5,
+              "values": []
+            },
+            {
+              "api": "quantileSorted",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "quantileIndex",
+              "bounds": [
+                0,
+                2
+              ],
+              "p": 0.5,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "quantile",
+              "bounds": [],
+              "p": 2,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            }
+          ],
+          "trace": "3d497d9ca4df96591e0869508a8c222ac93c0577a9abf2cebb7345dc95de7985"
+        },
+        "fixed": {
+          "binding": "f51b07e75740298291bed009389ebae97c534419fb5f41c83e77a93af9beeffa",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "api": "quantileIndex",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                3,
+                1,
+                2
+              ]
+            },
+            {
+              "api": "quantile",
+              "bounds": [],
+              "p": 0.5,
+              "values": []
+            },
+            {
+              "api": "quantileSorted",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "quantileIndex",
+              "bounds": [
+                0,
+                2
+              ],
+              "p": 0.5,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "quantileIndex",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "quantileSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            }
+          ],
+          "trace": "0e14e0639827d97ae05b5f6f361dbb307620d69074e8014bef81fb25d9829b30"
+        },
+        "licensed": {
+          "binding": "f51b07e75740298291bed009389ebae97c534419fb5f41c83e77a93af9beeffa",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            }
+          ],
+          "trace": "6ff531586737edbb3130b758aef24c73505aa432c7fbecead04ceb9cafc5f604"
+        },
+        "observed": {
+          "binding": "e0a8aa38b1b1518608bcb787db0aa289bb3883e37c28cd33be880f2015f49850",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            }
+          ],
+          "trace": "092eaabbce80f273118b5318c3d54f35bf7caff8f854720d5c408c80da799d24"
+        }
+      },
+      "2e7ffcc-7bff2e0234a4a311a8df79798f951330858ae9ee328cd7ab76d9b4af62c22521": {
+        "actual": [
+          {
+            "value": {
+              "result": {
+                "answer": 9
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 3
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 8
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 4
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 40
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 10
+              }
+            }
+          }
+        ],
+        "contrast": {
+          "binding": "ae50b8a84285e39a30d829d7abbe033dfecb878facdac122618ecfbe04f89a7a",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "api": "quantileIndex",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                3,
+                1,
+                2
+              ]
+            },
+            {
+              "api": "quantile",
+              "bounds": [],
+              "p": 0.5,
+              "values": []
+            },
+            {
+              "api": "quantileSorted",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "quantileIndex",
+              "bounds": [
+                0,
+                2
+              ],
+              "p": 0.5,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "quantile",
+              "bounds": [],
+              "p": 2,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            }
+          ],
+          "trace": "f7e9eb8cb59be1574243760f4919f47c3543058acf4354f6110298c5dc3b22d0"
+        },
+        "fixed": {
+          "binding": "ae50b8a84285e39a30d829d7abbe033dfecb878facdac122618ecfbe04f89a7a",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "api": "quantileIndex",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                3,
+                1,
+                2
+              ]
+            },
+            {
+              "api": "quantile",
+              "bounds": [],
+              "p": 0.5,
+              "values": []
+            },
+            {
+              "api": "quantileSorted",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "quantileIndex",
+              "bounds": [
+                0,
+                2
+              ],
+              "p": 0.5,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "quantileIndex",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "quantileSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            }
+          ],
+          "trace": "d47dec5f650a03313d4d7a8c02ce8bcc93627f2ed81f6f87c2a10902df212fe1"
+        },
+        "licensed": {
+          "binding": "ae50b8a84285e39a30d829d7abbe033dfecb878facdac122618ecfbe04f89a7a",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            }
+          ],
+          "trace": "1601de4dde17f0999b3b429966800d788b1962b7406c293e32d4269a716e3e07"
+        },
+        "observed": {
+          "binding": "bf6808f7f53992cd0b770229bf376393e6a444968220f93930ae69a31e7a5c5f",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            }
+          ],
+          "trace": "63f6a4ad05372fb7943ba400fdb2ac30ba9e18ea064fd447d112ec6035e963fd"
+        }
+      },
+      "2e7ffcc-b77ccb022f0a99ed421021b059e086da48fcea1a94db7f6a3a0757b52dedb111": {
+        "actual": [
+          {
+            "value": {
+              "result": {
+                "answer": 9
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 3
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 8
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 4
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 40
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 10
+              }
+            }
+          }
+        ],
+        "contrast": {
+          "binding": "7a16bf84052db83487e6898d26e0b7bfc705a4f78a8073f7927ebcfa76a7162b",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "api": "quantileIndex",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                3,
+                1,
+                2
+              ]
+            },
+            {
+              "api": "quantile",
+              "bounds": [],
+              "p": 0.5,
+              "values": []
+            },
+            {
+              "api": "quantileSorted",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "quantileIndex",
+              "bounds": [
+                0,
+                2
+              ],
+              "p": 0.5,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "quantile",
+              "bounds": [],
+              "p": 2,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            }
+          ],
+          "trace": "c0275bbe43d60d18979c4355da407fa84491e91e3e49f10c78dd22639542a6d5"
+        },
+        "fixed": {
+          "binding": "7a16bf84052db83487e6898d26e0b7bfc705a4f78a8073f7927ebcfa76a7162b",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "api": "quantileIndex",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                3,
+                1,
+                2
+              ]
+            },
+            {
+              "api": "quantile",
+              "bounds": [],
+              "p": 0.5,
+              "values": []
+            },
+            {
+              "api": "quantileSorted",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "quantileIndex",
+              "bounds": [
+                0,
+                2
+              ],
+              "p": 0.5,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "quantileIndex",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "quantileSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            }
+          ],
+          "trace": "4c2950dc4a6456938afda0de8b30d2f16fcecf5f80319d5a42baa715d50e2769"
+        },
+        "licensed": {
+          "binding": "7a16bf84052db83487e6898d26e0b7bfc705a4f78a8073f7927ebcfa76a7162b",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            }
+          ],
+          "trace": "81a0fc99f4b4c9c6242ff6940458408e002a1338484cbb7a838c4d893b56b283"
+        },
+        "observed": {
+          "binding": "a801b6f638dd7bc2a1729589e6dda97a0eda46f66275a49c2639170d0b354421",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            }
+          ],
+          "trace": "15b8f194ef3f815148ebb0e6ab9074fcfd334f2ce578805070f2fc5ef65c5aaf"
+        }
+      },
+      "2e7ffcc-d96b612bde526b887e881533426c09dbc534bbcee6a7a53ccda04c09c68375f2": {
+        "actual": [
+          {
+            "value": {
+              "result": {
+                "answer": 9
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 3
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 8
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 4
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 40
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 10
+              }
+            }
+          }
+        ],
+        "contrast": {
+          "binding": "24dc72c0e94e73835e5da228690740164e935dad0649a6a57ef8a136fc0feef0",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "api": "quantileIndex",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                3,
+                1,
+                2
+              ]
+            },
+            {
+              "api": "quantile",
+              "bounds": [],
+              "p": 0.5,
+              "values": []
+            },
+            {
+              "api": "quantileSorted",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "quantileIndex",
+              "bounds": [
+                0,
+                2
+              ],
+              "p": 0.5,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "quantile",
+              "bounds": [],
+              "p": 2,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            }
+          ],
+          "trace": "41fc50dfcec9c0f5ae7f3d73590a0d79d664e8285f095c7dba8b0902637e7e36"
+        },
+        "fixed": {
+          "binding": "24dc72c0e94e73835e5da228690740164e935dad0649a6a57ef8a136fc0feef0",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "api": "quantileIndex",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                3,
+                1,
+                2
+              ]
+            },
+            {
+              "api": "quantile",
+              "bounds": [],
+              "p": 0.5,
+              "values": []
+            },
+            {
+              "api": "quantileSorted",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "quantileIndex",
+              "bounds": [
+                0,
+                2
+              ],
+              "p": 0.5,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "quantileIndex",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "quantileSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            }
+          ],
+          "trace": "9cfab2031fb565f84b90a789a5aca04cc5543277fc632fce165c22779c4f0447"
+        },
+        "licensed": {
+          "binding": "24dc72c0e94e73835e5da228690740164e935dad0649a6a57ef8a136fc0feef0",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            }
+          ],
+          "trace": "99977d6ab2a245ee4a85a75f9bd3f3313cbba2363408243d50da5d23597c7bea"
+        },
+        "observed": {
+          "binding": "359a382656e3eb768eee1ea73d8c06c0705b24074e027c55497f6a413d176937",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            }
+          ],
+          "trace": "0b6b66559308389e4a4b00047a339c75c7a4543cdc3e7cdbda77a85a26103ab2"
+        }
+      },
+      "2e7ffcc-f812b14fc4e57ea059c90c7d703905f5ec9ac043772a6632440f16ac817b18af": {
+        "actual": [
+          {
+            "value": {
+              "result": {
+                "answer": 9
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 3
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 8
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 4
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 40
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 10
+              }
+            }
+          }
+        ],
+        "contrast": {
+          "binding": "a3b8d3feae5b720852d330eff0976394c80b4668e5a49820fff1cfa766606a39",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "api": "quantileIndex",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                3,
+                1,
+                2
+              ]
+            },
+            {
+              "api": "quantile",
+              "bounds": [],
+              "p": 0.5,
+              "values": []
+            },
+            {
+              "api": "quantileSorted",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "quantileIndex",
+              "bounds": [
+                0,
+                2
+              ],
+              "p": 0.5,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "quantile",
+              "bounds": [],
+              "p": 2,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            }
+          ],
+          "trace": "dcd5066a77da1e908e7e96f61b969adb10eff824e1e49f888e36b7496ff75824"
+        },
+        "fixed": {
+          "binding": "a3b8d3feae5b720852d330eff0976394c80b4668e5a49820fff1cfa766606a39",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "api": "quantileIndex",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                3,
+                1,
+                2
+              ]
+            },
+            {
+              "api": "quantile",
+              "bounds": [],
+              "p": 0.5,
+              "values": []
+            },
+            {
+              "api": "quantileSorted",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "quantileIndex",
+              "bounds": [
+                0,
+                2
+              ],
+              "p": 0.5,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "quantileIndex",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "quantileSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            }
+          ],
+          "trace": "fe02f423879e1e91f06c295f9d659295cba0360b73855727afe2501938c50618"
+        },
+        "licensed": {
+          "binding": "a3b8d3feae5b720852d330eff0976394c80b4668e5a49820fff1cfa766606a39",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            }
+          ],
+          "trace": "0a008575476f0199b9fb2db6dcb365ec0a33573df2223b03596fae3d8141be88"
+        },
+        "observed": {
+          "binding": "86b694616aebaa0d53afb8ff29d3b84273f8f341c001f7c9c87c34900f5d6846",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            }
+          ],
+          "trace": "12c533d728410f671b711d654085f082e28f7a720207cf8f8de4db04d16616d8"
+        }
+      },
+      "2e7ffcc-fabbc2a3d9d58f15d771ec0c93e2e92556d898cafc7c076212e152a132dd01d4": {
+        "actual": [
+          {
+            "value": {
+              "result": {
+                "answer": 9
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 3
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 8
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 4
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 40
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 10
+              }
+            }
+          }
+        ],
+        "contrast": {
+          "binding": "decbd03eef48d6ec01ff8a84d0286f1d7c78e7ee268417f3c9759e992b59a19f",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "api": "quantileIndex",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                3,
+                1,
+                2
+              ]
+            },
+            {
+              "api": "quantile",
+              "bounds": [],
+              "p": 0.5,
+              "values": []
+            },
+            {
+              "api": "quantileSorted",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "quantileIndex",
+              "bounds": [
+                0,
+                2
+              ],
+              "p": 0.5,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "quantile",
+              "bounds": [],
+              "p": 2,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            }
+          ],
+          "trace": "04e7d3879c84ee82de12998f29c33ee9f2d4944f100bae246da80ee8837d8d2f"
+        },
+        "fixed": {
+          "binding": "decbd03eef48d6ec01ff8a84d0286f1d7c78e7ee268417f3c9759e992b59a19f",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "api": "quantileIndex",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                3,
+                1,
+                2
+              ]
+            },
+            {
+              "api": "quantile",
+              "bounds": [],
+              "p": 0.5,
+              "values": []
+            },
+            {
+              "api": "quantileSorted",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "quantileIndex",
+              "bounds": [
+                0,
+                2
+              ],
+              "p": 0.5,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "quantileIndex",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "quantileSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            }
+          ],
+          "trace": "a96ef81ed7fe418908a7b01ed4ff438e43828225c843013588061a441d7cb12f"
+        },
+        "licensed": {
+          "binding": "decbd03eef48d6ec01ff8a84d0286f1d7c78e7ee268417f3c9759e992b59a19f",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            }
+          ],
+          "trace": "c90342dc527d7352da4d8c78367621be01541625bd70403c9d66de49de43c3e8"
+        },
+        "observed": {
+          "binding": "6a8dd2b95539d75dd4501e2cba4a74a8ea06c8527d7a824a6402a5685434cabf",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            }
+          ],
+          "trace": "ac1bd4c37cba9d4858067a341d7aab12c7ff2e7316a2a42d869b44316a40750f"
+        }
+      },
+      "2e7ffcc-fix": {
+        "actual": [
+          {
+            "value": {
+              "result": {
+                "answer": 9
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 3
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 8
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 4
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 40
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "answer": 10
+              }
+            }
+          }
+        ],
+        "contrast": {
+          "binding": "924189a069094235aaabb650b529c54c3267934453236b95eec6c1b068c554d7",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "api": "quantileIndex",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                3,
+                1,
+                2
+              ]
+            },
+            {
+              "api": "quantile",
+              "bounds": [],
+              "p": 0.5,
+              "values": []
+            },
+            {
+              "api": "quantileSorted",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "quantileIndex",
+              "bounds": [
+                0,
+                2
+              ],
+              "p": 0.5,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "quantile",
+              "bounds": [],
+              "p": 2,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            }
+          ],
+          "trace": "a1c8af750015c7ec6205ac972a0d3bc9c625ee1b079b0fe02a9b3485f1e396ed"
+        },
+        "fixed": {
+          "binding": "924189a069094235aaabb650b529c54c3267934453236b95eec6c1b068c554d7",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "api": "quantileIndex",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                3,
+                1,
+                2
+              ]
+            },
+            {
+              "api": "quantile",
+              "bounds": [],
+              "p": 0.5,
+              "values": []
+            },
+            {
+              "api": "quantileSorted",
+              "bounds": [],
+              "p": 0.5,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "quantileIndex",
+              "bounds": [
+                0,
+                2
+              ],
+              "p": 0.5,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "quantileIndex",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                7
+              ]
+            },
+            {
+              "api": "quantileSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            }
+          ],
+          "trace": "15c54c250438877c5220362bd63af5320d4afde21a34e25f5481f9731173af26"
+        },
+        "licensed": {
+          "binding": "924189a069094235aaabb650b529c54c3267934453236b95eec6c1b068c554d7",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            }
+          ],
+          "trace": "d61bf7507e1585e504f6ca01ce554ad654fa29033baf60c90bcac7a9cf309537"
+        },
+        "observed": {
+          "binding": "c1e8a0a6c05dc8c20c0d061e996689cadadcd108325437479f4cd2cbfa2d9453",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                9,
+                7,
+                3
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                8,
+                6,
+                5,
+                4
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 0,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            },
+            {
+              "api": "rawSorted",
+              "bounds": [],
+              "p": 1,
+              "values": [
+                40,
+                30,
+                20,
+                10
+              ]
+            }
+          ],
+          "trace": "859384556d1112edb23311a4685a6dc918f46dace0cba55c48d5b751062b3ac3"
+        }
+      }
+    }
+  },
+  "6522f86": {
+    "inputs": [
+      {
+        "nan": "@default",
+        "spec": "+8.2f",
+        "value": "missing"
+      },
+      {
+        "nan": "@default",
+        "spec": "+8.2f",
+        "value": "nan"
+      },
+      {
+        "nan": "@default",
+        "spec": "14.2%",
+        "value": "missing"
+      },
+      {
+        "nan": "@default",
+        "spec": "14.2%",
+        "value": "nan"
+      },
+      {
+        "nan": "@default",
+        "spec": "=+12.0f",
+        "value": "missing"
+      },
+      {
+        "nan": "@default",
+        "spec": "=+12.0f",
+        "value": "nan"
+      }
+    ],
+    "original": [
+      {
+        "value": {
+          "result": {
+            "text": "    +NaN"
+          }
+        }
+      },
+      {
+        "value": {
+          "result": {
+            "text": "    +NaN"
+          }
+        }
+      },
+      {
+        "value": {
+          "result": {
+            "text": "          NaN%"
+          }
+        }
+      },
+      {
+        "value": {
+          "result": {
+            "text": "          NaN%"
+          }
+        }
+      },
+      {
+        "value": {
+          "result": {
+            "text": "+        NaN"
+          }
+        }
+      },
+      {
+        "value": {
+          "result": {
+            "text": "+        NaN"
+          }
+        }
+      }
+    ],
+    "reports": {
+      "6522f86-302ae8b3eb8f6cdd0752aced7a653f52f7a5f780381ec266ae392234ecfc5a8a": {
+        "actual": [
+          {
+            "value": {
+              "result": {
+                "text": "     NaN"
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "text": "     NaN"
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "text": "           NaN"
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "text": "           NaN"
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "text": "         NaN"
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "text": "         NaN"
+              }
+            }
+          }
+        ],
+        "contrast": {
+          "binding": "98b39182ab524bece385069a89913d9ca1e415aff8f52888d3910285bf5fa283",
+          "changed": [
+            4
+          ],
+          "confirmed": [],
+          "selected": [
+            {
+              "nan": "N/A",
+              "spec": "<6.2g",
+              "value": -12.5
+            },
+            {
+              "nan": "?",
+              "spec": "6.2f",
+              "value": 1
+            },
+            {
+              "nan": null,
+              "spec": "d",
+              "value": "missing"
+            },
+            {
+              "nan": null,
+              "spec": "6.2f",
+              "value": -12.5
+            },
+            {
+              "nan": "nil",
+              "spec": ".2e",
+              "value": "missing"
+            },
+            {
+              "nan": "@default",
+              "spec": "^7.1f",
+              "value": -12.5
+            }
+          ],
+          "trace": "d7a876a8ef1b004ab679cf86ec45a067c9ebd8046f2e5d3dcce3bc56a70ae9d9"
+        },
+        "fixed": {
+          "binding": "98b39182ab524bece385069a89913d9ca1e415aff8f52888d3910285bf5fa283",
+          "changed": [
+            2
+          ],
+          "confirmed": [],
+          "selected": [
+            {
+              "nan": null,
+              "spec": "d",
+              "value": "missing"
+            },
+            {
+              "nan": "nil",
+              "spec": "6.2f",
+              "value": 1
+            },
+            {
+              "nan": "N/A",
+              "spec": "<6.2g",
+              "value": "nan"
+            },
+            {
+              "nan": "?",
+              "spec": "=+12.0f",
+              "value": -12.5
+            },
+            {
+              "nan": "nil",
+              "spec": "<6.2g",
+              "value": 0
+            },
+            {
+              "nan": null,
+              "spec": "6.2f",
+              "value": "nan"
+            }
+          ],
+          "trace": "72047a208f4b32ea781883e66b98727ea5e1ef49021f76227517333785c45bf5"
+        },
+        "licensed": {
+          "binding": "98b39182ab524bece385069a89913d9ca1e415aff8f52888d3910285bf5fa283",
+          "changed": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "confirmed": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "selected": [
+            {
+              "nan": "@default",
+              "spec": "+8.2f",
+              "value": "missing"
+            },
+            {
+              "nan": "@default",
+              "spec": "+8.2f",
+              "value": "nan"
+            },
+            {
+              "nan": "@default",
+              "spec": "14.2%",
+              "value": "missing"
+            },
+            {
+              "nan": "@default",
+              "spec": "14.2%",
+              "value": "nan"
+            },
+            {
+              "nan": "@default",
+              "spec": "=+12.0f",
+              "value": "missing"
+            },
+            {
+              "nan": "@default",
+              "spec": "=+12.0f",
+              "value": "nan"
+            }
+          ],
+          "trace": "e425a9d3e140ce086e95733bbf660d0038d820fae6c0bc65f1cd2897ca92ef97"
+        },
+        "observed": {
+          "binding": "d97f4fca8556afbb3891a21f4b07975e571143c3f3d04291968939847b267b23",
+          "changed": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "confirmed": [],
+          "selected": [
+            {
+              "nan": "@default",
+              "spec": "+8.2f",
+              "value": "missing"
+            },
+            {
+              "nan": "@default",
+              "spec": "+8.2f",
+              "value": "nan"
+            },
+            {
+              "nan": "@default",
+              "spec": "14.2%",
+              "value": "missing"
+            },
+            {
+              "nan": "@default",
+              "spec": "14.2%",
+              "value": "nan"
+            },
+            {
+              "nan": "@default",
+              "spec": "=+12.0f",
+              "value": "missing"
+            },
+            {
+              "nan": "@default",
+              "spec": "=+12.0f",
+              "value": "nan"
+            }
+          ],
+          "trace": "19e8c0cc43faa6039967f690e12af9a42ade8fe6db5559cea916a7fad06bc163"
+        }
+      },
+      "6522f86-961cf741ce71e9aec2ac235d50b680b9946eeaa9aebb93c41696943c338af080": {
+        "actual": [
+          {
+            "value": {
+              "result": {
+                "text": "    +NaN"
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "text": "    +NaN"
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "text": "          NaN%"
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "text": "          NaN%"
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "text": "+        NaN"
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "text": "+        NaN"
+              }
+            }
+          }
+        ],
+        "contrast": {
+          "binding": "e75b16af513b45deec3e7af98a7fe4e54519a8c855abda14f7fdfc583db33d1f",
+          "changed": [
+            4
+          ],
+          "confirmed": [],
+          "selected": [
+            {
+              "nan": "N/A",
+              "spec": "<6.2g",
+              "value": -12.5
+            },
+            {
+              "nan": "?",
+              "spec": "6.2f",
+              "value": 1
+            },
+            {
+              "nan": null,
+              "spec": "d",
+              "value": "missing"
+            },
+            {
+              "nan": null,
+              "spec": "6.2f",
+              "value": -12.5
+            },
+            {
+              "nan": "nil",
+              "spec": ".2e",
+              "value": "missing"
+            },
+            {
+              "nan": "@default",
+              "spec": "^7.1f",
+              "value": -12.5
+            }
+          ],
+          "trace": "e513d6073b73fdb80186160b293dcb8d058a4509f37d96b12a12b41b91b6c01a"
+        },
+        "fixed": {
+          "binding": "e75b16af513b45deec3e7af98a7fe4e54519a8c855abda14f7fdfc583db33d1f",
+          "changed": [
+            2
+          ],
+          "confirmed": [],
+          "selected": [
+            {
+              "nan": null,
+              "spec": "d",
+              "value": "missing"
+            },
+            {
+              "nan": "nil",
+              "spec": "6.2f",
+              "value": 1
+            },
+            {
+              "nan": "N/A",
+              "spec": "<6.2g",
+              "value": "nan"
+            },
+            {
+              "nan": "?",
+              "spec": "=+12.0f",
+              "value": -12.5
+            },
+            {
+              "nan": "nil",
+              "spec": "<6.2g",
+              "value": 0
+            },
+            {
+              "nan": null,
+              "spec": "6.2f",
+              "value": "nan"
+            }
+          ],
+          "trace": "d2c9466f0a9e7e6f810c7bc18a2dc1260b2b4fef9b139203973031f4ce645786"
+        },
+        "licensed": {
+          "binding": "e75b16af513b45deec3e7af98a7fe4e54519a8c855abda14f7fdfc583db33d1f",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "nan": "@default",
+              "spec": "+8.2f",
+              "value": "missing"
+            },
+            {
+              "nan": "@default",
+              "spec": "+8.2f",
+              "value": "nan"
+            },
+            {
+              "nan": "@default",
+              "spec": "14.2%",
+              "value": "missing"
+            },
+            {
+              "nan": "@default",
+              "spec": "14.2%",
+              "value": "nan"
+            },
+            {
+              "nan": "@default",
+              "spec": "=+12.0f",
+              "value": "missing"
+            },
+            {
+              "nan": "@default",
+              "spec": "=+12.0f",
+              "value": "nan"
+            }
+          ],
+          "trace": "e3068622ccb8a5f7989f4623c688360f65723a36aaac72bb387d269b2f1fb184"
+        },
+        "observed": {
+          "binding": "2f1548ce4283a54e1f12641c38950f83c6b555ba7d526aa780726a7a97b0f1d7",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "nan": "@default",
+              "spec": "+8.2f",
+              "value": "missing"
+            },
+            {
+              "nan": "@default",
+              "spec": "+8.2f",
+              "value": "nan"
+            },
+            {
+              "nan": "@default",
+              "spec": "14.2%",
+              "value": "missing"
+            },
+            {
+              "nan": "@default",
+              "spec": "14.2%",
+              "value": "nan"
+            },
+            {
+              "nan": "@default",
+              "spec": "=+12.0f",
+              "value": "missing"
+            },
+            {
+              "nan": "@default",
+              "spec": "=+12.0f",
+              "value": "nan"
+            }
+          ],
+          "trace": "b7abc617058c82cee75eab32c233e7833c9c07df81702cf6a0d2a437621e4d7d"
+        }
+      },
+      "6522f86-a13844a1ec29e64ab519d5943430ac0d8a4c48999fedad0a86364221cc0ce9d1": {
+        "actual": [
+          {
+            "value": {
+              "result": {
+                "text": "    +NaN"
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "text": "    +NaN"
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "text": "          NaN%"
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "text": "          NaN%"
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "text": "+        NaN"
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "text": "+        NaN"
+              }
+            }
+          }
+        ],
+        "contrast": {
+          "binding": "4ae8f34a530cbae991531526942f18927917007ea90df7c587f3aa4a61ac4692",
+          "changed": [
+            4
+          ],
+          "confirmed": [],
+          "selected": [
+            {
+              "nan": "N/A",
+              "spec": "<6.2g",
+              "value": -12.5
+            },
+            {
+              "nan": "?",
+              "spec": "6.2f",
+              "value": 1
+            },
+            {
+              "nan": null,
+              "spec": "d",
+              "value": "missing"
+            },
+            {
+              "nan": null,
+              "spec": "6.2f",
+              "value": -12.5
+            },
+            {
+              "nan": "nil",
+              "spec": ".2e",
+              "value": "missing"
+            },
+            {
+              "nan": "@default",
+              "spec": "^7.1f",
+              "value": -12.5
+            }
+          ],
+          "trace": "8fd46ddffa2f86cbeb2c5ea20928d6d16f957cd892ac7abca2b1587c9a58818b"
+        },
+        "fixed": {
+          "binding": "4ae8f34a530cbae991531526942f18927917007ea90df7c587f3aa4a61ac4692",
+          "changed": [
+            2
+          ],
+          "confirmed": [],
+          "selected": [
+            {
+              "nan": null,
+              "spec": "d",
+              "value": "missing"
+            },
+            {
+              "nan": "nil",
+              "spec": "6.2f",
+              "value": 1
+            },
+            {
+              "nan": "N/A",
+              "spec": "<6.2g",
+              "value": "nan"
+            },
+            {
+              "nan": "?",
+              "spec": "=+12.0f",
+              "value": -12.5
+            },
+            {
+              "nan": "nil",
+              "spec": "<6.2g",
+              "value": 0
+            },
+            {
+              "nan": null,
+              "spec": "6.2f",
+              "value": "nan"
+            }
+          ],
+          "trace": "5c7beac8e2ff4bad83b700406b917fb07711db730b121a4811f6f215eab80677"
+        },
+        "licensed": {
+          "binding": "4ae8f34a530cbae991531526942f18927917007ea90df7c587f3aa4a61ac4692",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "nan": "@default",
+              "spec": "+8.2f",
+              "value": "missing"
+            },
+            {
+              "nan": "@default",
+              "spec": "+8.2f",
+              "value": "nan"
+            },
+            {
+              "nan": "@default",
+              "spec": "14.2%",
+              "value": "missing"
+            },
+            {
+              "nan": "@default",
+              "spec": "14.2%",
+              "value": "nan"
+            },
+            {
+              "nan": "@default",
+              "spec": "=+12.0f",
+              "value": "missing"
+            },
+            {
+              "nan": "@default",
+              "spec": "=+12.0f",
+              "value": "nan"
+            }
+          ],
+          "trace": "e41d09d13f1bf76ae9086ce40bce1bfeff1525da360aeb0d884e73183141a6e6"
+        },
+        "observed": {
+          "binding": "29e38a79c6af89c833fff362932d816eaaf2d683ff627565da6edc12ea428bfd",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "nan": "@default",
+              "spec": "+8.2f",
+              "value": "missing"
+            },
+            {
+              "nan": "@default",
+              "spec": "+8.2f",
+              "value": "nan"
+            },
+            {
+              "nan": "@default",
+              "spec": "14.2%",
+              "value": "missing"
+            },
+            {
+              "nan": "@default",
+              "spec": "14.2%",
+              "value": "nan"
+            },
+            {
+              "nan": "@default",
+              "spec": "=+12.0f",
+              "value": "missing"
+            },
+            {
+              "nan": "@default",
+              "spec": "=+12.0f",
+              "value": "nan"
+            }
+          ],
+          "trace": "87c863f0352c215fcf1a4fbdbc48e4137579314e169c06fc428267e85ecd2c1d"
+        }
+      },
+      "6522f86-b5281b2aedef245c1975d43c4eec8fdf1210943868363397b0c91e4ee25db902": {
+        "actual": [
+          {
+            "value": {
+              "result": {
+                "text": "    +NaN"
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "text": "    +NaN"
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "text": "          NaN%"
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "text": "          NaN%"
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "text": "+        NaN"
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "text": "+        NaN"
+              }
+            }
+          }
+        ],
+        "contrast": {
+          "binding": "43ff28dc7530e49f1267b7fdff2c251d19933b68eaa5340926dbbb87264f64a6",
+          "changed": [
+            4
+          ],
+          "confirmed": [],
+          "selected": [
+            {
+              "nan": "N/A",
+              "spec": "<6.2g",
+              "value": -12.5
+            },
+            {
+              "nan": "?",
+              "spec": "6.2f",
+              "value": 1
+            },
+            {
+              "nan": null,
+              "spec": "d",
+              "value": "missing"
+            },
+            {
+              "nan": null,
+              "spec": "6.2f",
+              "value": -12.5
+            },
+            {
+              "nan": "nil",
+              "spec": ".2e",
+              "value": "missing"
+            },
+            {
+              "nan": "@default",
+              "spec": "^7.1f",
+              "value": -12.5
+            }
+          ],
+          "trace": "4e6eaf309460583905d2071131068a02357d8b6e2ff4788ecc33be2c4d2b3a8e"
+        },
+        "fixed": {
+          "binding": "43ff28dc7530e49f1267b7fdff2c251d19933b68eaa5340926dbbb87264f64a6",
+          "changed": [
+            2
+          ],
+          "confirmed": [],
+          "selected": [
+            {
+              "nan": null,
+              "spec": "d",
+              "value": "missing"
+            },
+            {
+              "nan": "nil",
+              "spec": "6.2f",
+              "value": 1
+            },
+            {
+              "nan": "N/A",
+              "spec": "<6.2g",
+              "value": "nan"
+            },
+            {
+              "nan": "?",
+              "spec": "=+12.0f",
+              "value": -12.5
+            },
+            {
+              "nan": "nil",
+              "spec": "<6.2g",
+              "value": 0
+            },
+            {
+              "nan": null,
+              "spec": "6.2f",
+              "value": "nan"
+            }
+          ],
+          "trace": "f769f15732c0f84d57e1ccf49721802c892fad614fabd7777d10bbbae6c5808e"
+        },
+        "licensed": {
+          "binding": "43ff28dc7530e49f1267b7fdff2c251d19933b68eaa5340926dbbb87264f64a6",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "nan": "@default",
+              "spec": "+8.2f",
+              "value": "missing"
+            },
+            {
+              "nan": "@default",
+              "spec": "+8.2f",
+              "value": "nan"
+            },
+            {
+              "nan": "@default",
+              "spec": "14.2%",
+              "value": "missing"
+            },
+            {
+              "nan": "@default",
+              "spec": "14.2%",
+              "value": "nan"
+            },
+            {
+              "nan": "@default",
+              "spec": "=+12.0f",
+              "value": "missing"
+            },
+            {
+              "nan": "@default",
+              "spec": "=+12.0f",
+              "value": "nan"
+            }
+          ],
+          "trace": "12ce54ffab6e63e4680b3dd082ac6e6bb873460ceb43753f24458f27d86ea1fa"
+        },
+        "observed": {
+          "binding": "65b7ca187895b4de38c37ae15c76eff6f74f760c3dc432bff9b5716676233c25",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "nan": "@default",
+              "spec": "+8.2f",
+              "value": "missing"
+            },
+            {
+              "nan": "@default",
+              "spec": "+8.2f",
+              "value": "nan"
+            },
+            {
+              "nan": "@default",
+              "spec": "14.2%",
+              "value": "missing"
+            },
+            {
+              "nan": "@default",
+              "spec": "14.2%",
+              "value": "nan"
+            },
+            {
+              "nan": "@default",
+              "spec": "=+12.0f",
+              "value": "missing"
+            },
+            {
+              "nan": "@default",
+              "spec": "=+12.0f",
+              "value": "nan"
+            }
+          ],
+          "trace": "1487abebf624356f660e63ad7c6e0225b3ed0142166239b6b7229fb5c97faae8"
+        }
+      },
+      "6522f86-ca5c435e207c747f66f4b37702fb520d20b456fd92a3e5ba18366b16b7c3859e": {
+        "actual": [
+          {
+            "value": {
+              "result": {
+                "text": "     NaN"
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "text": "     NaN"
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "text": "           NaN"
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "text": "           NaN"
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "text": "         NaN"
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "text": "         NaN"
+              }
+            }
+          }
+        ],
+        "contrast": {
+          "binding": "311fc17d355e255d25456e6830efbaeab7b874f3f1dc241b0e8d0896f1381493",
+          "changed": [
+            4
+          ],
+          "confirmed": [],
+          "selected": [
+            {
+              "nan": "N/A",
+              "spec": "<6.2g",
+              "value": -12.5
+            },
+            {
+              "nan": "?",
+              "spec": "6.2f",
+              "value": 1
+            },
+            {
+              "nan": null,
+              "spec": "d",
+              "value": "missing"
+            },
+            {
+              "nan": null,
+              "spec": "6.2f",
+              "value": -12.5
+            },
+            {
+              "nan": "nil",
+              "spec": ".2e",
+              "value": "missing"
+            },
+            {
+              "nan": "@default",
+              "spec": "^7.1f",
+              "value": -12.5
+            }
+          ],
+          "trace": "2b81c8595d3e7383f83009c47302f1a61cc1421bfc686a7141127908c0c5f2f3"
+        },
+        "fixed": {
+          "binding": "311fc17d355e255d25456e6830efbaeab7b874f3f1dc241b0e8d0896f1381493",
+          "changed": [
+            2
+          ],
+          "confirmed": [],
+          "selected": [
+            {
+              "nan": null,
+              "spec": "d",
+              "value": "missing"
+            },
+            {
+              "nan": "nil",
+              "spec": "6.2f",
+              "value": 1
+            },
+            {
+              "nan": "N/A",
+              "spec": "<6.2g",
+              "value": "nan"
+            },
+            {
+              "nan": "?",
+              "spec": "=+12.0f",
+              "value": -12.5
+            },
+            {
+              "nan": "nil",
+              "spec": "<6.2g",
+              "value": 0
+            },
+            {
+              "nan": null,
+              "spec": "6.2f",
+              "value": "nan"
+            }
+          ],
+          "trace": "9276520d2f3672b0f7466f4ec2caa532f2b95c7b3983e1c78c65dfc9661e9d6f"
+        },
+        "licensed": {
+          "binding": "311fc17d355e255d25456e6830efbaeab7b874f3f1dc241b0e8d0896f1381493",
+          "changed": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "confirmed": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "selected": [
+            {
+              "nan": "@default",
+              "spec": "+8.2f",
+              "value": "missing"
+            },
+            {
+              "nan": "@default",
+              "spec": "+8.2f",
+              "value": "nan"
+            },
+            {
+              "nan": "@default",
+              "spec": "14.2%",
+              "value": "missing"
+            },
+            {
+              "nan": "@default",
+              "spec": "14.2%",
+              "value": "nan"
+            },
+            {
+              "nan": "@default",
+              "spec": "=+12.0f",
+              "value": "missing"
+            },
+            {
+              "nan": "@default",
+              "spec": "=+12.0f",
+              "value": "nan"
+            }
+          ],
+          "trace": "02fe9fe589eef02a57f6e91fb5de14ecaf03dddd02726f9c798fc6859a6171c9"
+        },
+        "observed": {
+          "binding": "e393fd5bb55030e969843718e4242db3d980126c609cdd8037cedf1ebbb03ce9",
+          "changed": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "confirmed": [],
+          "selected": [
+            {
+              "nan": "@default",
+              "spec": "+8.2f",
+              "value": "missing"
+            },
+            {
+              "nan": "@default",
+              "spec": "+8.2f",
+              "value": "nan"
+            },
+            {
+              "nan": "@default",
+              "spec": "14.2%",
+              "value": "missing"
+            },
+            {
+              "nan": "@default",
+              "spec": "14.2%",
+              "value": "nan"
+            },
+            {
+              "nan": "@default",
+              "spec": "=+12.0f",
+              "value": "missing"
+            },
+            {
+              "nan": "@default",
+              "spec": "=+12.0f",
+              "value": "nan"
+            }
+          ],
+          "trace": "146c0a289c220439ab038c888a3e57dc8a0e1f5bf40b50c0699b0396007b00da"
+        }
+      },
+      "6522f86-fix": {
+        "actual": [
+          {
+            "value": {
+              "result": {
+                "text": "    +NaN"
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "text": "    +NaN"
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "text": "          NaN%"
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "text": "          NaN%"
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "text": "+        NaN"
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "text": "+        NaN"
+              }
+            }
+          }
+        ],
+        "contrast": {
+          "binding": "46b0e16d70165c2a6479010a436abc0657e8dce7bda7909e6873a1f3590b71c4",
+          "changed": [
+            4
+          ],
+          "confirmed": [],
+          "selected": [
+            {
+              "nan": "N/A",
+              "spec": "<6.2g",
+              "value": -12.5
+            },
+            {
+              "nan": "?",
+              "spec": "6.2f",
+              "value": 1
+            },
+            {
+              "nan": null,
+              "spec": "d",
+              "value": "missing"
+            },
+            {
+              "nan": null,
+              "spec": "6.2f",
+              "value": -12.5
+            },
+            {
+              "nan": "nil",
+              "spec": ".2e",
+              "value": "missing"
+            },
+            {
+              "nan": "@default",
+              "spec": "^7.1f",
+              "value": -12.5
+            }
+          ],
+          "trace": "4f0c88bf6e735e1e398553dc35d21cb143052c97d951386998715ad5d38bc235"
+        },
+        "fixed": {
+          "binding": "46b0e16d70165c2a6479010a436abc0657e8dce7bda7909e6873a1f3590b71c4",
+          "changed": [
+            2
+          ],
+          "confirmed": [],
+          "selected": [
+            {
+              "nan": null,
+              "spec": "d",
+              "value": "missing"
+            },
+            {
+              "nan": "nil",
+              "spec": "6.2f",
+              "value": 1
+            },
+            {
+              "nan": "N/A",
+              "spec": "<6.2g",
+              "value": "nan"
+            },
+            {
+              "nan": "?",
+              "spec": "=+12.0f",
+              "value": -12.5
+            },
+            {
+              "nan": "nil",
+              "spec": "<6.2g",
+              "value": 0
+            },
+            {
+              "nan": null,
+              "spec": "6.2f",
+              "value": "nan"
+            }
+          ],
+          "trace": "48824a8496f94c8ce5e85eb20d0d341344b1a8944565c957a202f836b96d60e4"
+        },
+        "licensed": {
+          "binding": "46b0e16d70165c2a6479010a436abc0657e8dce7bda7909e6873a1f3590b71c4",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "nan": "@default",
+              "spec": "+8.2f",
+              "value": "missing"
+            },
+            {
+              "nan": "@default",
+              "spec": "+8.2f",
+              "value": "nan"
+            },
+            {
+              "nan": "@default",
+              "spec": "14.2%",
+              "value": "missing"
+            },
+            {
+              "nan": "@default",
+              "spec": "14.2%",
+              "value": "nan"
+            },
+            {
+              "nan": "@default",
+              "spec": "=+12.0f",
+              "value": "missing"
+            },
+            {
+              "nan": "@default",
+              "spec": "=+12.0f",
+              "value": "nan"
+            }
+          ],
+          "trace": "907d5f8f1c38b98224c3ce696d8961b74dea4d0ae83eaf26e6057e404d040df0"
+        },
+        "observed": {
+          "binding": "74ffa0c4789b5fa37f7422d72ee3a6d9d102807fbca295ff5248b843946efd44",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "nan": "@default",
+              "spec": "+8.2f",
+              "value": "missing"
+            },
+            {
+              "nan": "@default",
+              "spec": "+8.2f",
+              "value": "nan"
+            },
+            {
+              "nan": "@default",
+              "spec": "14.2%",
+              "value": "missing"
+            },
+            {
+              "nan": "@default",
+              "spec": "14.2%",
+              "value": "nan"
+            },
+            {
+              "nan": "@default",
+              "spec": "=+12.0f",
+              "value": "missing"
+            },
+            {
+              "nan": "@default",
+              "spec": "=+12.0f",
+              "value": "nan"
+            }
+          ],
+          "trace": "7442d0483561961d614571bbe32e0cc03b278316fdf7f4a030c8f92023176a49"
+        }
+      }
+    }
+  },
+  "73413b9": {
+    "inputs": [
+      {
+        "spec": "~r",
+        "value": "8.13e+10"
+      },
+      {
+        "spec": "~r",
+        "value": "3.14e+11"
+      },
+      {
+        "spec": "~r",
+        "value": "8.2e+7"
+      },
+      {
+        "spec": "~r",
+        "value": "6.4e+9"
+      },
+      {
+        "spec": "~r",
+        "value": "1.2e+10"
+      },
+      {
+        "spec": "~r",
+        "value": "1.23e+19"
+      }
+    ],
+    "original": [
+      {
+        "value": {
+          "result": {
+            "text": "81300000000"
+          }
+        }
+      },
+      {
+        "value": {
+          "result": {
+            "text": "314000000000"
+          }
+        }
+      },
+      {
+        "value": {
+          "result": {
+            "text": "82000000"
+          }
+        }
+      },
+      {
+        "value": {
+          "result": {
+            "text": "6400000000"
+          }
+        }
+      },
+      {
+        "value": {
+          "result": {
+            "text": "12000000000"
+          }
+        }
+      },
+      {
+        "value": {
+          "result": {
+            "text": "12300000000000000000"
+          }
+        }
+      }
+    ],
+    "reports": {
+      "73413b9-4f4cc95aad6b74acc621178953615f0e8d10bb207d74e90204eef15659882844": {
+        "actual": [
+          {
+            "value": {
+              "result": {
+                "text": "813"
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "text": "314"
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "text": "82"
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "text": "64"
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "text": "12"
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "text": "123"
+              }
+            }
+          }
+        ],
+        "contrast": {
+          "binding": "59163a91e1603f5cb21552eb0417a220a4a029fdaee4e5764d386090bc06c572",
+          "changed": [
+            4
+          ],
+          "confirmed": [
+            4
+          ],
+          "selected": [
+            {
+              "spec": ".2f",
+              "value": "-0.125"
+            },
+            {
+              "spec": ".4g",
+              "value": "2.5"
+            },
+            {
+              "spec": ".3~e",
+              "value": "1.25"
+            },
+            {
+              "spec": ".4g",
+              "value": "1.25"
+            },
+            {
+              "spec": "~r",
+              "value": "8.2e+7"
+            },
+            {
+              "spec": ".4~f",
+              "value": "1.23e+19"
+            }
+          ],
+          "trace": "0589c97bf9c318b0063f8662f2e63155fe8f5627468cd0d450fc3c44696326ee"
+        },
+        "fixed": {
+          "binding": "59163a91e1603f5cb21552eb0417a220a4a029fdaee4e5764d386090bc06c572",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "spec": ".2f",
+              "value": "-0.125"
+            },
+            {
+              "spec": "~r",
+              "value": "2.5"
+            },
+            {
+              "spec": ".4g",
+              "value": "4.2e+10"
+            },
+            {
+              "spec": ".4~f",
+              "value": "-0.125"
+            },
+            {
+              "spec": ".4g",
+              "value": "1.2e+10"
+            },
+            {
+              "spec": "~r",
+              "value": "1.25"
+            }
+          ],
+          "trace": "5ef22cfc0f73bb514d8e720db7b213ed90619dfed00e762f8a4e5facd85900eb"
+        },
+        "licensed": {
+          "binding": "59163a91e1603f5cb21552eb0417a220a4a029fdaee4e5764d386090bc06c572",
+          "changed": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "confirmed": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "selected": [
+            {
+              "spec": "~r",
+              "value": "8.13e+10"
+            },
+            {
+              "spec": "~r",
+              "value": "3.14e+11"
+            },
+            {
+              "spec": "~r",
+              "value": "8.2e+7"
+            },
+            {
+              "spec": "~r",
+              "value": "6.4e+9"
+            },
+            {
+              "spec": "~r",
+              "value": "1.2e+10"
+            },
+            {
+              "spec": "~r",
+              "value": "1.23e+19"
+            }
+          ],
+          "trace": "3c36e8c4db8a250173b88351295e16d9d2c4705b4ae7d14befbe55c9a8e9f249"
+        },
+        "observed": {
+          "binding": "fb085a76fbcc0a83bcac481f6e02b8bd3a500b7f07d6b8a7213f549e24f6ee3e",
+          "changed": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "confirmed": [],
+          "selected": [
+            {
+              "spec": "~r",
+              "value": "8.13e+10"
+            },
+            {
+              "spec": "~r",
+              "value": "3.14e+11"
+            },
+            {
+              "spec": "~r",
+              "value": "8.2e+7"
+            },
+            {
+              "spec": "~r",
+              "value": "6.4e+9"
+            },
+            {
+              "spec": "~r",
+              "value": "1.2e+10"
+            },
+            {
+              "spec": "~r",
+              "value": "1.23e+19"
+            }
+          ],
+          "trace": "7b41d865351919e4cb77445e46b8ef30645f6404cf5ef401b2e3ba756460db2a"
+        }
+      },
+      "73413b9-7c38e95977594f513422843f236564c82db9ab1ecc40509eb02270c41a6ccfc5": {
+        "actual": [
+          {
+            "value": {
+              "result": {
+                "text": "81300000000"
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "text": "314000000000"
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "text": "82000000"
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "text": "6400000000"
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "text": "12000000000"
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "text": "12300000000000000000"
+              }
+            }
+          }
+        ],
+        "contrast": {
+          "binding": "32d97ae834fb077fa270558f04f12bc71a6e6321765cff215a9728e1a23be7c8",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "spec": ".2f",
+              "value": "-0.125"
+            },
+            {
+              "spec": ".4g",
+              "value": "2.5"
+            },
+            {
+              "spec": ".3~e",
+              "value": "1.25"
+            },
+            {
+              "spec": ".4g",
+              "value": "1.25"
+            },
+            {
+              "spec": "~r",
+              "value": "8.2e+7"
+            },
+            {
+              "spec": ".4~f",
+              "value": "1.23e+19"
+            }
+          ],
+          "trace": "5a0aacf9bf504aef4b87f77f4a4a082bd24ca8a754285b63cee638b655914ffd"
+        },
+        "fixed": {
+          "binding": "32d97ae834fb077fa270558f04f12bc71a6e6321765cff215a9728e1a23be7c8",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "spec": ".2f",
+              "value": "-0.125"
+            },
+            {
+              "spec": "~r",
+              "value": "2.5"
+            },
+            {
+              "spec": ".4g",
+              "value": "4.2e+10"
+            },
+            {
+              "spec": ".4~f",
+              "value": "-0.125"
+            },
+            {
+              "spec": ".4g",
+              "value": "1.2e+10"
+            },
+            {
+              "spec": "~r",
+              "value": "1.25"
+            }
+          ],
+          "trace": "bf6844230d3506ac49929ce5ef89920beb10997847a623d011667d44b1cea2eb"
+        },
+        "licensed": {
+          "binding": "32d97ae834fb077fa270558f04f12bc71a6e6321765cff215a9728e1a23be7c8",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "spec": "~r",
+              "value": "8.13e+10"
+            },
+            {
+              "spec": "~r",
+              "value": "3.14e+11"
+            },
+            {
+              "spec": "~r",
+              "value": "8.2e+7"
+            },
+            {
+              "spec": "~r",
+              "value": "6.4e+9"
+            },
+            {
+              "spec": "~r",
+              "value": "1.2e+10"
+            },
+            {
+              "spec": "~r",
+              "value": "1.23e+19"
+            }
+          ],
+          "trace": "3b169e7f9f06fe5048e5356aa2e3f768f71e053d713c99f97f1329fe38a15c76"
+        },
+        "observed": {
+          "binding": "bba5c16e922c89190dd09d5c586701619b27dc806fea11904e65c634f42a3c36",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "spec": "~r",
+              "value": "8.13e+10"
+            },
+            {
+              "spec": "~r",
+              "value": "3.14e+11"
+            },
+            {
+              "spec": "~r",
+              "value": "8.2e+7"
+            },
+            {
+              "spec": "~r",
+              "value": "6.4e+9"
+            },
+            {
+              "spec": "~r",
+              "value": "1.2e+10"
+            },
+            {
+              "spec": "~r",
+              "value": "1.23e+19"
+            }
+          ],
+          "trace": "602c96dda859fc5328d30e854e8a8bd5fdd472b40a38322c3e512492e676057e"
+        }
+      },
+      "73413b9-fix": {
+        "actual": [
+          {
+            "value": {
+              "result": {
+                "text": "81300000000"
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "text": "314000000000"
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "text": "82000000"
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "text": "6400000000"
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "text": "12000000000"
+              }
+            }
+          },
+          {
+            "value": {
+              "result": {
+                "text": "12300000000000000000"
+              }
+            }
+          }
+        ],
+        "contrast": {
+          "binding": "32d97ae834fb077fa270558f04f12bc71a6e6321765cff215a9728e1a23be7c8",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "spec": ".2f",
+              "value": "-0.125"
+            },
+            {
+              "spec": ".4g",
+              "value": "2.5"
+            },
+            {
+              "spec": ".3~e",
+              "value": "1.25"
+            },
+            {
+              "spec": ".4g",
+              "value": "1.25"
+            },
+            {
+              "spec": "~r",
+              "value": "8.2e+7"
+            },
+            {
+              "spec": ".4~f",
+              "value": "1.23e+19"
+            }
+          ],
+          "trace": "b364d58e5e87d7c78806e49324e46e8f5d3f591939bc744a9e78dca1713de4f7"
+        },
+        "fixed": {
+          "binding": "32d97ae834fb077fa270558f04f12bc71a6e6321765cff215a9728e1a23be7c8",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "spec": ".2f",
+              "value": "-0.125"
+            },
+            {
+              "spec": "~r",
+              "value": "2.5"
+            },
+            {
+              "spec": ".4g",
+              "value": "4.2e+10"
+            },
+            {
+              "spec": ".4~f",
+              "value": "-0.125"
+            },
+            {
+              "spec": ".4g",
+              "value": "1.2e+10"
+            },
+            {
+              "spec": "~r",
+              "value": "1.25"
+            }
+          ],
+          "trace": "ebf0b0b4e554f19b0ac38725fca6e24c175cbe36f52a5f6b6ea736b79c0c0496"
+        },
+        "licensed": {
+          "binding": "32d97ae834fb077fa270558f04f12bc71a6e6321765cff215a9728e1a23be7c8",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "spec": "~r",
+              "value": "8.13e+10"
+            },
+            {
+              "spec": "~r",
+              "value": "3.14e+11"
+            },
+            {
+              "spec": "~r",
+              "value": "8.2e+7"
+            },
+            {
+              "spec": "~r",
+              "value": "6.4e+9"
+            },
+            {
+              "spec": "~r",
+              "value": "1.2e+10"
+            },
+            {
+              "spec": "~r",
+              "value": "1.23e+19"
+            }
+          ],
+          "trace": "661bb646c04c37d06cc522e5babd9ed181762bb4e71aab229106d4feb7bf84dc"
+        },
+        "observed": {
+          "binding": "bba5c16e922c89190dd09d5c586701619b27dc806fea11904e65c634f42a3c36",
+          "changed": [],
+          "confirmed": [],
+          "selected": [
+            {
+              "spec": "~r",
+              "value": "8.13e+10"
+            },
+            {
+              "spec": "~r",
+              "value": "3.14e+11"
+            },
+            {
+              "spec": "~r",
+              "value": "8.2e+7"
+            },
+            {
+              "spec": "~r",
+              "value": "6.4e+9"
+            },
+            {
+              "spec": "~r",
+              "value": "1.2e+10"
+            },
+            {
+              "spec": "~r",
+              "value": "1.23e+19"
+            }
+          ],
+          "trace": "4576fea8d03af6248cab20c5d60b5fab3099ee8fe26745ca3f1b033dad20fbb3"
+        }
+      }
+    }
+  }
+}

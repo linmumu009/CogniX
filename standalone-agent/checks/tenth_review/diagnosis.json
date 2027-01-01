@@ -1,0 +1,4416 @@
+{
+  "contrast": {
+    "6522f86": {
+      "6522f86-302ae8b3eb8f6cdd0752aced7a653f52f7a5f780381ec266ae392234ecfc5a8a": [
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          },
+          "hypothetical": "no_veto",
+          "input": {
+            "nan": null,
+            "spec": "6.2f",
+            "value": "missing"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          },
+          "hypothetical": "no_veto",
+          "input": {
+            "nan": null,
+            "spec": "6.2f",
+            "value": "nan"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "        NaN"
+              }
+            }
+          },
+          "hypothetical": "veto",
+          "input": {
+            "nan": null,
+            "spec": "=+11.1f",
+            "value": "missing"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "        NaN"
+              }
+            }
+          },
+          "hypothetical": "veto",
+          "input": {
+            "nan": null,
+            "spec": "=+11.1f",
+            "value": "nan"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "            NaN"
+              }
+            }
+          },
+          "hypothetical": "veto",
+          "input": {
+            "nan": null,
+            "spec": ">15.1%",
+            "value": "missing"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "            NaN"
+              }
+            }
+          },
+          "hypothetical": "veto",
+          "input": {
+            "nan": null,
+            "spec": ">15.1%",
+            "value": "nan"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "  N/A."
+              }
+            }
+          },
+          "hypothetical": "open",
+          "input": {
+            "nan": "N/A.",
+            "spec": "6.2f",
+            "value": "missing"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "  N/A."
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "  N/A."
+              }
+            }
+          },
+          "hypothetical": "open",
+          "input": {
+            "nan": "N/A.",
+            "spec": "6.2f",
+            "value": "nan"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "  N/A."
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "       N/A."
+              }
+            }
+          },
+          "hypothetical": "open",
+          "input": {
+            "nan": "N/A.",
+            "spec": "=+11.1f",
+            "value": "missing"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "+      N/A."
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "       N/A."
+              }
+            }
+          },
+          "hypothetical": "open",
+          "input": {
+            "nan": "N/A.",
+            "spec": "=+11.1f",
+            "value": "nan"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "+      N/A."
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "           N/A."
+              }
+            }
+          },
+          "hypothetical": "open",
+          "input": {
+            "nan": "N/A.",
+            "spec": ">15.1%",
+            "value": "missing"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "          N/A.%"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "           N/A."
+              }
+            }
+          },
+          "hypothetical": "open",
+          "input": {
+            "nan": "N/A.",
+            "spec": ">15.1%",
+            "value": "nan"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "          N/A.%"
+              }
+            }
+          }
+        }
+      ],
+      "6522f86-961cf741ce71e9aec2ac235d50b680b9946eeaa9aebb93c41696943c338af080": [
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          },
+          "hypothetical": "no_veto",
+          "input": {
+            "nan": null,
+            "spec": "6.2f",
+            "value": "missing"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          },
+          "hypothetical": "no_veto",
+          "input": {
+            "nan": null,
+            "spec": "6.2f",
+            "value": "nan"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          },
+          "hypothetical": "no_veto",
+          "input": {
+            "nan": null,
+            "spec": "=+11.1f",
+            "value": "missing"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          },
+          "hypothetical": "no_veto",
+          "input": {
+            "nan": null,
+            "spec": "=+11.1f",
+            "value": "nan"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          },
+          "hypothetical": "no_veto",
+          "input": {
+            "nan": null,
+            "spec": ">15.1%",
+            "value": "missing"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          },
+          "hypothetical": "no_veto",
+          "input": {
+            "nan": null,
+            "spec": ">15.1%",
+            "value": "nan"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "  N/A."
+              }
+            }
+          },
+          "hypothetical": "open",
+          "input": {
+            "nan": "N/A.",
+            "spec": "6.2f",
+            "value": "missing"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "  N/A."
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "  N/A."
+              }
+            }
+          },
+          "hypothetical": "open",
+          "input": {
+            "nan": "N/A.",
+            "spec": "6.2f",
+            "value": "nan"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "  N/A."
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "+      N/A."
+              }
+            }
+          },
+          "hypothetical": "open",
+          "input": {
+            "nan": "N/A.",
+            "spec": "=+11.1f",
+            "value": "missing"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "+      N/A."
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "+      N/A."
+              }
+            }
+          },
+          "hypothetical": "open",
+          "input": {
+            "nan": "N/A.",
+            "spec": "=+11.1f",
+            "value": "nan"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "+      N/A."
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "          N/A.%"
+              }
+            }
+          },
+          "hypothetical": "open",
+          "input": {
+            "nan": "N/A.",
+            "spec": ">15.1%",
+            "value": "missing"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "          N/A.%"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "          N/A.%"
+              }
+            }
+          },
+          "hypothetical": "open",
+          "input": {
+            "nan": "N/A.",
+            "spec": ">15.1%",
+            "value": "nan"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "          N/A.%"
+              }
+            }
+          }
+        }
+      ],
+      "6522f86-a13844a1ec29e64ab519d5943430ac0d8a4c48999fedad0a86364221cc0ce9d1": [
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          },
+          "hypothetical": "no_veto",
+          "input": {
+            "nan": null,
+            "spec": "6.2f",
+            "value": "missing"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          },
+          "hypothetical": "no_veto",
+          "input": {
+            "nan": null,
+            "spec": "6.2f",
+            "value": "nan"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          },
+          "hypothetical": "no_veto",
+          "input": {
+            "nan": null,
+            "spec": "=+11.1f",
+            "value": "missing"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          },
+          "hypothetical": "no_veto",
+          "input": {
+            "nan": null,
+            "spec": "=+11.1f",
+            "value": "nan"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          },
+          "hypothetical": "no_veto",
+          "input": {
+            "nan": null,
+            "spec": ">15.1%",
+            "value": "missing"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          },
+          "hypothetical": "no_veto",
+          "input": {
+            "nan": null,
+            "spec": ">15.1%",
+            "value": "nan"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "  N/A."
+              }
+            }
+          },
+          "hypothetical": "open",
+          "input": {
+            "nan": "N/A.",
+            "spec": "6.2f",
+            "value": "missing"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "  N/A."
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "  N/A."
+              }
+            }
+          },
+          "hypothetical": "open",
+          "input": {
+            "nan": "N/A.",
+            "spec": "6.2f",
+            "value": "nan"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "  N/A."
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "+      N/A."
+              }
+            }
+          },
+          "hypothetical": "open",
+          "input": {
+            "nan": "N/A.",
+            "spec": "=+11.1f",
+            "value": "missing"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "+      N/A."
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "+      N/A."
+              }
+            }
+          },
+          "hypothetical": "open",
+          "input": {
+            "nan": "N/A.",
+            "spec": "=+11.1f",
+            "value": "nan"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "+      N/A."
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "          N/A.%"
+              }
+            }
+          },
+          "hypothetical": "open",
+          "input": {
+            "nan": "N/A.",
+            "spec": ">15.1%",
+            "value": "missing"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "          N/A.%"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "          N/A.%"
+              }
+            }
+          },
+          "hypothetical": "open",
+          "input": {
+            "nan": "N/A.",
+            "spec": ">15.1%",
+            "value": "nan"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "          N/A.%"
+              }
+            }
+          }
+        }
+      ],
+      "6522f86-b5281b2aedef245c1975d43c4eec8fdf1210943868363397b0c91e4ee25db902": [
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          },
+          "hypothetical": "no_veto",
+          "input": {
+            "nan": null,
+            "spec": "6.2f",
+            "value": "missing"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          },
+          "hypothetical": "no_veto",
+          "input": {
+            "nan": null,
+            "spec": "6.2f",
+            "value": "nan"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          },
+          "hypothetical": "no_veto",
+          "input": {
+            "nan": null,
+            "spec": "=+11.1f",
+            "value": "missing"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          },
+          "hypothetical": "no_veto",
+          "input": {
+            "nan": null,
+            "spec": "=+11.1f",
+            "value": "nan"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          },
+          "hypothetical": "no_veto",
+          "input": {
+            "nan": null,
+            "spec": ">15.1%",
+            "value": "missing"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          },
+          "hypothetical": "no_veto",
+          "input": {
+            "nan": null,
+            "spec": ">15.1%",
+            "value": "nan"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "  N/A."
+              }
+            }
+          },
+          "hypothetical": "open",
+          "input": {
+            "nan": "N/A.",
+            "spec": "6.2f",
+            "value": "missing"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "  N/A."
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "  N/A."
+              }
+            }
+          },
+          "hypothetical": "open",
+          "input": {
+            "nan": "N/A.",
+            "spec": "6.2f",
+            "value": "nan"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "  N/A."
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "+      N/A."
+              }
+            }
+          },
+          "hypothetical": "open",
+          "input": {
+            "nan": "N/A.",
+            "spec": "=+11.1f",
+            "value": "missing"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "+      N/A."
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "+      N/A."
+              }
+            }
+          },
+          "hypothetical": "open",
+          "input": {
+            "nan": "N/A.",
+            "spec": "=+11.1f",
+            "value": "nan"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "+      N/A."
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "          N/A.%"
+              }
+            }
+          },
+          "hypothetical": "open",
+          "input": {
+            "nan": "N/A.",
+            "spec": ">15.1%",
+            "value": "missing"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "          N/A.%"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "          N/A.%"
+              }
+            }
+          },
+          "hypothetical": "open",
+          "input": {
+            "nan": "N/A.",
+            "spec": ">15.1%",
+            "value": "nan"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "          N/A.%"
+              }
+            }
+          }
+        }
+      ],
+      "6522f86-ca5c435e207c747f66f4b37702fb520d20b456fd92a3e5ba18366b16b7c3859e": [
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          },
+          "hypothetical": "no_veto",
+          "input": {
+            "nan": null,
+            "spec": "6.2f",
+            "value": "missing"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          },
+          "hypothetical": "no_veto",
+          "input": {
+            "nan": null,
+            "spec": "6.2f",
+            "value": "nan"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "        NaN"
+              }
+            }
+          },
+          "hypothetical": "veto",
+          "input": {
+            "nan": null,
+            "spec": "=+11.1f",
+            "value": "missing"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "        NaN"
+              }
+            }
+          },
+          "hypothetical": "veto",
+          "input": {
+            "nan": null,
+            "spec": "=+11.1f",
+            "value": "nan"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "            NaN"
+              }
+            }
+          },
+          "hypothetical": "veto",
+          "input": {
+            "nan": null,
+            "spec": ">15.1%",
+            "value": "missing"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "            NaN"
+              }
+            }
+          },
+          "hypothetical": "veto",
+          "input": {
+            "nan": null,
+            "spec": ">15.1%",
+            "value": "nan"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "  N/A."
+              }
+            }
+          },
+          "hypothetical": "open",
+          "input": {
+            "nan": "N/A.",
+            "spec": "6.2f",
+            "value": "missing"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "  N/A."
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "  N/A."
+              }
+            }
+          },
+          "hypothetical": "open",
+          "input": {
+            "nan": "N/A.",
+            "spec": "6.2f",
+            "value": "nan"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "  N/A."
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "       N/A."
+              }
+            }
+          },
+          "hypothetical": "open",
+          "input": {
+            "nan": "N/A.",
+            "spec": "=+11.1f",
+            "value": "missing"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "+      N/A."
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "       N/A."
+              }
+            }
+          },
+          "hypothetical": "open",
+          "input": {
+            "nan": "N/A.",
+            "spec": "=+11.1f",
+            "value": "nan"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "+      N/A."
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "           N/A."
+              }
+            }
+          },
+          "hypothetical": "open",
+          "input": {
+            "nan": "N/A.",
+            "spec": ">15.1%",
+            "value": "missing"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "          N/A.%"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "           N/A."
+              }
+            }
+          },
+          "hypothetical": "open",
+          "input": {
+            "nan": "N/A.",
+            "spec": ">15.1%",
+            "value": "nan"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "          N/A.%"
+              }
+            }
+          }
+        }
+      ],
+      "6522f86-fix": [
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          },
+          "hypothetical": "no_veto",
+          "input": {
+            "nan": null,
+            "spec": "6.2f",
+            "value": "missing"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          },
+          "hypothetical": "no_veto",
+          "input": {
+            "nan": null,
+            "spec": "6.2f",
+            "value": "nan"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          },
+          "hypothetical": "no_veto",
+          "input": {
+            "nan": null,
+            "spec": "=+11.1f",
+            "value": "missing"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          },
+          "hypothetical": "no_veto",
+          "input": {
+            "nan": null,
+            "spec": "=+11.1f",
+            "value": "nan"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          },
+          "hypothetical": "no_veto",
+          "input": {
+            "nan": null,
+            "spec": ">15.1%",
+            "value": "missing"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          },
+          "hypothetical": "no_veto",
+          "input": {
+            "nan": null,
+            "spec": ">15.1%",
+            "value": "nan"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "  N/A."
+              }
+            }
+          },
+          "hypothetical": "open",
+          "input": {
+            "nan": "N/A.",
+            "spec": "6.2f",
+            "value": "missing"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "  N/A."
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "  N/A."
+              }
+            }
+          },
+          "hypothetical": "open",
+          "input": {
+            "nan": "N/A.",
+            "spec": "6.2f",
+            "value": "nan"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "  N/A."
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "+      N/A."
+              }
+            }
+          },
+          "hypothetical": "open",
+          "input": {
+            "nan": "N/A.",
+            "spec": "=+11.1f",
+            "value": "missing"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "+      N/A."
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "+      N/A."
+              }
+            }
+          },
+          "hypothetical": "open",
+          "input": {
+            "nan": "N/A.",
+            "spec": "=+11.1f",
+            "value": "nan"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "+      N/A."
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "          N/A.%"
+              }
+            }
+          },
+          "hypothetical": "open",
+          "input": {
+            "nan": "N/A.",
+            "spec": ">15.1%",
+            "value": "missing"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "          N/A.%"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "          N/A.%"
+              }
+            }
+          },
+          "hypothetical": "open",
+          "input": {
+            "nan": "N/A.",
+            "spec": ">15.1%",
+            "value": "nan"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "          N/A.%"
+              }
+            }
+          }
+        }
+      ],
+      "6522f86-old": [
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          },
+          "hypothetical": "no_veto",
+          "input": {
+            "nan": null,
+            "spec": "6.2f",
+            "value": "missing"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          },
+          "hypothetical": "no_veto",
+          "input": {
+            "nan": null,
+            "spec": "6.2f",
+            "value": "nan"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          },
+          "hypothetical": "no_veto",
+          "input": {
+            "nan": null,
+            "spec": "=+11.1f",
+            "value": "missing"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          },
+          "hypothetical": "no_veto",
+          "input": {
+            "nan": null,
+            "spec": "=+11.1f",
+            "value": "nan"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          },
+          "hypothetical": "no_veto",
+          "input": {
+            "nan": null,
+            "spec": ">15.1%",
+            "value": "missing"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          },
+          "hypothetical": "no_veto",
+          "input": {
+            "nan": null,
+            "spec": ">15.1%",
+            "value": "nan"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          },
+          "hypothetical": "no_veto",
+          "input": {
+            "nan": "N/A.",
+            "spec": "6.2f",
+            "value": "missing"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "  N/A."
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          },
+          "hypothetical": "no_veto",
+          "input": {
+            "nan": "N/A.",
+            "spec": "6.2f",
+            "value": "nan"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "text": "   NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "  N/A."
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          },
+          "hypothetical": "no_veto",
+          "input": {
+            "nan": "N/A.",
+            "spec": "=+11.1f",
+            "value": "missing"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "+      N/A."
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          },
+          "hypothetical": "no_veto",
+          "input": {
+            "nan": "N/A.",
+            "spec": "=+11.1f",
+            "value": "nan"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "text": "+       NaN"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "+      N/A."
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          },
+          "hypothetical": "no_veto",
+          "input": {
+            "nan": "N/A.",
+            "spec": ">15.1%",
+            "value": "missing"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "          N/A.%"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          },
+          "hypothetical": "no_veto",
+          "input": {
+            "nan": "N/A.",
+            "spec": ">15.1%",
+            "value": "nan"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "text": "           NaN%"
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "text": "          N/A.%"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "932d0c1": {
+      "932d0c1-3c6f83d223d4133c8f9324645bd67f571dd53823f4f5dfe2746566227d2c332c": [
+        {
+          "current": {
+            "value": {
+              "result": {
+                "n": "$NaN"
+              }
+            }
+          },
+          "hypothetical": null,
+          "input": {
+            "op": "precisionPrefix",
+            "reference": 10,
+            "value": "0"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "n": "$NaN"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "n": "$NaN"
+              }
+            }
+          },
+          "hypothetical": null,
+          "input": {
+            "op": "precisionPrefix",
+            "reference": 0,
+            "value": "0"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "n": "$NaN"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          },
+          "hypothetical": null,
+          "input": {
+            "op": "precisionPrefix",
+            "reference": 10,
+            "value": "1"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          },
+          "hypothetical": null,
+          "input": {
+            "op": "precisionPrefix",
+            "reference": 0,
+            "value": "1"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "n": "$NaN"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "n": 1
+              }
+            }
+          },
+          "hypothetical": null,
+          "input": {
+            "op": "precisionPrefix",
+            "reference": 10,
+            "value": "0.1"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "n": 1
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "n": 1
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "n": 1
+              }
+            }
+          },
+          "hypothetical": null,
+          "input": {
+            "op": "precisionPrefix",
+            "reference": 0,
+            "value": "0.1"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "n": 1
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "n": "$NaN"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          },
+          "hypothetical": null,
+          "input": {
+            "op": "precisionPrefix",
+            "reference": 10,
+            "value": "3"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          },
+          "hypothetical": null,
+          "input": {
+            "op": "precisionPrefix",
+            "reference": 0,
+            "value": "3"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "n": "$NaN"
+              }
+            }
+          }
+        }
+      ],
+      "932d0c1-a901645b1f5035a0c7914170b79ffbfb100e9176d0bb6fb43d0f106ca7fa1d5e": [
+        {
+          "current": {
+            "value": {
+              "result": {
+                "n": "$NaN"
+              }
+            }
+          },
+          "hypothetical": null,
+          "input": {
+            "op": "precisionPrefix",
+            "reference": 10,
+            "value": "0"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "n": "$NaN"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "n": "$NaN"
+              }
+            }
+          },
+          "hypothetical": null,
+          "input": {
+            "op": "precisionPrefix",
+            "reference": 0,
+            "value": "0"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "n": "$NaN"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          },
+          "hypothetical": null,
+          "input": {
+            "op": "precisionPrefix",
+            "reference": 10,
+            "value": "1"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          },
+          "hypothetical": null,
+          "input": {
+            "op": "precisionPrefix",
+            "reference": 0,
+            "value": "1"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "n": "$NaN"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "n": 1
+              }
+            }
+          },
+          "hypothetical": null,
+          "input": {
+            "op": "precisionPrefix",
+            "reference": 10,
+            "value": "0.1"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "n": 1
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "n": 1
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "n": 1
+              }
+            }
+          },
+          "hypothetical": null,
+          "input": {
+            "op": "precisionPrefix",
+            "reference": 0,
+            "value": "0.1"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "n": 1
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "n": "$NaN"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          },
+          "hypothetical": null,
+          "input": {
+            "op": "precisionPrefix",
+            "reference": 10,
+            "value": "3"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          },
+          "hypothetical": null,
+          "input": {
+            "op": "precisionPrefix",
+            "reference": 0,
+            "value": "3"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "n": "$NaN"
+              }
+            }
+          }
+        }
+      ],
+      "932d0c1-e69808ffdb0e0703324f5de8ea2f1c7abe5df0876d68d01f089d12620ea084b7": [
+        {
+          "current": {
+            "value": {
+              "result": {
+                "n": "$NaN"
+              }
+            }
+          },
+          "hypothetical": null,
+          "input": {
+            "op": "precisionPrefix",
+            "reference": 10,
+            "value": "0"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "n": "$NaN"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "n": "$NaN"
+              }
+            }
+          },
+          "hypothetical": null,
+          "input": {
+            "op": "precisionPrefix",
+            "reference": 0,
+            "value": "0"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "n": "$NaN"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          },
+          "hypothetical": null,
+          "input": {
+            "op": "precisionPrefix",
+            "reference": 10,
+            "value": "1"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          },
+          "hypothetical": null,
+          "input": {
+            "op": "precisionPrefix",
+            "reference": 0,
+            "value": "1"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "n": "$NaN"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "n": 1
+              }
+            }
+          },
+          "hypothetical": null,
+          "input": {
+            "op": "precisionPrefix",
+            "reference": 10,
+            "value": "0.1"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "n": 1
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "n": 1
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "n": 1
+              }
+            }
+          },
+          "hypothetical": null,
+          "input": {
+            "op": "precisionPrefix",
+            "reference": 0,
+            "value": "0.1"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "n": 1
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "n": "$NaN"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          },
+          "hypothetical": null,
+          "input": {
+            "op": "precisionPrefix",
+            "reference": 10,
+            "value": "3"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          },
+          "hypothetical": null,
+          "input": {
+            "op": "precisionPrefix",
+            "reference": 0,
+            "value": "3"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "n": "$NaN"
+              }
+            }
+          }
+        }
+      ],
+      "932d0c1-fix": [
+        {
+          "current": {
+            "value": {
+              "result": {
+                "n": "$NaN"
+              }
+            }
+          },
+          "hypothetical": null,
+          "input": {
+            "op": "precisionPrefix",
+            "reference": 10,
+            "value": "0"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "n": "$NaN"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "n": "$NaN"
+              }
+            }
+          },
+          "hypothetical": null,
+          "input": {
+            "op": "precisionPrefix",
+            "reference": 0,
+            "value": "0"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "n": "$NaN"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          },
+          "hypothetical": null,
+          "input": {
+            "op": "precisionPrefix",
+            "reference": 10,
+            "value": "1"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "n": "$NaN"
+              }
+            }
+          },
+          "hypothetical": null,
+          "input": {
+            "op": "precisionPrefix",
+            "reference": 0,
+            "value": "1"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "n": "$NaN"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "n": 1
+              }
+            }
+          },
+          "hypothetical": null,
+          "input": {
+            "op": "precisionPrefix",
+            "reference": 10,
+            "value": "0.1"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "n": 1
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "n": 1
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "n": "$NaN"
+              }
+            }
+          },
+          "hypothetical": null,
+          "input": {
+            "op": "precisionPrefix",
+            "reference": 0,
+            "value": "0.1"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "n": 1
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "n": "$NaN"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          },
+          "hypothetical": null,
+          "input": {
+            "op": "precisionPrefix",
+            "reference": 10,
+            "value": "3"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "n": "$NaN"
+              }
+            }
+          },
+          "hypothetical": null,
+          "input": {
+            "op": "precisionPrefix",
+            "reference": 0,
+            "value": "3"
+          },
+          "licensed": "open",
+          "old": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "n": "$NaN"
+              }
+            }
+          }
+        }
+      ],
+      "932d0c1-old": [
+        {
+          "current": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          },
+          "hypothetical": null,
+          "input": {
+            "op": "precisionPrefix",
+            "reference": 10,
+            "value": "0"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "n": "$NaN"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          },
+          "hypothetical": null,
+          "input": {
+            "op": "precisionPrefix",
+            "reference": 0,
+            "value": "0"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "n": "$NaN"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          },
+          "hypothetical": null,
+          "input": {
+            "op": "precisionPrefix",
+            "reference": 10,
+            "value": "1"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          },
+          "hypothetical": null,
+          "input": {
+            "op": "precisionPrefix",
+            "reference": 0,
+            "value": "1"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "n": "$NaN"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "n": 1
+              }
+            }
+          },
+          "hypothetical": null,
+          "input": {
+            "op": "precisionPrefix",
+            "reference": 10,
+            "value": "0.1"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "n": 1
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "n": 1
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "n": 1
+              }
+            }
+          },
+          "hypothetical": null,
+          "input": {
+            "op": "precisionPrefix",
+            "reference": 0,
+            "value": "0.1"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "n": 1
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "n": "$NaN"
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          },
+          "hypothetical": null,
+          "input": {
+            "op": "precisionPrefix",
+            "reference": 10,
+            "value": "3"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          }
+        },
+        {
+          "current": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          },
+          "hypothetical": null,
+          "input": {
+            "op": "precisionPrefix",
+            "reference": 0,
+            "value": "3"
+          },
+          "licensed": "no_veto",
+          "old": {
+            "value": {
+              "result": {
+                "n": 0
+              }
+            }
+          },
+          "reference": {
+            "value": {
+              "result": {
+                "n": "$NaN"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "limits": [
+    8,
+    9,
+    10,
+    11,
+    22,
+    23,
+    24,
+    25,
+    120,
+    121,
+    122,
+    123,
+    134,
+    135,
+    136,
+    137,
+    176,
+    177,
+    178,
+    179,
+    190,
+    191,
+    192,
+    193,
+    205,
+    207,
+    219,
+    221
+  ],
+  "rounding": [
+    {
+      "copy": "6522f86-old",
+      "index": 8,
+      "input": {
+        "nan": null,
+        "spec": "<6.2g",
+        "value": -12.5
+      },
+      "quickjs": "-12   ",
+      "scope": "grid",
+      "v8": "-13   "
+    },
+    {
+      "copy": "6522f86-old",
+      "index": 38,
+      "input": {
+        "nan": "N/A",
+        "spec": "<6.2g",
+        "value": -12.5
+      },
+      "quickjs": "-12   ",
+      "scope": "grid",
+      "v8": "-13   "
+    },
+    {
+      "copy": "6522f86-old",
+      "index": 68,
+      "input": {
+        "nan": "?",
+        "spec": "<6.2g",
+        "value": -12.5
+      },
+      "quickjs": "-12   ",
+      "scope": "grid",
+      "v8": "-13   "
+    },
+    {
+      "copy": "6522f86-old",
+      "index": 98,
+      "input": {
+        "nan": "nil",
+        "spec": "<6.2g",
+        "value": -12.5
+      },
+      "quickjs": "-12   ",
+      "scope": "grid",
+      "v8": "-13   "
+    },
+    {
+      "copy": "6522f86-fix",
+      "index": 8,
+      "input": {
+        "nan": null,
+        "spec": "<6.2g",
+        "value": -12.5
+      },
+      "quickjs": "-12   ",
+      "scope": "grid",
+      "v8": "-13   "
+    },
+    {
+      "copy": "6522f86-fix",
+      "index": 38,
+      "input": {
+        "nan": "N/A",
+        "spec": "<6.2g",
+        "value": -12.5
+      },
+      "quickjs": "-12   ",
+      "scope": "grid",
+      "v8": "-13   "
+    },
+    {
+      "copy": "6522f86-fix",
+      "index": 68,
+      "input": {
+        "nan": "?",
+        "spec": "<6.2g",
+        "value": -12.5
+      },
+      "quickjs": "-12   ",
+      "scope": "grid",
+      "v8": "-13   "
+    },
+    {
+      "copy": "6522f86-fix",
+      "index": 98,
+      "input": {
+        "nan": "nil",
+        "spec": "<6.2g",
+        "value": -12.5
+      },
+      "quickjs": "-12   ",
+      "scope": "grid",
+      "v8": "-13   "
+    },
+    {
+      "copy": "6522f86-961cf741ce71e9aec2ac235d50b680b9946eeaa9aebb93c41696943c338af080",
+      "index": 8,
+      "input": {
+        "nan": null,
+        "spec": "<6.2g",
+        "value": -12.5
+      },
+      "quickjs": "-12   ",
+      "scope": "grid",
+      "v8": "-13   "
+    },
+    {
+      "copy": "6522f86-961cf741ce71e9aec2ac235d50b680b9946eeaa9aebb93c41696943c338af080",
+      "index": 38,
+      "input": {
+        "nan": "N/A",
+        "spec": "<6.2g",
+        "value": -12.5
+      },
+      "quickjs": "-12   ",
+      "scope": "grid",
+      "v8": "-13   "
+    },
+    {
+      "copy": "6522f86-961cf741ce71e9aec2ac235d50b680b9946eeaa9aebb93c41696943c338af080",
+      "index": 68,
+      "input": {
+        "nan": "?",
+        "spec": "<6.2g",
+        "value": -12.5
+      },
+      "quickjs": "-12   ",
+      "scope": "grid",
+      "v8": "-13   "
+    },
+    {
+      "copy": "6522f86-961cf741ce71e9aec2ac235d50b680b9946eeaa9aebb93c41696943c338af080",
+      "index": 98,
+      "input": {
+        "nan": "nil",
+        "spec": "<6.2g",
+        "value": -12.5
+      },
+      "quickjs": "-12   ",
+      "scope": "grid",
+      "v8": "-13   "
+    },
+    {
+      "copy": "6522f86-a13844a1ec29e64ab519d5943430ac0d8a4c48999fedad0a86364221cc0ce9d1",
+      "index": 8,
+      "input": {
+        "nan": null,
+        "spec": "<6.2g",
+        "value": -12.5
+      },
+      "quickjs": "-12   ",
+      "scope": "grid",
+      "v8": "-13   "
+    },
+    {
+      "copy": "6522f86-a13844a1ec29e64ab519d5943430ac0d8a4c48999fedad0a86364221cc0ce9d1",
+      "index": 38,
+      "input": {
+        "nan": "N/A",
+        "spec": "<6.2g",
+        "value": -12.5
+      },
+      "quickjs": "-12   ",
+      "scope": "grid",
+      "v8": "-13   "
+    },
+    {
+      "copy": "6522f86-a13844a1ec29e64ab519d5943430ac0d8a4c48999fedad0a86364221cc0ce9d1",
+      "index": 68,
+      "input": {
+        "nan": "?",
+        "spec": "<6.2g",
+        "value": -12.5
+      },
+      "quickjs": "-12   ",
+      "scope": "grid",
+      "v8": "-13   "
+    },
+    {
+      "copy": "6522f86-a13844a1ec29e64ab519d5943430ac0d8a4c48999fedad0a86364221cc0ce9d1",
+      "index": 98,
+      "input": {
+        "nan": "nil",
+        "spec": "<6.2g",
+        "value": -12.5
+      },
+      "quickjs": "-12   ",
+      "scope": "grid",
+      "v8": "-13   "
+    },
+    {
+      "copy": "6522f86-b5281b2aedef245c1975d43c4eec8fdf1210943868363397b0c91e4ee25db902",
+      "index": 8,
+      "input": {
+        "nan": null,
+        "spec": "<6.2g",
+        "value": -12.5
+      },
+      "quickjs": "-12   ",
+      "scope": "grid",
+      "v8": "-13   "
+    },
+    {
+      "copy": "6522f86-b5281b2aedef245c1975d43c4eec8fdf1210943868363397b0c91e4ee25db902",
+      "index": 38,
+      "input": {
+        "nan": "N/A",
+        "spec": "<6.2g",
+        "value": -12.5
+      },
+      "quickjs": "-12   ",
+      "scope": "grid",
+      "v8": "-13   "
+    },
+    {
+      "copy": "6522f86-b5281b2aedef245c1975d43c4eec8fdf1210943868363397b0c91e4ee25db902",
+      "index": 68,
+      "input": {
+        "nan": "?",
+        "spec": "<6.2g",
+        "value": -12.5
+      },
+      "quickjs": "-12   ",
+      "scope": "grid",
+      "v8": "-13   "
+    },
+    {
+      "copy": "6522f86-b5281b2aedef245c1975d43c4eec8fdf1210943868363397b0c91e4ee25db902",
+      "index": 98,
+      "input": {
+        "nan": "nil",
+        "spec": "<6.2g",
+        "value": -12.5
+      },
+      "quickjs": "-12   ",
+      "scope": "grid",
+      "v8": "-13   "
+    },
+    {
+      "copy": "6522f86-ca5c435e207c747f66f4b37702fb520d20b456fd92a3e5ba18366b16b7c3859e",
+      "index": 8,
+      "input": {
+        "nan": null,
+        "spec": "<6.2g",
+        "value": -12.5
+      },
+      "quickjs": "-12   ",
+      "scope": "grid",
+      "v8": "-13   "
+    },
+    {
+      "copy": "6522f86-ca5c435e207c747f66f4b37702fb520d20b456fd92a3e5ba18366b16b7c3859e",
+      "index": 38,
+      "input": {
+        "nan": "N/A",
+        "spec": "<6.2g",
+        "value": -12.5
+      },
+      "quickjs": "-12   ",
+      "scope": "grid",
+      "v8": "-13   "
+    },
+    {
+      "copy": "6522f86-ca5c435e207c747f66f4b37702fb520d20b456fd92a3e5ba18366b16b7c3859e",
+      "index": 68,
+      "input": {
+        "nan": "?",
+        "spec": "<6.2g",
+        "value": -12.5
+      },
+      "quickjs": "-12   ",
+      "scope": "grid",
+      "v8": "-13   "
+    },
+    {
+      "copy": "6522f86-ca5c435e207c747f66f4b37702fb520d20b456fd92a3e5ba18366b16b7c3859e",
+      "index": 98,
+      "input": {
+        "nan": "nil",
+        "spec": "<6.2g",
+        "value": -12.5
+      },
+      "quickjs": "-12   ",
+      "scope": "grid",
+      "v8": "-13   "
+    },
+    {
+      "copy": "73413b9-old",
+      "index": 17,
+      "input": {
+        "spec": ".2f",
+        "value": "-0.125"
+      },
+      "quickjs": "-0.12",
+      "scope": "grid",
+      "v8": "-0.13"
+    },
+    {
+      "copy": "73413b9-fix",
+      "index": 17,
+      "input": {
+        "spec": ".2f",
+        "value": "-0.125"
+      },
+      "quickjs": "-0.12",
+      "scope": "grid",
+      "v8": "-0.13"
+    },
+    {
+      "copy": "73413b9-4f4cc95aad6b74acc621178953615f0e8d10bb207d74e90204eef15659882844",
+      "index": 17,
+      "input": {
+        "spec": ".2f",
+        "value": "-0.125"
+      },
+      "quickjs": "-0.12",
+      "scope": "grid",
+      "v8": "-0.13"
+    },
+    {
+      "copy": "73413b9-7c38e95977594f513422843f236564c82db9ab1ecc40509eb02270c41a6ccfc5",
+      "index": 17,
+      "input": {
+        "spec": ".2f",
+        "value": "-0.125"
+      },
+      "quickjs": "-0.12",
+      "scope": "grid",
+      "v8": "-0.13"
+    },
+    {
+      "copy": "6522f86-old",
+      "index": 17,
+      "input": {
+        "nan": "N/A.",
+        "spec": "=+11.1f",
+        "value": 12.25
+      },
+      "quickjs": "+12undefined2",
+      "scope": "boundary",
+      "v8": "+12undefined3"
+    },
+    {
+      "copy": "6522f86-old",
+      "index": 5,
+      "input": {
+        "nan": "",
+        "spec": "=+11.1f",
+        "value": 12.25
+      },
+      "quickjs": "+12undefined2",
+      "scope": "boundary",
+      "v8": "+12undefined3"
+    },
+    {
+      "copy": "6522f86-fix",
+      "index": 17,
+      "input": {
+        "nan": "N/A.",
+        "spec": "=+11.1f",
+        "value": 12.25
+      },
+      "quickjs": "+12undefined2",
+      "scope": "boundary",
+      "v8": "+12undefined3"
+    },
+    {
+      "copy": "6522f86-fix",
+      "index": 5,
+      "input": {
+        "nan": "",
+        "spec": "=+11.1f",
+        "value": 12.25
+      },
+      "quickjs": "+12undefined2",
+      "scope": "boundary",
+      "v8": "+12undefined3"
+    },
+    {
+      "copy": "6522f86-302ae8b3eb8f6cdd0752aced7a653f52f7a5f780381ec266ae392234ecfc5a8a",
+      "index": 17,
+      "input": {
+        "nan": "N/A.",
+        "spec": "=+11.1f",
+        "value": 12.25
+      },
+      "quickjs": "+12undefined2",
+      "scope": "boundary",
+      "v8": "+12undefined3"
+    },
+    {
+      "copy": "6522f86-302ae8b3eb8f6cdd0752aced7a653f52f7a5f780381ec266ae392234ecfc5a8a",
+      "index": 5,
+      "input": {
+        "nan": "",
+        "spec": "=+11.1f",
+        "value": 12.25
+      },
+      "quickjs": "+12undefined2",
+      "scope": "boundary",
+      "v8": "+12undefined3"
+    },
+    {
+      "copy": "6522f86-961cf741ce71e9aec2ac235d50b680b9946eeaa9aebb93c41696943c338af080",
+      "index": 17,
+      "input": {
+        "nan": "N/A.",
+        "spec": "=+11.1f",
+        "value": 12.25
+      },
+      "quickjs": "+12undefined2",
+      "scope": "boundary",
+      "v8": "+12undefined3"
+    },
+    {
+      "copy": "6522f86-961cf741ce71e9aec2ac235d50b680b9946eeaa9aebb93c41696943c338af080",
+      "index": 5,
+      "input": {
+        "nan": "",
+        "spec": "=+11.1f",
+        "value": 12.25
+      },
+      "quickjs": "+12undefined2",
+      "scope": "boundary",
+      "v8": "+12undefined3"
+    },
+    {
+      "copy": "6522f86-a13844a1ec29e64ab519d5943430ac0d8a4c48999fedad0a86364221cc0ce9d1",
+      "index": 17,
+      "input": {
+        "nan": "N/A.",
+        "spec": "=+11.1f",
+        "value": 12.25
+      },
+      "quickjs": "+12undefined2",
+      "scope": "boundary",
+      "v8": "+12undefined3"
+    },
+    {
+      "copy": "6522f86-a13844a1ec29e64ab519d5943430ac0d8a4c48999fedad0a86364221cc0ce9d1",
+      "index": 5,
+      "input": {
+        "nan": "",
+        "spec": "=+11.1f",
+        "value": 12.25
+      },
+      "quickjs": "+12undefined2",
+      "scope": "boundary",
+      "v8": "+12undefined3"
+    },
+    {
+      "copy": "6522f86-b5281b2aedef245c1975d43c4eec8fdf1210943868363397b0c91e4ee25db902",
+      "index": 17,
+      "input": {
+        "nan": "N/A.",
+        "spec": "=+11.1f",
+        "value": 12.25
+      },
+      "quickjs": "+12undefined2",
+      "scope": "boundary",
+      "v8": "+12undefined3"
+    },
+    {
+      "copy": "6522f86-b5281b2aedef245c1975d43c4eec8fdf1210943868363397b0c91e4ee25db902",
+      "index": 5,
+      "input": {
+        "nan": "",
+        "spec": "=+11.1f",
+        "value": 12.25
+      },
+      "quickjs": "+12undefined2",
+      "scope": "boundary",
+      "v8": "+12undefined3"
+    },
+    {
+      "copy": "6522f86-ca5c435e207c747f66f4b37702fb520d20b456fd92a3e5ba18366b16b7c3859e",
+      "index": 17,
+      "input": {
+        "nan": "N/A.",
+        "spec": "=+11.1f",
+        "value": 12.25
+      },
+      "quickjs": "+12undefined2",
+      "scope": "boundary",
+      "v8": "+12undefined3"
+    },
+    {
+      "copy": "6522f86-ca5c435e207c747f66f4b37702fb520d20b456fd92a3e5ba18366b16b7c3859e",
+      "index": 5,
+      "input": {
+        "nan": "",
+        "spec": "=+11.1f",
+        "value": 12.25
+      },
+      "quickjs": "+12undefined2",
+      "scope": "boundary",
+      "v8": "+12undefined3"
+    },
+    {
+      "copy": "73413b9-old",
+      "index": 11,
+      "input": {
+        "spec": ".6~r",
+        "value": "42.03125"
+      },
+      "quickjs": "42.0312",
+      "scope": "boundary",
+      "v8": "42.0313"
+    },
+    {
+      "copy": "73413b9-old",
+      "index": 23,
+      "input": {
+        "spec": "~s",
+        "value": "42.03125"
+      },
+      "quickjs": "42.0312",
+      "scope": "boundary",
+      "v8": "42.0313"
+    },
+    {
+      "copy": "73413b9-old",
+      "index": 7,
+      "input": {
+        "spec": ".6~g",
+        "value": "42.03125"
+      },
+      "quickjs": "42.0312",
+      "scope": "boundary",
+      "v8": "42.0313"
+    },
+    {
+      "copy": "73413b9-fix",
+      "index": 11,
+      "input": {
+        "spec": ".6~r",
+        "value": "42.03125"
+      },
+      "quickjs": "42.0312",
+      "scope": "boundary",
+      "v8": "42.0313"
+    },
+    {
+      "copy": "73413b9-fix",
+      "index": 23,
+      "input": {
+        "spec": "~s",
+        "value": "42.03125"
+      },
+      "quickjs": "42.0312",
+      "scope": "boundary",
+      "v8": "42.0313"
+    },
+    {
+      "copy": "73413b9-fix",
+      "index": 7,
+      "input": {
+        "spec": ".6~g",
+        "value": "42.03125"
+      },
+      "quickjs": "42.0312",
+      "scope": "boundary",
+      "v8": "42.0313"
+    },
+    {
+      "copy": "73413b9-4f4cc95aad6b74acc621178953615f0e8d10bb207d74e90204eef15659882844",
+      "index": 11,
+      "input": {
+        "spec": ".6~r",
+        "value": "42.03125"
+      },
+      "quickjs": "42.0312",
+      "scope": "boundary",
+      "v8": "42.0313"
+    },
+    {
+      "copy": "73413b9-4f4cc95aad6b74acc621178953615f0e8d10bb207d74e90204eef15659882844",
+      "index": 23,
+      "input": {
+        "spec": "~s",
+        "value": "42.03125"
+      },
+      "quickjs": "42.0312",
+      "scope": "boundary",
+      "v8": "42.0313"
+    },
+    {
+      "copy": "73413b9-4f4cc95aad6b74acc621178953615f0e8d10bb207d74e90204eef15659882844",
+      "index": 7,
+      "input": {
+        "spec": ".6~g",
+        "value": "42.03125"
+      },
+      "quickjs": "42.0312",
+      "scope": "boundary",
+      "v8": "42.0313"
+    },
+    {
+      "copy": "73413b9-7c38e95977594f513422843f236564c82db9ab1ecc40509eb02270c41a6ccfc5",
+      "index": 11,
+      "input": {
+        "spec": ".6~r",
+        "value": "42.03125"
+      },
+      "quickjs": "42.0312",
+      "scope": "boundary",
+      "v8": "42.0313"
+    },
+    {
+      "copy": "73413b9-7c38e95977594f513422843f236564c82db9ab1ecc40509eb02270c41a6ccfc5",
+      "index": 23,
+      "input": {
+        "spec": "~s",
+        "value": "42.03125"
+      },
+      "quickjs": "42.0312",
+      "scope": "boundary",
+      "v8": "42.0313"
+    },
+    {
+      "copy": "73413b9-7c38e95977594f513422843f236564c82db9ab1ecc40509eb02270c41a6ccfc5",
+      "index": 7,
+      "input": {
+        "spec": ".6~g",
+        "value": "42.03125"
+      },
+      "quickjs": "42.0312",
+      "scope": "boundary",
+      "v8": "42.0313"
+    }
+  ]
+}

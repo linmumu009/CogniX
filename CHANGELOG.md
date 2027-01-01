@@ -2,6 +2,8 @@
 
 ## 独立智能体 · 2027-01-01
 
+- 在检索词扩大评分前封存[8 份同预算对照与 96 条后续路径](standalone-agent/checks/eleven_witness/paths.json)。48 条后续路径在一点新增额度内询问，其余 48 条没有询问。所有改判均有首选被实测推翻的记录。
+
 - 固定[Unicode 检索词对照](standalone-agent/checks/eleven_witness/seal.json)。把 Unicode 14.0 的默认完整大小写折叠映射压缩为可重建的数值表，提供四种独立 JS 提案。512 个中心字母互不相同，且不在前 303 项的输入中。只由已确认的新反例触发换稿。
 
 - [扩大检查](standalone-agent/checks/eleven_boundary/results.json)在每题 256 个组合上发现新的 Unicode 归一化错误。多步决策和补测的终稿分别有 21 和 23 组通过全部新增输入。四份实现有 26 项共同错误，三种选问均未挑中。登记[引入独立规则实现的对照](standalone-agent/checks/eleven_witness/PLAN.md)，保留 Unicode 数据许可。

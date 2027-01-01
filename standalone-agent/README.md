@@ -10,6 +10,8 @@
 
 在本目录按[工程依赖说明](INTEGRATED.md)准备 QuickJS 与 TypeScript 后，运行 `python -X utf8 -B -S -m deliberation deliberation/example.json --out runs/catalog-first`。请用新目录。查看 `steps.jsonl` 中预先登记的预测与复查，`src-copy/port.js` 是实际副本。示例完全离线，验收只保证已观察的调用。运行 `python -X utf8 -B -S -m checks.eleven` 检查[正式试验清单](checks/eleven/seal.json)。
 
+已知两处漏放后的[补充实验](checks/eleven_extra/PLAN.md)另用 `python -X utf8 -B -S -m challenge_agent challenge_agent/example.json --out runs/challenge-first`。示例在原有预算内查出两处不同的错误，尝试从三份都不合格的实现中组合新稿。只有另列 `extension.allowed` 才能询问原清单以外的输入。
+
 ## 在真实副本中独立工作
 
 [独立程序与示例](INTEGRATED.md) · [四种 Agent 的原子流程图](AGENT-LOOPS.html) · [第十阶段结果与取舍](INTEGRATED-RESULTS.md) · [交互查看任务和补丁](INTEGRATED.html) · [核验与重放](INTEGRATED-REPLAY.md) · [预先固定的规则](checks/tenth/PROTOCOL.md)

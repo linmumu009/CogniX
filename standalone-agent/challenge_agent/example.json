@@ -1,0 +1,19 @@
+{
+  "text": "Match the deployment's whitespace and capitalization rules for paired codes.",
+  "source": "paired-codes-v2",
+  "budget": 2,
+  "public": [
+    {"input":{"a":"D","b":"A"},"output":["D","A"]},
+    {"input":{"a":"WX","b":"B"},"output":["WX","B"]},
+    {"input":{"a":"N","b":"Q"},"output":["N","Q"]}
+  ],
+  "questions": [
+    {"input":{"a":" R ","b":"G"},"cost":1,"output":[" R ","G"]},
+    {"input":{"a":"r","b":"g"},"cost":1,"output":["R","G"]}
+  ],
+  "drafts": [
+    "return [x.a.trim(), x.b.trim()];",
+    "return [x.a, x.b];",
+    "return [x.a.trim().toUpperCase(), x.b.trim().toUpperCase()];"
+  ]
+}

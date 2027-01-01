@@ -2,6 +2,8 @@
 
 ## 独立智能体 · 2027-01-01
 
+- [扩大检查](standalone-agent/checks/eleven_boundary/results.json)在每题 256 个组合上发现新的 Unicode 归一化错误。多步决策和补测的终稿分别有 21 和 23 组通过全部新增输入。四份实现有 26 项共同错误，三种选问均未挑中。登记[引入独立规则实现的对照](standalone-agent/checks/eleven_witness/PLAN.md)，保留 Unicode 数据许可。
+
 - 在扩大输入揭晓前保存[6,272 个本地预测和 1,152 次选问](standalone-agent/checks/eleven_boundary/choices.json)。只读复核逐项重算了多步决策和补测终稿的三种选问，均未使用新的模型请求。
 
 - 固定[组合生成程序和 3,072 个新输入的摘要](standalone-agent/checks/eleven_boundary/seal.json)。两种既有终稿在每题八组新输入中分别选问，每组 16 选 1，另留 128 项只供核对。测试覆盖输入分离、选择、复现和引擎分歧。

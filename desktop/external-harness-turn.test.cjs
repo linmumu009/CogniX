@@ -74,6 +74,8 @@ test('Antigravity verifies the exact ACP ID for the Gemini 3.1 Pro API preview w
     [preview,'gemini','gemini-4-neon',/返回的模型与选择不一致/],
     [preview,'gemini',preview,/返回的模型与选择不一致/],
     [preview,undefined,acp,/未声明该模型/],
+    [preview,'openai-chat',acp,/未声明该模型.*Chat Completions/],
+    ['qwen4-max','openai-chat',acp,/未声明该模型.*Chat Completions/],
     ['gemini-other-preview','gemini','gemini-other',/未声明该模型/],
   ]) {
     const events=await run(model,protocol,reported);

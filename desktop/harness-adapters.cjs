@@ -163,8 +163,12 @@ const adapters = {
         createGuidance:(agentInfo,emit,send,fail)=>require('./antigravity-guidance.cjs').antigravityGuidance(paths,request,agentInfo,emit,send,fail),
         resumeMethod:caps => caps?.sessionCapabilities?.resume ? 'session/resume' : undefined,
         approvalMode:mode => ({ask:'default','auto-edit':'accept-edits'}[mode] || mode),
-        errorMessage:detail => /^authentication required\.?$/i.test(detail) ?
-          'Antigravity 需要单独登录。请在「桌面设置 → 智能体管理」选择「打开独立 CLI 登录」。' : undefined,
+        errorMessage(detail) {
+          if (!/^authentication required\.?$/i.test(detail)) return;
+          if (paths.providerProtocol==='openai-chat')
+            return 'Antigravity 未能使用 Chat Completions 连接。请更新 CLI 并在「模型设置」中测试连接。';
+          return 'Antigravity 需要单独登录。请在「桌面设置 → 智能体管理」选择「打开独立 CLI 登录」。';
+        },
         promptBlocks:(prompt,attachments) => [
           {type:'text',text:prompt},
           ...attachments.map(file => ({type:'image',mimeType:file.mime,data:file.data})),
@@ -179,6 +183,8 @@ const adapters = {
           if (result?.models?.availableModels?.some(item => item.modelId === model)) {
             return {method:'session/set_model',params:{sessionId,modelId:model}};
           }
+          if (paths.providerProtocol==='openai-chat')
+            throw new Error('Antigravity 未声明该模型。请更新 CLI，并检查 Chat Completions 连接中的模型 ID。');
           throw new Error('Antigravity 未声明该模型。请使用官方 CLI 中的模型标识，或沿用默认模型。');
         },
       });

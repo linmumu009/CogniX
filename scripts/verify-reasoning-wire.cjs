@@ -21,6 +21,7 @@ const scenarios=[
   {harness:'deepseek',protocol:'anthropic-messages',model:'qwen4-max',levels:['low'],expected:['low']},
   {harness:'deepseek',protocol:'gemini',model:'gemini-3.1-pro-preview',levels:['low'],expected:['LOW']},
   {harness:'antigravity',protocol:'gemini',model:'gemini-3.1-pro-preview',levels:['low','high'],expected:['LOW','HIGH']},
+  {harness:'antigravity',protocol:'openai-chat',model:'qwen4-max',levels:['low','high','xhigh'],expected:['low','high','xhigh']},
   {harness:'codex',protocol:'openai-responses',model:'gpt-5.4',levels:['low','high'],expected:['low','high']},
   {harness:'codex',protocol:'openai-responses',model:'gpt-5.4',levels:['low','high'],expected:['low','high'],exec:true},
   {harness:'codex',protocol:'openai-responses',model:'gpt-6.2-sol',levels:['low','max'],expected:['low','max'],exec:true,version:'0.173.0'},

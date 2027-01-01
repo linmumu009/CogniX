@@ -12,7 +12,7 @@ const path=require('node:path');
 const {createInterface}=require('node:readline');
 const {bridgePaths,launchTurn}=require('../desktop/bridge.cjs');
 const {providerEnvironment}=require('../desktop/provider-runtime.cjs');
-const {startProviderFixture,switchedGeminiProvider}=require('./provider-fixture.cjs');
+const {startProviderFixture,switchedApiProvider}=require('./provider-fixture.cjs');
 
 async function within(promise,what,ms=30000) {
   let timer;
@@ -130,7 +130,7 @@ async function verify(library) {
     }
   });
   try {
-    const provider=await switchedGeminiProvider(dir,gateway,'gemini',version);
+    const provider=await switchedApiProvider(dir,gateway,'gemini',version);
     await fs.mkdir(cwd);
     await fs.writeFile(path.join(cwd,'fixture.txt'),secret);
     await probe(paths,cwd,provider,waitFor,gateway.requests,version);

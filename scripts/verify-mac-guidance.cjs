@@ -54,9 +54,8 @@ async function main() {
               COGNIX_USER_HARNESS_DIR:paths.env.COGNIX_USER_HARNESS_DIR,
               COGNIX_REVIEW_OUTPUT:path.join(home,'results',id+'-'+asset.version)},
           });
-          continue;
-        }
-        execFileSync(process.execPath,[path.join(__dirname,'verify-'+id+'-guidance.cjs'),
+          if (id!=='antigravity') continue;
+        } else execFileSync(process.execPath,[path.join(__dirname,'verify-'+id+'-guidance.cjs'),
           ...(id==='deepseek'?['--all-protocols']:[]),
           paths.env.COGNIX_USER_HARNESS_DIR],{stdio:'inherit',timeout:210000});
         if (['deepseek','zcode','antigravity'].includes(id))

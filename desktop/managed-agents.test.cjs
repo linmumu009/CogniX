@@ -146,6 +146,30 @@ test('Claude integrity failures cannot trigger another download and network erro
   assert.equal(request.mock.callCount(),3);
 });
 
+test('Antigravity isolates each Chat model from Gemini, native sign-in and one-turn credentials',async t=>{
+  const providerDirectory=await fs.mkdtemp(path.join(os.tmpdir(),'cognix-agy-'));
+  t.after(()=>fs.rm(providerDirectory,{recursive:true,force:true,maxRetries:3}));
+  const paths={providerDirectory,env:{GEMINI_API_KEY:'inherited',COGNIX_PROVIDER_PROTOCOL:'stale'}};
+  const provider={id:'fixture',protocol:'openai-chat',baseUrl:'https://example.test/v1',apiKey:'private',
+    modelInfo:{contextWindow:32768,maxOutputTokens:4096}};
+  const model='qwen4-max';
+  const env=providerEnvironment(paths,'antigravity',model,provider);
+  const directory=env.COGNIX_PROVIDER_PROFILE;
+  assert.deepEqual(env,{COGNIX_PROVIDER_PROFILE:directory});
+  const config=path.join(directory,'.gemini','config','config.json');
+  const settings=JSON.parse(await fs.readFile(config,'utf8'));
+  assert.deepEqual(settings,{gateway:{enabled:true,wireProtocol:'openai'},
+    models:{defaultModelId:model,list:[{modelId:model,maxTokens:32768,maxOutputTokens:4096}]}});
+  assert.notEqual(providerEnvironment(paths,'antigravity','glm-5.4',provider).COGNIX_PROVIDER_PROFILE,directory);
+  assert.equal(providerEnvironment(paths,'antigravity',model,provider).COGNIX_PROVIDER_PROFILE,directory);
+  const google=providerEnvironment(paths,'antigravity','gemini-3.1-pro-preview',
+    {...provider,protocol:'gemini',baseUrl:'https://example.test/v1beta'});
+  assert.notEqual(google.COGNIX_PROVIDER_PROFILE,directory);
+  assert.equal(google.COGNIX_PROVIDER_BASE_URL,'https://example.test');
+  assert.equal(google.COGNIX_PROVIDER_PROTOCOL,undefined);
+  assert.deepEqual(JSON.parse(await fs.readFile(config,'utf8')),settings);
+});
+
 test('DeepSeek uses the selected model budgets without changing the provider or session scope',async t=>{
   const providerDirectory=await fs.mkdtemp(path.join(os.tmpdir(),'cognix-dsh-'));
   t.after(()=>fs.rm(providerDirectory,{recursive:true,force:true,maxRetries:3}));

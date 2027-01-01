@@ -152,6 +152,22 @@ function editModel(startPage = 'overview',initialListState = {},agentSwitch) {
       if (!chat.messages.length || sameModel || !routeChanged) closeModal();
       updateSettings(changes,{sameModel});
     }
+    async function chooseChatRoute(owner,model) {
+      if (panel.inert || !sessionOpen()) return;
+      panel.inert=true;
+      try {
+        const route=await ensureAgentConnection(owner,model,harness);
+        if (!sessionOpen() || page!=='models') return;
+        if (route) await chooseModel(route.id,route.revision,model);
+        else {
+          sync();
+          notice.textContent=uiText('该连接或模型已不可用，请重新选择。','This connection or model is no longer available. Choose another one.');
+          notice.hidden=false;
+        }
+      } catch (error) {
+        if (sessionOpen()) {notice.textContent=error.message;notice.hidden=false;}
+      } finally {panel.inert=false;}
+    }
     async function chooseModel(providerId,revision,model,manualEffort) {
       let chat = current();
       if (!chat) return;
@@ -163,7 +179,7 @@ function editModel(startPage = 'overview',initialListState = {},agentSwitch) {
       }
       if (providerId) {
         const connection = compatibleConnections(chat.harness).find(row => row.id === providerId && row.revision === revision);
-        if (!enabledModels(connection).some(item => item.id === model)) {sync();return;}
+        if (!enabledModels(connection,harness).some(item => item.id === model)) {sync();return;}
       }
       const sameSelection=providerId === (chat.providerId || '') && model === chat.model;
       const sameRoute = sameSelection && (!chat.providerRevision || revision === chat.providerRevision);
@@ -261,19 +277,30 @@ function editModel(startPage = 'overview',initialListState = {},agentSwitch) {
             value => value?.toLocaleLowerCase().includes(matching)));
           const showManual = manual && [name,manual,'cli'].some(value => value.toLocaleLowerCase().includes(matching));
           if (!rows.length && !showManual && (manual || matching)) return;
+          // A chat already using Antigravity (including native sign-in) may
+          // have no Chat route yet. Preview it without writing on menu open.
+          const caps=CognixModelCapabilities;
+          const chatUrl=harness==='antigravity' && !manual && (!owner.kind || owner.kind==='api') &&
+            ['openai-responses','anthropic-messages'].includes(owner.protocol) &&
+            !routes.some(r=>r.protocol==='openai-chat') &&
+            caps.siblingEndpoint(owner.baseUrl,owner.protocol,'openai-chat');
+          const candidate=chatUrl && {...owner,protocol:'openai-chat',baseUrl:chatUrl};
+          const canAdd=model=>candidate && !caps.antigravityApiModel(model.id) &&
+            caps.modelAllowsProtocol(owner,model) && modelAvailableFor(harness,candidate,model);
           const section = element('section','picker-group');
           const heading=element('h3','picker-group-label',name);
           section.append(heading);
           if (!rows.length && !showManual) heading.append(element('span','picker-unavailable',uiText('暂无启用的模型','No enabled models')));
-          else if (!routes.length) heading.append(element('span','picker-unavailable',reason));
+          else if (!routes.length && !rows.some(canAdd)) heading.append(element('span','picker-unavailable',reason));
           function available(model,route) {
             const {id,revision=''}=route;
             const active = !agentSwitch && (chat.providerId || '') === id && (!chat.providerRevision || chat.providerRevision === revision) && chat.model === model.id;
-            const row = choice(model.name || model.id,active,() => chooseModel(id,revision,model.id));
+            const row = choice(model.name || model.id,active,() => route===candidate ?
+              chooseChatRoute(owner,model.id) : chooseModel(id,revision,model.id));
             Object.assign(row.dataset,{provider:id,revision,model:model.id});
             const labels=[model.name || model.id,name];
             row.title = [connectionLabel(route) || name,model.id].filter(Boolean).join(' · ');
-            if (owner.routes?.length) {
+            if (owner.routes?.length || route===candidate) {
               labels.push(shortProtocolNames[route.protocol]);
               row.insertBefore(element('span','picker-protocol',labels.at(-1)),row.querySelector('.picker-check'));
             }
@@ -291,6 +318,7 @@ function editModel(startPage = 'overview',initialListState = {},agentSwitch) {
               for (const route of usable) available(model,route);
               continue;
             }
+            if (canAdd(model)) {available(model,candidate);continue;}
             const why=routes.length ? uiText('模型协议不兼容','Model protocol mismatch') : reason;
             const row=element('button','picker-option');
             row.disabled=true;

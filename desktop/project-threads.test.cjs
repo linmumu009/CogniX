@@ -228,7 +228,7 @@ test('project dispatch rechecks its lease and visibility before launching and cl
     if (!phase.startsWith('release-')) await finish('one','removed answer');
     if (phase==='partial') await finish('two','visible answer');
     const remove=()=>commit(s=>{s.chats=s.chats.filter(c=>c.id!=='one');},2);
-    const calls=[],events=[],runs=new Map(),none=()=>{},privacy={prefs:{historyEnabled:true}};
+    const calls=[],events=[],runs=new Map(),none=()=>{},privacy={prefs:{historyEnabled:true,internalThreads:true}};
     let dispatch,removing,reviewPrompt,watching=false,reviewsFinished=0;
     async function authorize() {
       if (phase==='release-late') removing=shared.finishRun('run-one',1);
@@ -244,6 +244,7 @@ test('project dispatch rechecks its lease and visibility before launching and cl
     }
     vm.runInNewContext(handler,{
       shared,projectThreadRun,checkThreadStart,AbortController,runs,
+      externalIntent:require('./agent-boundary.cjs').externalIntent,threadIntent:require('../renderer/project-thread-intent.js'),
       withWindow:(_,fn)=>{dispatch=fn;},validateRun:require('./bridge.cjs').validateRun,extensions:{checkStart:none},profileKey:none,
       scheduleHost:{validateRequest:none,authorize},
       forwardRunEvent:(_,channel,event)=>events.push(event),

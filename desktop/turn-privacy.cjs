@@ -31,12 +31,16 @@ function createTurnPrivacy(relay,initialSecret) {
   function display(object) {
     for (const [key,value] of Object.entries(object)) {
       if (typeof value === 'string' && ['message','text','detail','title','header','question','label','description','previousNote','placeholder'].includes(key)) {
-        object[key] = filter(value);
+        object[key] = filter(value).replace(/\bsk-[a-zA-Z0-9_-]{16,}/g,'[已隐藏]')
+          .replace(/((?:[a-z0-9_]*(?:api[_-]?key|auth[_-]?token|access[_-]?token|password|private[_-]?key)|authorization)["']?\s*(?:[:=]\s*|\s{2,})["']?(?:Bearer\s+)?)[^\s"',;]{8,}/gi,'$1[已隐藏]');
       } else if (value && typeof value === 'object') display(value);
     }
   }
   function emit(event) {
-    if (!secrets.size) return relay(event);
+    if (!secrets.size) {
+      if (event.type==='step' || event.type==='request' || event.type==='error' || event.type==='status') display(event);
+      return relay(event);
+    }
     if (event.type === 'previewDelta') {
       // Preview and committed text are independent streams. Never flush a
       // possible secret prefix from a discarded attempt into the transcript.

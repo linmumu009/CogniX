@@ -110,6 +110,8 @@
   margin-block: 16px 10px;
 }
 .thread-fields > div {min-width: 0}
+.thread-assignment:not([hidden]) {display:flex; align-items:center; justify-content:space-between; gap:12px}
+.thread-assignment, .thread-fields .thread-extra-route {grid-column:1/-1}
 .thread-fields > div:last-child, .thread-fields:not(:has(#threadCount)) > div {grid-column: 1/-1}
 #modal .thread-fields .modal-input {margin: 0; font-size: var(--type-control); text-overflow: ellipsis}
 #modal .thread-fields textarea.modal-input {height: auto; line-height: 1.5; resize: vertical; max-height: min(40vh,320px)}

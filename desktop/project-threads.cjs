@@ -20,6 +20,7 @@ const onRoute = (chat,reply) => chat.harness === reply.harness &&
 function reserveThreads(shared,source,runId,group,owner) {
   const {chats} = shared.current;
   const {targets,replyId} = group;
+  if (group.sourceHarness && group.sourceHarness!==source.harness) throw new Error(unavailable);
   if (!valid(source) || source.archived || !Array.isArray(targets) || targets.length < 1 || targets.length > 4 ||
       source.messages.some(m => m.id === replyId || m.status === 'pending')) throw new Error(unavailable);
   const ids = new Set([source.id,runId,replyId]);
@@ -53,11 +54,12 @@ function verifyThreadWrite(chats,source,lease) {
   const rows = describe(chats,source,reply);
   const question = reply && source.messages.find(m => m.id === reply.parentId && m.role === 'user');
   if (!reply || !question || question.parentId !== lease.headId || question.attachments?.length ||
+      (lease.threadGroup.sourceHarness && source.harness!==lease.threadGroup.sourceHarness) ||
       !onRoute(source,reply) || source.archived || source.headId !== replyId || rows.length !== targets.length)
     throw new Error(unavailable);
   for (const [i,target] of targets.entries()) {
     const row = rows[i];
-    if (!same(row,target) || row.status !== 'running' || row.reply.pendingRunId !== target.runId ||
+    if ((target.harness && row.chat?.harness!==target.harness) || !same(row,target) || row.status !== 'running' || row.reply.pendingRunId !== target.runId ||
         row.chat.headId !== target.replyId || row.chat.archived || row.question.parentId !== target.headId ||
         !onRoute(row.chat,row.reply) || row.question.attachments?.length || !row.question.text?.trim() ||
         row.question.text.trimStart().startsWith('/') || row.question.text.length > 32000 ||

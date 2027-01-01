@@ -30,7 +30,7 @@ const CognixProjectThreadIntent = (() => {
   const enWait = /^[, .]*(?:and )?(?:then )?wait for (?:its |their |the |a )?(?:reply|response|answer)(?: and (?:tell me|report back|let me know))?[.!]?$/i;
   // Outside a quoted payload, these are instructions to the current chat.
   const noDispatch = text =>
-    /先别|(?:不要|别|勿|不用|无需|不必|禁止|(?:先|暂时?|暂且|现在|还)不)(?:真的|实际|再|自动|直接|立即|马上)?(?:发|转发|建|新建|创建|执行|追问|询问|问)/.test(text) ||
+    /先别|(?:不要|(?<!分)别|勿|不用|无需|不必|禁止|(?:先|暂时?|暂且|现在|还)不)(?:真的|实际|再|自动|直接|立即|马上)?(?:发|转发|建|新建|创建|执行|追问|询问|问)/.test(text) ||
     /(?:只|仅)(?:是|需|要)?(?:起草|写草稿|草稿)|(?:等待?|待|经)我(?:的)?(?:确认|同意|批准|允许)|算了|(?:^|[\s，,（(。；;—])(?:取消|撤回|作废)(?:发送|提问|操作)?[）)！!。.\s]*$/.test(text) ||
     /\b(?:do not|don['’]t|without (?:actually )?(?:sending|posting|asking|forwarding)|no need to (?:send|post|ask|forward))\b/i.test(text) ||
     /\b(?:draft only|just (?:a )?draft|cancel (?:this|that|it)|never ?mind|hold off|wait for my (?:approval|confirmation|permission|go-ahead))\b/i.test(text);
@@ -50,6 +50,73 @@ const CognixProjectThreadIntent = (() => {
     if (word === '两') return 2;
     const tens = /^([一二三四五六七八九]?)十([一二三四五六七八九]?)$/.exec(word);
     return tens ? (digit(tens[1]) || 1)*10 + digit(tens[2]) : digit(word);
+  }
+
+  // Only parse routing clauses in an explicit request to create a conversation.
+  // Quoted payloads (including agent names or exclusions) stay literal.
+  const aliases = new Map([...agentIds,...Object.values(agents).map(id => [id,id]),
+    ['deepseekharness','deepseek'],['千问','qwen'],['通义千问','qwen'],['agy','antigravity']]);
+  const nameList = value => value.split(/\s*(?:、|\/|和|与|及|\band\b|\+)\s*/i)
+    .map(name => aliases.get(key(name.trim()).replace(/[-_]/g,'')));
+  function routed(input,result) {
+    if (!/(?:cli|智能体|代理|agent|排除|不要|不含|不包括|except|exclude|excluding|without|分别用|分别使用|[、+])/i.test(input)) return;
+    const clauses = [];
+    let start=0, close;
+    for (let i=0;i<input.length;i++) {
+      if (close) {if (input[i] === close) close=undefined;continue;}
+      if (quotes[input[i]] && (input[i]!=="'" || !/[a-z]/i.test(input[i-1] || ''))) close=quotes[input[i]];
+      else if (/[，,；;]/.test(input[i])) {
+        clauses.push(input.slice(start,i).trim());
+        start=i+1;
+      }
+    }
+    clauses.push(input.slice(start).trim());
+    const include=[],exclude=[],parts=[];
+    let distinct=false, invalid=false, mode;
+    for (const part of clauses.filter(Boolean)) {
+      const clause=part.replace(/[。.!！]$/,'').trim();
+      const different=/^(?:每|各|分别|用|使用|选择|不同|不一样|智能体|cli|代理|each\b|with\b|use\b|using\b|different\b|distinct\b|one\b)/i.test(clause) &&
+        /cli|智能体|代理|agent/i.test(clause) && /不同|不一样|不重复|不能重复|different|distinct|unique/i.test(clause);
+      if (different) {distinct=true;mode=null;continue;}
+      const omit=/^(?:但)?(?:不要(?:用|使用)?|排除|不含|不包括|不用|不使用|除了?|except\b|exclude\b|excluding\b|without\b)\s*(.+?)(?:以外|之外)?$/i.exec(clause);
+      const use=/^(?:(?:分别|各自)?(?:使用|用|选择|指定)|(?:using|with|use)\s+)\s*(.+)$/i.exec(clause);
+      const names=nameList((omit || use)?.[1] || clause);
+      if (omit || use || (mode || names.length>1) && names.every(Boolean)) {
+        if (omit) mode=exclude;
+        else if (use || !mode) mode=include;
+        if (names.some(id=>!id)) invalid=true;
+        else mode.push(...names);
+        continue;
+      }
+      mode=null;
+      parts.push(part);
+    }
+    if (!distinct && !include.length && !exclude.length && !invalid) {
+      if (!(result.count > 1 && /(?:cli|智能体|agent)/i.test(clauses.find(Boolean) || '') &&
+          !/^(?:分别)?(?:询问|问|发|ask|send)/i.test(clauses.find(Boolean)))) return;
+      invalid=true;
+    }
+    let payload=parts.join('，').replace(/^(?:并且|然后|并|and\s+)?\s*(?:分别|各自|各)?(?:询问|问问?|发送|发消息|ask(?:\s+(?:each|them|it))?\b|send\b)\s*[:：]?\s*/i,'');
+    if (close || !payload && parts.length) invalid=true;
+    if (quotes[payload[0]] && payload.at(-1)===quotes[payload[0]]) payload=payload.slice(1,-1);
+    if (/^(?:它|他|她)们?是谁[？?]?$/.test(payload)) payload='你是谁？';
+    if (/^who (?:they are|it is)[?]?$/i.test(payload)) payload='Who are you?';
+    if (result.harness) include.unshift(result.harness);
+    if (include.length>1 && result.count===0) result.count=include.length;
+    return {...result,confirm:true,prompt:invalid ? '' : payload,distinct:distinct || include.length>1,
+      include,exclude,unresolved:invalid};
+  }
+
+  function plan(intent,choices) {
+    const {include=[],exclude=[],count=1,distinct=false}=intent;
+    const candidates=choices.filter(c=>!c.disabled && !exclude.includes(c.id)).map(c=>c.id);
+    const requested=include.length ? include : intent.harness ? [intent.harness] : [];
+    const ids=distinct ? [...requested,...candidates.filter(id=>!requested.includes(id))].slice(0,count) :
+      Array.from({length:Math.min(count,4)},()=>requested[0] || candidates[0]);
+    const valid=Number.isInteger(count) && count>=1 && count<=4 && !intent.unresolved &&
+      requested.length<=count && ids.length===count && ids.every(id=>candidates.includes(id)) &&
+      (!distinct || new Set(ids).size===count);
+    return {ids,valid,available:candidates.length};
   }
 
   // A missing quantity (0) or a plural assignment must be resolved by the
@@ -99,6 +166,10 @@ const CognixProjectThreadIntent = (() => {
       result.count=countOf(command[1],en && /s$/i.test(command[3]));
       if (!modifiers()) return null;
       if (/^[。.!！]?$/.test(input)) return subthread ? null : done('');
+      if (!subthread && !noDispatch(input)) {
+        const assignment=routed(input,result);
+        if (assignment) return assignment;
+      }
     }
     const comma=/^[，,]/.test(input);
     input=input.replace(en ? /^,? *(?:and +)?(?:then +)?/i : /^[，, ]*(?:并且|并|然后|再)?(?:请)? */,'');
@@ -148,6 +219,6 @@ const CognixProjectThreadIntent = (() => {
     const aside=!delimited && /[（(—]|\bbut\b/i.test(input);
     return done(input, implicit || ambiguous || aside || /[\r\n]|[，,；;。!！?？].|然后|并且|等待|再把|是对的吗|这样可以吗|\band (?:then|wait|send)\b/i.test(input));
   }
-  return {parse};
+  return {parse,plan};
 })();
 if (typeof module !== 'undefined') module.exports = CognixProjectThreadIntent;

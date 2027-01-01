@@ -259,7 +259,8 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
       streamed.add(item.id);
       assistantText(item.id,item.text);
     } else if (method === 'item/started' && ['commandExecution','fileChange','mcpToolCall'].includes(item?.type)) {
-      emit({type:'status',text:item.tool || item.type});
+      // The structured step already updates the timeline by item ID.
+      if (!interactive || !item.id) emit({type:'status',text:item.tool || item.type});
     } else if (method === 'item/completed' && item?.type === 'fileChange' && item.status === 'completed') {
       for (const change of (item.changes || []).slice(0,256)) {
         if (['add','update','delete'].includes(change.kind?.type) && typeof change.path === 'string') {

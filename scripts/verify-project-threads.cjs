@@ -38,7 +38,8 @@ function installFixture() {
   };
   bridge.listHarnesses = async () => Object.entries(versions).map(([id,v]) => {
     const version = v[qa.channel === 'stable' ? 0 : 1];
-    return {id,available:true,cognixInstalled:true,openSource:true,version,
+    const installed=!qa.roster || qa.roster.includes(id);
+    return {id,available:true,cognixInstalled:installed,openSource:true,version,
       approval:approvalFor(id,version),update:{channel:qa.channel,state:'current'}};
   });
   bridge.readCodexModelSettings = async () => ({status:'cli'});
@@ -332,6 +333,34 @@ async function verify() {
         assert.equal(version,versions[id][channel === 'stable' ? 0 : 1],id);
         assert.equal(available,true,id);
       }
+      await app.evaluate(()=>{globalThis.threadQA.roster=['claude','codex','qwen','antigravity'];});
+      await win.evaluate(()=>detect());
+      const batchParent=await source('codex');
+      const beforeBatch=(await runLog()).length;
+      const batchText=(channel==='stable'?'在这个项目下':'')+'新建3个线程，每个的cli都不一样，分别询问你是谁，不要antigravity';
+      await input.fill(batchText);
+      await input.press('Enter');
+      await expect(win.locator('#threadDistinct')).toBeChecked();
+      await expect(win.locator('#threadPrompt')).toHaveValue('你是谁');
+      await expect(win.locator('#threadRoute option[value="antigravity"]')).toHaveCount(0);
+      await expect(win.locator('#threadRoute option[value="gemini"]')).toBeDisabled();
+      await win.locator('#threadCount').selectOption('4');
+      await expect(win.locator('.thread-form button[type=submit]')).toBeDisabled();
+      await win.locator('#threadCount').selectOption('3');
+      await win.locator('.thread-form button[type=submit]').click();
+      await expect.poll(async()=> (await stateOf()).linked.length,{timeout:10000}).toBe(3);
+      const batch=await complete();
+      assert.equal(batch.source,batchParent);
+      assert.deepEqual(batch.linked.map(row=>row.harness).sort(),['claude','codex','qwen']);
+      assert(batch.linked.every(row=>row.projectId===projectId && row.prompt==='你是谁' && row.status==='done'));
+      const launches=(await runLog()).slice(beforeBatch);
+      assert.equal(launches.length,4);
+      assert(launches.every(row=>row.thread));
+      assert(launches.slice(0,3).every(row=>row.prompt==='你是谁'));
+      assert(launches.at(-1).parent);
+      console.log(channel,'three distinct managed agents, excluded Antigravity, disabled PATH-only Gemini, no shell fallback');
+      await app.evaluate(()=>{delete globalThis.threadQA.roster;});
+      await win.evaluate(()=>detect());
       let pairs=0;
       for (const harness of Object.keys(versions)) {
         const parent = await source(harness);

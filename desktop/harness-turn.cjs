@@ -10,6 +10,7 @@ const {qwenSubscriptionPaths,checkSubscriptionTurn,subscriptionId,subscriptionKi
 const {approvalFor,modes,supportsMode,supportedModes,isElevatedMode} = require('./approval-modes.cjs');
 const {canCountInput,checkModelInput} = require('./model-input.cjs');
 const {createTurnPrivacy} = require('./turn-privacy.cjs');
+const {protectInherited,turnGuard} = require('./agent-boundary.cjs');
 
 async function prepareAttachments(turn,prepareImageDirectory) {
   const {adapter,paths,request,signal,cleanup,blocks,imagePaths} = turn;
@@ -107,7 +108,28 @@ function beginTurn({adapter,paths,request,cwd,emit,provider,currentHarnessVersio
     const capability = imageDelivery(request.harness,imageInput,request.images,provider?.protocol,model.pdfInput);
     if (!capability.allowed) throw new Error(capability.note);
   }
-  const privacy = createTurnPrivacy(emit,provider?.apiKey);
+  let transport, stopPromise, blocked, ended=false;
+  function stopTransport() {
+    stopPromise ??= Promise.resolve().then(()=>transport.stop()).catch(error=>{
+      stopPromise=undefined;
+      throw error;
+    });
+    return stopPromise;
+  }
+  const guard = turnGuard(paths,message=>{
+    blocked=message;
+    queueMicrotask(()=>{if (transport) void stopTransport().catch(()=>{});});
+  });
+  const privacy = createTurnPrivacy(event=>{
+    if (blocked || ended) return;
+    if (guard(event)) {
+      if (event.type==='step' && event.status==='error') emit(event);
+      return;
+    }
+    ended=['done','cancelled','error'].includes(event.type);
+    emit(event);
+  },provider?.apiKey);
+  protectInherited(privacy,process.env);
   paths = {...paths,privacy};
   prepareModelResume(paths,request,provider);
   if (subscription) {
@@ -123,7 +145,6 @@ function beginTurn({adapter,paths,request,cwd,emit,provider,currentHarnessVersio
   const cancellation = new AbortController();
   const turn = {adapter,paths,request:{...request},cwd,provider,validId,signal:cancellation.signal,
     emit:privacy.emit,blocks:[],imagePaths:[],cleanup:[]};
-  let transport, stopPromise;
   const closed = (async () => {
     try {
       await prepareTurn(turn,currentHarnessVersion,prepareImageDirectory);
@@ -134,6 +155,7 @@ function beginTurn({adapter,paths,request,cwd,emit,provider,currentHarnessVersio
     } catch (error) {
       turn.emit(turn.signal.aborted ? {type:'cancelled'} : {type:'error',message:error.message});
     } finally {
+      if (blocked) emit({type:'error',message:blocked});
       await Promise.allSettled(turn.cleanup.map(remove => remove()));
     }
   })();
@@ -144,11 +166,7 @@ function beginTurn({adapter,paths,request,cwd,emit,provider,currentHarnessVersio
     },
     stop() {
       if (!transport) {cancellation.abort();return closed;}
-      stopPromise ??= Promise.resolve().then(() => transport.stop()).then(() => closed).catch(error => {
-        stopPromise = undefined;
-        throw error;
-      });
-      return stopPromise;
+      return stopTransport().then(()=>closed);
     },
   };
 }

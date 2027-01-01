@@ -4,6 +4,8 @@
 // Install each verified CLI version once in an isolated temporary library.
 // The downloads below are publisher binaries. Model calls are loopback-only.
 const {execFileSync} = require('node:child_process');
+const {setTimeout:delay} = require('node:timers/promises');
+const {ReleaseUnavailable} = require('../desktop/harness-network.cjs');
 const path = require('node:path');
 const fs = require('node:fs/promises');
 const {bridgePaths} = require('../desktop/bridge.cjs');
@@ -90,7 +92,19 @@ function setup(home) {
 }
 
 async function installBuild(paths,id,asset) {
-  const install=()=>provisionRuntime(paths,id,asset.channel?'official-update':'install',asset,null,()=>{});
+  const install=async()=>{
+    // A hosted runner can lose the publisher connection mid-transfer.
+    // Retry only transport errors, using the same URL and pinned digest.
+    for (let attempt=1;;attempt++) {
+      try {return await provisionRuntime(paths,id,asset.channel?'official-update':'install',asset,null,()=>{});}
+      catch (error) {
+        if (!(error instanceof ReleaseUnavailable) || attempt>=3 ||
+            /HTTP 4(?!08|29)/.test(error.message)) throw error;
+        console.warn('Retrying official CLI download',id,asset.version,attempt,error.message);
+        await delay(attempt*3000);
+      }
+    }
+  };
   try {await install();}
   catch (error) {
     // A cold Step Code --help sometimes hits the 30 s process timeout

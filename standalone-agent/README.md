@@ -6,6 +6,8 @@
 
 ## 怎样选择下一步，怎样发现自己判断错了
 
+[双模型交叉盲测](crossover/README.md) · [事前约定](crossover/PROTOCOL.md) · [逐题配对分析](crossover/batch/analysis/REPORT.md) · [离线复验](crossover/REPLAY.md)
+
 [新模型还需要旧的提示和流程吗？](research/harness/README.md) · [七个项目和论文](research/harness/EVIDENCE.md) · [架构设计与反驳](research/harness/DESIGN.md) · [换模型后的对照试验草案](research/harness/MODEL-UPGRADE.md)
 
 [第十二阶段模型主导的循环](MODEL-AGENT.md) · [本地参考函数示例](model_agent/conditional/example.json) · [在线试验约定](checks/twelve/PROTOCOL.md)

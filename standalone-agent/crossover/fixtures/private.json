@@ -1,0 +1,1917 @@
+{
+  "k1": {
+    "tests": [
+      {
+        "entry": "main",
+        "input": [],
+        "output": 0
+      },
+      {
+        "entry": "main",
+        "input": [
+          [
+            "A",
+            0
+          ]
+        ],
+        "output": 0
+      },
+      {
+        "entry": "main",
+        "input": [
+          [
+            "D",
+            12
+          ]
+        ],
+        "output": 2
+      },
+      {
+        "entry": "main",
+        "input": [
+          [
+            "B",
+            7
+          ],
+          [
+            "A",
+            5
+          ],
+          [
+            "B",
+            5
+          ]
+        ],
+        "output": 3
+      },
+      {
+        "entry": "main",
+        "input": [
+          [
+            "C",
+            1
+          ],
+          [
+            "B",
+            2
+          ],
+          [
+            "C",
+            6
+          ],
+          [
+            "B",
+            4
+          ],
+          [
+            "C",
+            5
+          ]
+        ],
+        "output": 3
+      },
+      {
+        "entry": "main",
+        "input": [
+          [
+            "D",
+            50
+          ],
+          [
+            "D",
+            50
+          ]
+        ],
+        "output": 17
+      },
+      {
+        "entry": "main",
+        "input": [
+          [
+            "Z",
+            0
+          ],
+          [
+            "B",
+            1
+          ],
+          [
+            "Z",
+            1
+          ]
+        ],
+        "output": 2
+      },
+      {
+        "entry": "main",
+        "input": [
+          [
+            "Q",
+            2
+          ],
+          [
+            "Q",
+            2
+          ],
+          [
+            "Q",
+            2
+          ],
+          [
+            "Q",
+            1
+          ]
+        ],
+        "output": 2
+      }
+    ],
+    "reference": {
+      "main.js": "module.exports = function(x){\nconst a=new Map();\nfor(const [f,c] of x) a.set(f,(a.get(f)||0)+c);\nreturn [...a.values()].reduce((n,c)=>n+Math.ceil(c/6),0);\n};\n"
+    }
+  },
+  "k2": {
+    "tests": [
+      {
+        "entry": "main",
+        "input": [],
+        "output": []
+      },
+      {
+        "entry": "main",
+        "input": [
+          0,
+          0,
+          8,
+          8
+        ],
+        "output": [
+          3
+        ]
+      },
+      {
+        "entry": "main",
+        "input": [
+          8,
+          8,
+          8,
+          8
+        ],
+        "output": [
+          1
+        ]
+      },
+      {
+        "entry": "main",
+        "input": [
+          9,
+          8,
+          2,
+          null,
+          1,
+          0
+        ],
+        "output": [
+          1,
+          5
+        ]
+      },
+      {
+        "entry": "main",
+        "input": [
+          9,
+          6,
+          8,
+          4,
+          8,
+          7,
+          9
+        ],
+        "output": []
+      },
+      {
+        "entry": "main",
+        "input": [
+          12,
+          12,
+          3,
+          3,
+          8,
+          8,
+          1,
+          3
+        ],
+        "output": [
+          1,
+          3,
+          5,
+          7
+        ]
+      },
+      {
+        "entry": "main",
+        "input": [
+          8,
+          8,
+          null,
+          null,
+          3
+        ],
+        "output": [
+          1
+        ]
+      },
+      {
+        "entry": "main",
+        "input": [
+          12,
+          11,
+          3,
+          5,
+          2,
+          3,
+          3,
+          8,
+          9
+        ],
+        "output": [
+          1,
+          5,
+          8
+        ]
+      }
+    ],
+    "reference": {
+      "main.js": "module.exports = function(x){\nlet on=false,n=0; const a=[];\nfor(let i=0;i<x.length;i++){\n  const v=x[i];\n  n=v!==null&&(on?v<=3:v>=8)?n+1:0;\n  if(n===2){on=!on;n=0;a.push(i);}\n}\nreturn a;\n};\n"
+    }
+  },
+  "k3": {
+    "tests": [
+      {
+        "entry": "main",
+        "input": [
+          0,
+          []
+        ],
+        "output": []
+      },
+      {
+        "entry": "main",
+        "input": [
+          2,
+          [
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              5,
+              6,
+              0
+            ]
+          ]
+        ],
+        "output": []
+      },
+      {
+        "entry": "main",
+        "input": [
+          1,
+          [
+            [
+              1,
+              4,
+              6
+            ],
+            [
+              4,
+              5,
+              8
+            ]
+          ]
+        ],
+        "output": [
+          1
+        ]
+      },
+      {
+        "entry": "main",
+        "input": [
+          0,
+          [
+            [
+              0,
+              2,
+              2
+            ],
+            [
+              2,
+              4,
+              3
+            ],
+            [
+              0,
+              4,
+              5
+            ]
+          ]
+        ],
+        "output": [
+          2
+        ]
+      },
+      {
+        "entry": "main",
+        "input": [
+          0,
+          [
+            [
+              1,
+              3,
+              8
+            ],
+            [
+              1,
+              3,
+              8
+            ],
+            [
+              3,
+              4,
+              1
+            ]
+          ]
+        ],
+        "output": [
+          0,
+          2
+        ]
+      },
+      {
+        "entry": "main",
+        "input": [
+          2,
+          [
+            [
+              8,
+              9,
+              9
+            ],
+            [
+              2,
+              5,
+              4
+            ],
+            [
+              0,
+              1,
+              3
+            ],
+            [
+              3,
+              6,
+              2
+            ],
+            [
+              7,
+              10,
+              6
+            ]
+          ]
+        ],
+        "output": [
+          0,
+          2,
+          3
+        ]
+      },
+      {
+        "entry": "main",
+        "input": [
+          1,
+          [
+            [
+              9,
+              10,
+              4
+            ],
+            [
+              2,
+              5,
+              4
+            ],
+            [
+              0,
+              4,
+              4
+            ],
+            [
+              7,
+              12,
+              4
+            ]
+          ]
+        ],
+        "output": [
+          0,
+          1
+        ]
+      },
+      {
+        "entry": "main",
+        "input": [
+          0,
+          [
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              1,
+              7
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              1,
+              7
+            ],
+            [
+              0,
+              1,
+              0
+            ]
+          ]
+        ],
+        "output": [
+          2
+        ]
+      }
+    ],
+    "reference": {
+      "main.js": "module.exports = function(x){\nconst [g,r]=x; let best=[],score=0;\nfor(let m=1;m<2**r.length;m++){\n  const a=r.map((_,i)=>i).filter(i=>m>>i&1);\n  if(a.some(i=>a.some(j=>i<j&&r[i][1]+g>r[j][0]&&r[j][1]+g>r[i][0])))continue;\n  const v=a.reduce((s,i)=>s+r[i][2],0);\n  const j=a.findIndex((n,k)=>best[k]!==n);\n  if(v>score||v===score&&(a.length<best.length||a.length===best.length&&j>=0&&a[j]<best[j])){best=a;score=v;}\n}\nreturn best;\n};\n"
+    }
+  },
+  "k4": {
+    "tests": [
+      {
+        "entry": "main",
+        "input": [
+          "S#T"
+        ],
+        "output": [
+          -1,
+          0
+        ]
+      },
+      {
+        "entry": "main",
+        "input": [
+          "TS"
+        ],
+        "output": [
+          1,
+          1
+        ]
+      },
+      {
+        "entry": "main",
+        "input": [
+          "S.1T"
+        ],
+        "output": [
+          4,
+          2
+        ]
+      },
+      {
+        "entry": "main",
+        "input": [
+          "S11T"
+        ],
+        "output": [
+          4,
+          1
+        ]
+      },
+      {
+        "entry": "main",
+        "input": [
+          "S00T"
+        ],
+        "output": [
+          5,
+          1
+        ]
+      },
+      {
+        "entry": "main",
+        "input": [
+          "S..",
+          ".#.",
+          "..T"
+        ],
+        "output": [
+          4,
+          2
+        ]
+      },
+      {
+        "entry": "main",
+        "input": [
+          "S..",
+          "...",
+          "..T"
+        ],
+        "output": [
+          4,
+          6
+        ]
+      },
+      {
+        "entry": "main",
+        "input": [
+          "S0",
+          "0T"
+        ],
+        "output": [
+          3,
+          2
+        ]
+      },
+      {
+        "entry": "main",
+        "input": [
+          "T#.",
+          "##.",
+          "..S"
+        ],
+        "output": [
+          -1,
+          0
+        ]
+      },
+      {
+        "entry": "main",
+        "input": [
+          "S10T"
+        ],
+        "output": [
+          3,
+          1
+        ]
+      }
+    ],
+    "reference": {
+      "main.js": "module.exports = function(x){\nlet a=new Map(),seen=new Set();\nfor(let r=0;r<x.length;r++)for(let c=0;c<x[r].length;c++)if(x[r][c]==='S')a.set(10*r+c,1);\nfor(let t=0;a.size;t++){\n  const b=new Map();\n  for(const [p,n] of a){\n    if(x[Math.floor(p/10)][p%10]==='T')return [t,n];\n    seen.add(2*p+t%2);\n    for(const d of [-10,-1,0,1,10]){\n      const q=p+d,s=x[Math.floor(q/10)]?.[q%10];\n      if(!s||s==='#'||(d&&s===String(t%2))||seen.has(2*q+(t+1)%2))continue;\n      b.set(q,(b.get(q)||0)+n);\n    }\n  }\n  a=b;\n}\nreturn [-1,0];\n};\n"
+    }
+  },
+  "s1": {
+    "tests": [
+      {
+        "entry": "main",
+        "input": "",
+        "output": [
+          ""
+        ]
+      },
+      {
+        "entry": "main",
+        "input": ";;",
+        "output": [
+          "",
+          "",
+          ""
+        ]
+      },
+      {
+        "entry": "main",
+        "input": " \" a \"  ",
+        "output": [
+          " a "
+        ]
+      },
+      {
+        "entry": "main",
+        "input": "a \" \" b",
+        "output": [
+          "a   b"
+        ]
+      },
+      {
+        "entry": "main",
+        "input": "a\\\";b",
+        "output": [
+          "a\"",
+          "b"
+        ]
+      },
+      {
+        "entry": "main",
+        "input": "\"x\\\";y\";z",
+        "output": [
+          "x\";y",
+          "z"
+        ]
+      },
+      {
+        "entry": "main",
+        "input": " q\\",
+        "output": [
+          "q\\"
+        ]
+      },
+      {
+        "entry": "main",
+        "input": "a\\\\;b",
+        "output": [
+          "a\\",
+          "b"
+        ]
+      },
+      {
+        "entry": "main",
+        "input": "\\  x   \\  ",
+        "output": [
+          "  x    "
+        ]
+      },
+      {
+        "entry": "main",
+        "input": "  \"\";  a\"\"b  ",
+        "output": [
+          "",
+          "ab"
+        ]
+      }
+    ],
+    "reference": {
+      "main.js": "module.exports = function(x){\nlet q=false,s='',pad='';const out=[];\nfor(let i=0;i<x.length;i++){\n  let c=x[i];\n  if(c==='\"'){q=!q;continue;}\n  if(!q&&c===';'){out.push(s);s=pad='';continue;}\n  if(!q&&c===' '){if(s)pad+=' ';continue;}\n  if(c==='\\\\'&&i+1<x.length)c=x[++i];\n  s+=pad+c;pad='';\n}\nreturn out.concat(s);\n};\n"
+    }
+  },
+  "s2": {
+    "tests": [
+      {
+        "entry": "main",
+        "input": [
+          0,
+          []
+        ],
+        "output": [
+          0,
+          0,
+          []
+        ]
+      },
+      {
+        "entry": "main",
+        "input": [
+          15,
+          [
+            15,
+            0,
+            1
+          ]
+        ],
+        "output": [
+          1,
+          0,
+          [
+            0
+          ]
+        ]
+      },
+      {
+        "entry": "main",
+        "input": [
+          6,
+          [
+            14,
+            5,
+            6,
+            7
+          ]
+        ],
+        "output": [
+          7,
+          0,
+          [
+            0,
+            1,
+            2
+          ]
+        ]
+      },
+      {
+        "entry": "main",
+        "input": [
+          0,
+          [
+            7,
+            14,
+            5,
+            12
+          ]
+        ],
+        "output": [
+          12,
+          24,
+          []
+        ]
+      },
+      {
+        "entry": "main",
+        "input": [
+          15,
+          [
+            7,
+            8,
+            6
+          ]
+        ],
+        "output": [
+          6,
+          6,
+          [
+            0,
+            1
+          ]
+        ]
+      },
+      {
+        "entry": "main",
+        "input": [
+          4,
+          [
+            5,
+            7,
+            6,
+            8,
+            8
+          ]
+        ],
+        "output": [
+          8,
+          1,
+          [
+            2,
+            4
+          ]
+        ]
+      },
+      {
+        "entry": "main",
+        "input": [
+          10,
+          [
+            2,
+            1,
+            10,
+            8
+          ]
+        ],
+        "output": [
+          8,
+          12,
+          [
+            0,
+            2
+          ]
+        ]
+      },
+      {
+        "entry": "main",
+        "input": [
+          0,
+          [
+            0,
+            8,
+            15
+          ]
+        ],
+        "output": [
+          0,
+          0,
+          [
+            0,
+            1,
+            2
+          ]
+        ]
+      }
+    ],
+    "reference": {
+      "main.js": "module.exports = function(x){\nlet [a,b]=x,n=0,r=[];\nb.forEach((s,i)=>{const d=(s-a+16)%16;if(d>0&&d<8){n+=d-1;a=s;}else r.push(i);});\nreturn [a,n,r];\n};\n"
+    }
+  },
+  "m1": {
+    "tests": [
+      {
+        "entry": "main",
+        "input": [
+          0,
+          []
+        ],
+        "output": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "entry": "main",
+        "input": [
+          -120,
+          [
+            [
+              6,
+              1400,
+              40
+            ]
+          ]
+        ],
+        "output": [
+          40,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "entry": "main",
+        "input": [
+          0,
+          [
+            [
+              6,
+              1439,
+              4
+            ],
+            [
+              0,
+              1,
+              4
+            ]
+          ]
+        ],
+        "output": [
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "entry": "main",
+        "input": [
+          1800,
+          [
+            [
+              0,
+              0,
+              361
+            ]
+          ]
+        ],
+        "output": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          360,
+          1
+        ]
+      },
+      {
+        "entry": "main",
+        "input": [
+          -1800,
+          [
+            [
+              5,
+              1079,
+              3
+            ]
+          ]
+        ],
+        "output": [
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "entry": "main",
+        "input": [
+          9,
+          [
+            [
+              3,
+              2,
+              10080
+            ],
+            [
+              2,
+              80,
+              0
+            ]
+          ]
+        ],
+        "output": [
+          1440,
+          1440,
+          1440,
+          1440,
+          1440,
+          1440,
+          1440
+        ]
+      },
+      {
+        "entry": "main",
+        "input": [
+          1,
+          [
+            [
+              1,
+              0,
+              2
+            ],
+            [
+              1,
+              0,
+              2
+            ],
+            [
+              1,
+              2,
+              0
+            ]
+          ]
+        ],
+        "output": [
+          1,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "entry": "main",
+        "input": [
+          0,
+          [
+            [
+              3,
+              1400,
+              1500
+            ]
+          ]
+        ],
+        "output": [
+          0,
+          0,
+          0,
+          40,
+          1440,
+          20,
+          0
+        ]
+      },
+      {
+        "entry": "helper",
+        "input": [
+          6,
+          1439,
+          -1
+        ],
+        "output": [
+          0,
+          0
+        ]
+      },
+      {
+        "entry": "helper",
+        "input": [
+          0,
+          0,
+          1800
+        ],
+        "output": [
+          5,
+          1080
+        ]
+      },
+      {
+        "entry": "helper",
+        "input": [
+          6,
+          1400,
+          -1800
+        ],
+        "output": [
+          1,
+          320
+        ]
+      },
+      {
+        "entry": "helper",
+        "input": [
+          1,
+          5,
+          0
+        ],
+        "output": [
+          1,
+          5
+        ]
+      },
+      {
+        "entry": "helper",
+        "input": [
+          4,
+          720,
+          720
+        ],
+        "output": [
+          4,
+          0
+        ]
+      }
+    ],
+    "reference": {
+      "main.js": "module.exports = function(x){\nconst helper = require('./helper.js');\nconst [z,a]=x,days=Array.from({length:7},()=>new Set());\nfor(const [d,m,n] of a){\n  const [u,v]=helper([d,m,z]);\n  for(let i=0;i<n;i++)days[(u+Math.floor((v+i)/1440))%7].add((v+i)%1440);\n}\nreturn days.map(s=>s.size);\n};\n",
+      "helper.js": "module.exports = function(x){\nconst [d,m,z]=x,t=(d*1440+m-z+10080)%10080;return [Math.floor(t/1440),t%1440];\n};\n"
+    }
+  },
+  "m2": {
+    "tests": [
+      {
+        "entry": "main",
+        "input": [
+          [],
+          []
+        ],
+        "output": []
+      },
+      {
+        "entry": "main",
+        "input": [
+          [],
+          [
+            [
+              "C",
+              2
+            ],
+            [
+              "A",
+              -2
+            ],
+            [
+              "B",
+              0
+            ]
+          ]
+        ],
+        "output": [
+          [
+            "A",
+            -2
+          ],
+          [
+            "C",
+            2
+          ]
+        ]
+      },
+      {
+        "entry": "main",
+        "input": [
+          [
+            [
+              "A",
+              "Z"
+            ],
+            [
+              "Y",
+              "Z"
+            ],
+            [
+              "Z",
+              "Y"
+            ]
+          ],
+          [
+            [
+              "A",
+              3
+            ],
+            [
+              "Z",
+              -2
+            ],
+            [
+              "X",
+              1
+            ]
+          ]
+        ],
+        "output": [
+          [
+            "X",
+            1
+          ],
+          [
+            "Y",
+            1
+          ]
+        ]
+      },
+      {
+        "entry": "main",
+        "input": [
+          [
+            [
+              "S",
+              "S"
+            ]
+          ],
+          [
+            [
+              "S",
+              7
+            ],
+            [
+              "S",
+              -7
+            ]
+          ]
+        ],
+        "output": []
+      },
+      {
+        "entry": "main",
+        "input": [
+          [
+            [
+              "P",
+              "Q"
+            ],
+            [
+              "R",
+              "Q"
+            ]
+          ],
+          [
+            [
+              "P",
+              -2
+            ],
+            [
+              "R",
+              -3
+            ],
+            [
+              "Q",
+              1
+            ]
+          ]
+        ],
+        "output": [
+          [
+            "Q",
+            -4
+          ]
+        ]
+      },
+      {
+        "entry": "main",
+        "input": [
+          [
+            [
+              "D",
+              "C"
+            ],
+            [
+              "C",
+              "D"
+            ],
+            [
+              "B",
+              "A"
+            ],
+            [
+              "A",
+              "B"
+            ]
+          ],
+          [
+            [
+              "D",
+              3
+            ],
+            [
+              "B",
+              4
+            ],
+            [
+              "C",
+              1
+            ]
+          ]
+        ],
+        "output": [
+          [
+            "A",
+            4
+          ],
+          [
+            "C",
+            4
+          ]
+        ]
+      },
+      {
+        "entry": "main",
+        "input": [
+          [],
+          [
+            [
+              "Y",
+              -7
+            ],
+            [
+              "X",
+              6
+            ],
+            [
+              "A",
+              7
+            ],
+            [
+              "Y",
+              7
+            ]
+          ]
+        ],
+        "output": [
+          [
+            "A",
+            7
+          ],
+          [
+            "X",
+            6
+          ]
+        ]
+      },
+      {
+        "entry": "main",
+        "input": [
+          [
+            [
+              "X",
+              "Y"
+            ],
+            [
+              "Y",
+              "Z"
+            ]
+          ],
+          [
+            [
+              "X",
+              5
+            ],
+            [
+              "Y",
+              -4
+            ],
+            [
+              "Z",
+              -1
+            ]
+          ]
+        ],
+        "output": []
+      },
+      {
+        "entry": "helper",
+        "input": [
+          [
+            [
+              "A",
+              "Z"
+            ],
+            [
+              "Z",
+              "Y"
+            ],
+            [
+              "Y",
+              "Z"
+            ]
+          ],
+          "A"
+        ],
+        "output": "Y"
+      },
+      {
+        "entry": "helper",
+        "input": [
+          [
+            [
+              "F",
+              "F"
+            ]
+          ],
+          "F"
+        ],
+        "output": "F"
+      },
+      {
+        "entry": "helper",
+        "input": [
+          [
+            [
+              "D",
+              "C"
+            ],
+            [
+              "C",
+              "B"
+            ],
+            [
+              "B",
+              "D"
+            ]
+          ],
+          "D"
+        ],
+        "output": "B"
+      },
+      {
+        "entry": "helper",
+        "input": [
+          [
+            [
+              "F",
+              "G"
+            ],
+            [
+              "G",
+              "H"
+            ]
+          ],
+          "F"
+        ],
+        "output": "H"
+      },
+      {
+        "entry": "helper",
+        "input": [
+          [
+            [
+              "B",
+              "C"
+            ]
+          ],
+          "A"
+        ],
+        "output": "A"
+      }
+    ],
+    "reference": {
+      "main.js": "module.exports = function(x){\nconst helper = require('./helper.js');\nconst [a,b]=x,m=new Map();\nfor(const [n,v] of b){const k=helper([a,n]);m.set(k,(m.get(k)||0)+v);}\nreturn [...m].filter(p=>p[1]).sort(([a,i],[b,j])=>Math.abs(j)-Math.abs(i)||a.charCodeAt(0)-b.charCodeAt(0));\n};\n",
+      "helper.js": "module.exports = function(x){\nlet [a,n]=x;const m=new Map(a),seen=[];\nwhile(m.has(n)){\n  const i=seen.indexOf(n);\n  if(i!==-1)return seen.slice(i).sort()[0];\n  seen.push(n);n=m.get(n);\n}\nreturn n;\n};\n"
+    }
+  },
+  "h1": {
+    "tests": [
+      {
+        "entry": "main",
+        "input": [
+          1,
+          []
+        ],
+        "output": []
+      },
+      {
+        "entry": "main",
+        "input": [
+          20,
+          [
+            [
+              1,
+              "B"
+            ],
+            [
+              1,
+              "C"
+            ],
+            [
+              1,
+              "A"
+            ]
+          ]
+        ],
+        "output": [
+          0,
+          1,
+          0
+        ]
+      },
+      {
+        "entry": "main",
+        "input": [
+          6,
+          [
+            [
+              2,
+              "A"
+            ],
+            [
+              2,
+              "A"
+            ],
+            [
+              3,
+              "A"
+            ],
+            [
+              3,
+              "A"
+            ]
+          ]
+        ],
+        "output": [
+          0,
+          1,
+          0,
+          1
+        ]
+      },
+      {
+        "entry": "main",
+        "input": [
+          4,
+          [
+            [
+              1,
+              "A"
+            ],
+            [
+              1,
+              "B"
+            ],
+            [
+              1,
+              "C"
+            ],
+            [
+              1,
+              "A"
+            ]
+          ]
+        ],
+        "output": [
+          0,
+          0,
+          1,
+          1
+        ]
+      },
+      {
+        "entry": "main",
+        "input": [
+          4,
+          [
+            [
+              2,
+              "A"
+            ],
+            [
+              2,
+              "B"
+            ],
+            [
+              2,
+              "C"
+            ]
+          ]
+        ],
+        "output": [
+          0,
+          1,
+          2
+        ]
+      },
+      {
+        "entry": "main",
+        "input": [
+          5,
+          [
+            [
+              2,
+              "B"
+            ],
+            [
+              1,
+              "C"
+            ],
+            [
+              1,
+              "A"
+            ],
+            [
+              3,
+              "C"
+            ]
+          ]
+        ],
+        "output": [
+          0,
+          1,
+          0,
+          1
+        ]
+      },
+      {
+        "entry": "main",
+        "input": [
+          6,
+          [
+            [
+              1,
+              "C"
+            ],
+            [
+              6,
+              "A"
+            ]
+          ]
+        ],
+        "output": null
+      },
+      {
+        "entry": "main",
+        "input": [
+          4,
+          [
+            [
+              1,
+              "A"
+            ],
+            [
+              1,
+              "A"
+            ],
+            [
+              1,
+              "A"
+            ],
+            [
+              1,
+              "A"
+            ],
+            [
+              1,
+              "A"
+            ],
+            [
+              1,
+              "A"
+            ],
+            [
+              1,
+              "A"
+            ],
+            [
+              1,
+              "A"
+            ],
+            [
+              1,
+              "A"
+            ]
+          ]
+        ],
+        "output": [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          2,
+          2,
+          2
+        ]
+      },
+      {
+        "entry": "helper",
+        "input": [],
+        "output": 0
+      },
+      {
+        "entry": "helper",
+        "input": [
+          [
+            2,
+            "B"
+          ],
+          [
+            3,
+            "B"
+          ]
+        ],
+        "output": 6
+      },
+      {
+        "entry": "helper",
+        "input": [
+          [
+            1,
+            "A"
+          ],
+          [
+            1,
+            "B"
+          ],
+          [
+            2,
+            "C"
+          ]
+        ],
+        "output": null
+      },
+      {
+        "entry": "helper",
+        "input": [
+          [
+            2,
+            "C"
+          ],
+          [
+            1,
+            "A"
+          ],
+          [
+            2,
+            "C"
+          ]
+        ],
+        "output": 7
+      },
+      {
+        "entry": "helper",
+        "input": [
+          [
+            20,
+            "C"
+          ]
+        ],
+        "output": 21
+      }
+    ],
+    "reference": {
+      "main.js": "module.exports = function(x){\nconst helper = require('./helper.js');\nconst [cap,items]=x,boxes=[],choice=[];let count=Infinity,best=null;\nfunction visit(i){\n  if(boxes.length>count)return;\n  if(i===items.length){if(boxes.length<count){count=boxes.length;best=choice.slice();}return;}\n  const n=boxes.length;\n  for(let b=0;b<=n;b++){\n    if(b===n)boxes.push([]);\n    boxes[b].push(items[i]);const v=helper(boxes[b]);\n    if(v!==null&&v<=cap){choice[i]=b;visit(i+1);}\n    boxes[b].pop();if(b===n)boxes.pop();\n  }\n}\nvisit(0);return best;\n};\n",
+      "helper.js": "module.exports = function(x){\nconst m=new Set(x.map(p=>p[1]));return m.has('B')&&m.has('C')?null:x.reduce((a,p)=>a+p[0],m.size);\n};\n"
+    }
+  },
+  "h2": {
+    "tests": [
+      {
+        "entry": "main",
+        "input": [
+          "",
+          ""
+        ],
+        "output": [
+          0,
+          0,
+          ""
+        ]
+      },
+      {
+        "entry": "main",
+        "input": [
+          "AAAB",
+          "BB"
+        ],
+        "output": [
+          6,
+          2,
+          ""
+        ]
+      },
+      {
+        "entry": "main",
+        "input": [
+          "AABBAA",
+          "AB"
+        ],
+        "output": [
+          11,
+          1,
+          ""
+        ]
+      },
+      {
+        "entry": "main",
+        "input": [
+          "AABB",
+          "AB"
+        ],
+        "output": [
+          9,
+          2,
+          ""
+        ]
+      },
+      {
+        "entry": "main",
+        "input": [
+          "ABBCCBBAA",
+          "C"
+        ],
+        "output": [
+          20,
+          1,
+          ""
+        ]
+      },
+      {
+        "entry": "main",
+        "input": [
+          "AABBAACC",
+          "BC"
+        ],
+        "output": [
+          20,
+          2,
+          ""
+        ]
+      },
+      {
+        "entry": "main",
+        "input": [
+          "AABAABAA",
+          "AA"
+        ],
+        "output": [
+          6,
+          2,
+          "AABB"
+        ]
+      },
+      {
+        "entry": "main",
+        "input": [
+          "AAABBBCCC",
+          "ABC"
+        ],
+        "output": [
+          9,
+          0,
+          ""
+        ]
+      },
+      {
+        "entry": "main",
+        "input": [
+          "ABCCBA",
+          "CC"
+        ],
+        "output": [
+          3,
+          1,
+          "ABBA"
+        ]
+      },
+      {
+        "entry": "main",
+        "input": [
+          "AABBCC",
+          "CBA"
+        ],
+        "output": [
+          18,
+          3,
+          ""
+        ]
+      },
+      {
+        "entry": "helper",
+        "input": "",
+        "output": [
+          "",
+          0
+        ]
+      },
+      {
+        "entry": "helper",
+        "input": "AABB",
+        "output": [
+          "AABB",
+          0
+        ]
+      },
+      {
+        "entry": "helper",
+        "input": "ABBCCCBBAA",
+        "output": [
+          "",
+          20
+        ]
+      },
+      {
+        "entry": "helper",
+        "input": "ABBBBAA",
+        "output": [
+          "",
+          10
+        ]
+      },
+      {
+        "entry": "helper",
+        "input": "AABBBAA",
+        "output": [
+          "",
+          11
+        ]
+      },
+      {
+        "entry": "helper",
+        "input": "CCCAAAABB",
+        "output": [
+          "BB",
+          7
+        ]
+      }
+    ],
+    "reference": {
+      "main.js": "module.exports = function(x){\nconst helper = require('./helper.js');\nlet best=null;\nfunction visit(row,bag,score,used){\n  const [s,n]=helper(row);score+=n;\n  if(!best||score>best[0]||score===best[0]&&(used<best[1]||used===best[1]&&s<best[2]))best=[score,used,s];\n  for(let i=0;i<bag.length;i++)for(let j=0;j<=s.length;j++){\n    visit(s.slice(0,j)+bag[i]+s.slice(j),bag.slice(0,i)+bag.slice(i+1),score,used+1);\n  }\n}\nvisit(x[0],x[1],0,0);return best;\n};\n",
+      "helper.js": "module.exports = function(x){\nlet n=0;\nfor(let t=1;;t++){\n  const y=x.replace(/A{3,}|B{3,}|C{3,}/g,'');\n  if(y===x)return [y,n];\n  n+=(x.length-y.length)*t;x=y;\n}\n};\n"
+    }
+  }
+}

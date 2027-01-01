@@ -1010,7 +1010,8 @@ function installHandlers() {
       const instruction=chat?.messages.find(m=>m.id===parent && m.role==='user')?.text || '';
       const delegated=Boolean(lease?.threadGroup || lease?.threadSource);
       if (delegated && !privacy.prefs.internalThreads) throw new Error('项目线程协作已关闭。');
-      if (!delegated && chat?.projectId && threadIntent.parse(instruction)?.action==='create')
+      const intent=!delegated && threadIntent.parse(instruction);
+      if (intent?.action==='create' && (chat?.projectId || intent.distinct || intent.include?.length || intent.exclude?.length || intent.unresolved))
         throw new Error('请从项目输入框或「新建线程」发起协作。未转交终端执行。');
       if (lease?.threadGroup || lease?.threadSource) {
         if (lease.started) throw new Error('此线程任务已提交，请勿重复发送。');

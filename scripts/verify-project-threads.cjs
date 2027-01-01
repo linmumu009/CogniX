@@ -47,7 +47,7 @@ function installFixture() {
     let done;
     const closed = new Promise(resolve => {done=resolve;});
     const parent = Boolean(paths.projectThreadTools);
-    qa.runs.push({...request,cwd,parent,thread:paths.projectThreadTurn===true});
+    qa.runs.push({...request,cwd,parent,thread:paths.projectThreadTurn===true,managed:paths.env.COGNIX_MANAGED_ONLY,external:paths.externalAgent});
     const finish = (type,text) => {
       if (!qa.pending.delete(request.runId)) return;
       if (type === 'done') {
@@ -323,6 +323,51 @@ async function verify() {
     }
     console.log('First message in an empty project chat created four independent conversations.');
 
+    const beforePolicy=(await runLog()).length;
+    await source('codex');
+    const preferences=async patch=>{
+      await win.evaluate(patch=>api.privacy.update(patch),patch);
+      await expect.poll(()=>win.evaluate(keys=>Object.fromEntries(keys.map(k=>[k,CognixPrivacy.settings[k]])),Object.keys(patch))).toEqual(patch);
+    };
+    await preferences({internalThreads:false,externalAgentRequests:false});
+    const blocked='新建3个线程，每个的cli都不一样，分别询问你是谁，不要antigravity';
+    await input.fill(blocked);
+    await input.press('Enter');
+    await expect(win.locator('#notice')).toContainText('项目线程协作已关闭');
+    await expect(input).toHaveValue(blocked);
+    await expect(win.locator('#threadPrompt')).toBeHidden();
+    await app.evaluate(({dialog})=>{
+      const qa=globalThis.threadQA;
+      qa.dialogs=[];
+      qa.originalDialog=dialog.showMessageBox;
+      dialog.showMessageBox=async (window,settings)=>{
+        qa.dialogs.push([settings.message,settings.defaultId,settings.cancelId]);
+        return {response:qa.accept ? 1 : 0};
+      };
+    });
+    const external=async (accepted,status)=>{
+      await source('codex');
+      await win.bringToFront();
+      await app.evaluate((_,accept)=>{globalThis.threadQA.accept=accept;},accepted);
+      await input.fill('请用本机 Cursor 检查代码');
+      await input.press('Enter');
+      await expect.poll(async()=>{const {reply,active}=await stateOf();return !active && reply?.id!=='a' && reply?.status;},{timeout:10000}).toBe(status);
+    };
+    await external(false,'error');
+    assert.equal(await app.evaluate(()=>globalThis.threadQA.dialogs.length),0);
+    await preferences({internalThreads:true,externalAgentRequests:true});
+    await external(false,'error');
+    await external(true,'done');
+    await external(false,'error');
+    const prompts=await app.evaluate(({dialog})=>{
+      const qa=globalThis.threadQA;
+      dialog.showMessageBox=qa.originalDialog;
+      return qa.dialogs;
+    });
+    assert.equal(prompts.length,3);
+    assert(prompts.every(([title,fallback,cancel])=>/cursor/i.test(title) && fallback===0 && cancel===0));
+    assert.deepEqual((await runLog()).slice(beforePolicy).map(row=>row.external),['cursor']);
+    console.log('Disabled collaboration kept the draft. External requests were denied, cancelled, authorized once, and denied again.');
     const allPairs=process.argv.includes('--all-pairs');
     for (const channel of ['stable','preview']) {
       await app.evaluate((_,channel)=>{globalThis.threadQA.channel=channel;},channel);
@@ -355,7 +400,7 @@ async function verify() {
       assert(batch.linked.every(row=>row.projectId===projectId && row.prompt==='你是谁' && row.status==='done'));
       const launches=(await runLog()).slice(beforeBatch);
       assert.equal(launches.length,4);
-      assert(launches.every(row=>row.thread));
+      assert(launches.every(row=>row.thread && row.managed==='1' && !row.external));
       assert(launches.slice(0,3).every(row=>row.prompt==='你是谁'));
       assert(launches.at(-1).parent);
       console.log(channel,'three distinct managed agents, excluded Antigravity, disabled PATH-only Gemini, no shell fallback');

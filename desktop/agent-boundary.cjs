@@ -31,17 +31,23 @@ function externalIntent(text) {
   const match=explicit.exec(String(text || '').trim());
   if (!match) return;
   if (!match[1] && !/^(cursor|opencode|aider|qoder|copilot|windsurf)/i.test(match[2])) return;
-  return match[2].toLowerCase();
+  return agentId(match[2].toLowerCase());
 }
-const agentCommand=new RegExp('(?:^|[;&|\\x60\\n\\\\/\\s"\\x27])('+externalNames+')(?:\\.(?:exe|cmd|bat|ps1))?(?=\\s|["\\x27;|&]|$)','ig');
+const agentCommand=new RegExp('(?:^|[;&|\\x60\\n\\\\/\\s"\\x27])('+externalNames+')(?:\\.(?:exe|cmd|bat|ps1))?(?=\\s|["\\x27,;|&)]|$)','ig');
+const agentId=name=>name==='cursor-agent' ? 'cursor' : name;
 function commandAgent(command) {
-  // Ordinary editing, Git, Node, etc. are not requests to invoke an agent.
-  const text=String(command || '').replace(/^.*?\b(?:pwsh|powershell)(?:\.exe)?["']?\s+.*?-command\s+/i,'');
+  // Only match the executable or the subject of a lookup, not ordinary
+  // arguments such as "git show codex" and text being written to a file.
+  const text=String(command || '').replace(/^.*?\b(?:pwsh|powershell|cmd|bash|zsh|sh)(?:\.exe)?["']?\s+.*?(?:-command|-lc|-c|\/c)\s+/i,'');
   const found=[];
   for (const m of text.matchAll(agentCommand)) {
-    const before=text.slice(0,m.index).trim();
-    if (!before || /[;&|"'(]$|(?:^|\s)(?:where(?:\.exe)?|which|get-command|start-process|npx|exec|command -v|env|call|run|--harness)$/i.test(before) ||
-        /^[\s"'&]*[^\s]+[\\/]$/i.test(text.slice(0,m.index+1))) found.push(m[1].toLowerCase());
+    const start=m.index+m[0].indexOf(m[1]);
+    let before=text.slice(0,start).split(/[;&|\x60\n]/).at(-1).trimStart().replace(/^["']\s*/,'');
+    if (/[\\/]$/.test(before)) before=before.replace(/(?:^["']?|["'](?=[a-z]:|\/))[^\r\n"']*[\\/]$/i,match=>
+      /^(?:[a-z]:|[~./\\]|["'])/i.test(match) || !/\s/.test(match) ? '' : match);
+    before=before.trimEnd().replace(/["']$/,'').trimEnd();
+    if (!before || /(?:^|\s)(?:where(?:\.exe)?|which|get-command(?: +-name)?|start-process(?: +-filepath)?|npx(?: +-y)?|exec|command -v|env|call|run|--harness)$/i.test(before))
+      found.push(agentId(m[1].toLowerCase()));
   }
   return found;
 }
@@ -63,13 +69,16 @@ function turnGuard({projectThreadTurn,externalAgent,english},stop) {
     if (seen.size>256) seen.delete(seen.values().next().value);
     const detail=String(event.detail || '');
     const denied=event.status==='error' && /CreateProcessAsUserW failed:\s*5\b|拒绝访问|permission denied|access is denied|os error 5\b|operation not permitted/i.test(detail);
-    const key=event.status==='error' && detail.trim() ? event.title+'\n'+detail.split('\n')[0].trim().slice(0,512) : null;
+    // Some transports only identify the tool. In that case require
+    // consecutive failures of that tool rather than guessing a command.
+    const key=event.status==='error' && (detail.trim() || event.title) ?
+      event.title+'\n'+detail.split('\n')[0].trim().slice(0,512) : null;
     failures.push({key,denied});
     if (failures.length>8) failures.shift();
     if (failures.filter(f=>f.denied).length>=3)
       return abort('连续遇到权限限制，已停止本轮。请检查命令和工作目录的权限，不会自动提高权限或改用外部 CLI。',
         'Repeated access denials. This turn stopped without elevating permissions or switching to an external CLI.');
-    if (key && failures.filter(f=>f.key===key).length>=3)
+    if (key && (detail.trim() ? failures : failures.slice(-3)).filter(f=>f.key===key).length>=3)
       return abort('同一操作反复失败，已停止本轮。请检查运行记录后重试。','The same operation failed repeatedly. Check the run log before retrying.');
     return false;
   };

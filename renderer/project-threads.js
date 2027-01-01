@@ -81,9 +81,13 @@ window.CognixProjectThreads = (() => {
   }
 
   function intercept(chat,text) {
-    if (!chat.projectId || chat.sideChat || chat.draftAssistant) return false;
     const intent = CognixProjectThreadIntent.parse(text);
     if (!intent) return false;
+    if (!chat.projectId || chat.sideChat || chat.draftAssistant) {
+      if (!intent.distinct && !intent.include?.length && !intent.exclude?.length && !intent.unresolved) return false;
+      notice(t('请在普通项目对话中分配智能体。','Choose agents from a regular project chat.'));
+      return true;
+    }
     if (window.CognixPrivacy?.settings.internalThreads === false) {
       notice(t('项目线程协作已关闭，请在隐私与数据中开启。','Enable project threads in Privacy and data.'));
       return true;

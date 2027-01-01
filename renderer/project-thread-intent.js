@@ -59,21 +59,23 @@ const CognixProjectThreadIntent = (() => {
   const nameList = value => value.split(/\s*(?:、|\/|和|与|及|\band\b|\+)\s*/i)
     .map(name => aliases.get(key(name.trim()).replace(/[-_]/g,'')));
   function routed(input,result) {
-    if (!/(?:cli|智能体|代理|agent|排除|不要|不含|不包括|except|exclude|excluding|without|分别用|分别使用|[、+])/i.test(input)) return;
-    const clauses = [];
+    if (!/(?:cli|智能体|代理|agent|排除|不要|不含|不包括|except|exclude|excluding|without|分别用|分别使用|[、+]|(?:使用|用|with|using).{1,64}(?:和|与|及|\band\b))/i.test(input)) return;
+    const clauses = [],separators=[];
     let start=0, close;
     for (let i=0;i<input.length;i++) {
       if (close) {if (input[i] === close) close=undefined;continue;}
       if (quotes[input[i]] && (input[i]!=="'" || !/[a-z]/i.test(input[i-1] || ''))) close=quotes[input[i]];
       else if (/[，,；;]/.test(input[i])) {
         clauses.push(input.slice(start,i).trim());
+        separators.push(input[i]+(/^\s*/.exec(input.slice(i+1))[0]));
         start=i+1;
       }
     }
     clauses.push(input.slice(start).trim());
     const include=[],exclude=[],parts=[];
     let distinct=false, invalid=false, mode;
-    for (const part of clauses.filter(Boolean)) {
+    for (const [index,part] of clauses.entries()) {
+      if (!part) continue;
       const clause=part.replace(/[。.!！]$/,'').trim();
       const different=/^(?:每|各|分别|用|使用|选择|不同|不一样|智能体|cli|代理|each\b|with\b|use\b|using\b|different\b|distinct\b|one\b)/i.test(clause) &&
         /cli|智能体|代理|agent/i.test(clause) && /不同|不一样|不重复|不能重复|different|distinct|unique/i.test(clause);
@@ -84,25 +86,33 @@ const CognixProjectThreadIntent = (() => {
       if (omit || use || (mode || names.length>1) && names.every(Boolean)) {
         if (omit) mode=exclude;
         else if (use || !mode) mode=include;
+        if (omit && names.every(id=>!id) && parts.length && !/^(?:[a-z\d_ -]+|千问)$/i.test(omit[1])) {
+          // A constraint on the task, e.g. “不要改文件”, belongs to the message.
+          mode=null;
+          parts.push((separators[index-1] || '')+part);
+          continue;
+        }
         if (names.some(id=>!id)) invalid=true;
         else mode.push(...names);
         continue;
       }
       mode=null;
-      parts.push(part);
+      parts.push((parts.length ? separators[index-1] || '' : '')+part);
     }
     if (!distinct && !include.length && !exclude.length && !invalid) {
       if (!(result.count > 1 && /(?:cli|智能体|agent)/i.test(clauses.find(Boolean) || '') &&
           !/^(?:分别)?(?:询问|问|发|ask|send)/i.test(clauses.find(Boolean)))) return;
       invalid=true;
     }
-    let payload=parts.join('，').replace(/^(?:并且|然后|并|and\s+)?\s*(?:分别|各自|各)?(?:询问|问问?|发送|发消息|ask(?:\s+(?:each|them|it))?\b|send\b)\s*[:：]?\s*/i,'');
+    let payload=parts.join('').replace(/^(?:并且|然后|并|and\s+)?\s*(?:分别|各自|各)?(?:询问|问问?|发送|发消息|ask(?:\s+(?:each|them|it))?\b|send\b)\s*[:：]?\s*/i,'');
     if (close || !payload && parts.length) invalid=true;
-    if (quotes[payload[0]] && payload.at(-1)===quotes[payload[0]]) payload=payload.slice(1,-1);
-    if (/^(?:它|他|她)们?是谁[？?]?$/.test(payload)) payload='你是谁？';
-    if (/^who (?:they are|it is)[?]?$/i.test(payload)) payload='Who are you?';
+    const literal=quotes[payload[0]] && payload.at(-1)===quotes[payload[0]];
+    if (literal) payload=payload.slice(1,-1);
+    else if (/^(?:它|他|她)们?是谁[？?]?$/.test(payload)) payload='你是谁？';
+    else if (/^who (?:they are|it is)[?]?$/i.test(payload)) payload='Who are you?';
     if (result.harness) include.unshift(result.harness);
     if (include.length>1 && result.count===0) result.count=include.length;
+    if (include.length>result.count || include.length>1 && include.length!==result.count) invalid=true;
     return {...result,confirm:true,prompt:invalid ? '' : payload,distinct:distinct || include.length>1,
       include,exclude,unresolved:invalid};
   }
@@ -147,6 +157,16 @@ const CognixProjectThreadIntent = (() => {
       return true;
     }
     input=input.replace(en ? /^please +/i : /^(?:请|麻烦)?(?:帮我|给我|替我)? */,'');
+    // A list can precede the verb. Keep it out of the message, and let the
+    // same review step check unknown names or a conflicting thread count.
+    let prefix='';
+    if (!en) {
+      const leading=/^((?:分别)?(?:使用|用|选择)\s*[^，,；;。]{1,100}?)(?=(?:在(?:当前|这个|本|该|此)?项目(?:中|下|内|里)?)?(?:新建|创建|新开|另开|开|发起))/.exec(input.replace(project,''));
+      if (leading && /[、+和与及/]/.test(leading[1])) {
+        prefix=leading[1].trim()+'，';
+        input=input.replace(project,'').slice(leading[0].length);
+      }
+    }
     const linked=(en ? enLinked : zhLinked).exec(input);
     if (!linked && !modifiers()) return null;
     const command=linked || (en ? enCreate : zhCreate).exec(input);
@@ -165,6 +185,7 @@ const CognixProjectThreadIntent = (() => {
       thread=/(?:线程|threads?) *$/i.test(command[0]);
       result.count=countOf(command[1],en && /s$/i.test(command[3]));
       if (!modifiers()) return null;
+      if (prefix) input=prefix+input;
       if (/^[。.!！]?$/.test(input)) return subthread ? null : done('');
       if (!subthread && !noDispatch(input)) {
         const assignment=routed(input,result);

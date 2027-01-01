@@ -28,6 +28,14 @@ test('multi-agent routing keeps only the intended message and never fills a slot
   const named=parse('新建三个线程，分别使用 Qwen Code、Claude Code 和 Codex，分别询问“你是谁，不要antigravity”');
   assert.deepEqual(plan(named,choices).ids,['qwen','claude','codex']);
   assert.equal(named.prompt,'你是谁，不要antigravity');
+  for(const text of ['分别用 Codex 和 Qwen Code 在本项目下新建两个线程，询问“他是谁”',
+    '新建两个线程，使用 Codex 和 Qwen Code，问“他是谁”']) {
+    const req=parse(text);
+    assert.deepEqual(plan(req,choices).ids,['codex','qwen']);
+    assert.equal(req.prompt,'他是谁');
+  }
+  assert.equal(parse('新建两个线程，不同的 CLI，分别问怎么改，不要修改文件').prompt,'怎么改，不要修改文件');
+  assert.equal(parse('新建两个线程，分别用 Codex、Claude、Qwen，问你是谁').unresolved,true);
   assert.equal(plan(parse('新建三个线程，分别用 Codex、Qwen、Cursor，问你是谁'),choices).valid,false);
   assert.equal(parse('新建3个线程，每个的CLI都不一样，问你是谁，先别发'),null);
   assert.equal(parse('新建一个线程，问“不要使用 Antigravity”').prompt,'不要使用 Antigravity');
@@ -66,6 +74,10 @@ test('external intent is separate from normal development, scoped to the request
   assert.equal(externalIntent('这段文字提到了 Cursor'),undefined);
   assert.deepEqual(commandAgent('git status && npm test'),[]);
   assert.deepEqual(commandAgent('node scripts/codex.js'),[]);
+  assert.deepEqual(commandAgent('git show codex; echo "codex"'),[]);
+  assert.deepEqual(commandAgent('powershell.exe -Command "Get-Command -Name claude;codex --version"'),['claude','codex']);
+  assert.deepEqual(commandAgent('bash -lc "which cursor-agent"'),['cursor']);
+  assert.deepEqual(commandAgent('& "C:\\Program Files\\Vendor\\opencode.exe" run'),['opencode']);
   for (const command of ['opencode run','Get-Command opencode','where.exe opencode','/usr/bin/opencode run','C:\\bin\\opencode.exe run']) {
     const event={type:'request',kind:'approval',approval:{fields:[{kind:'command',text:command}]}};
     assert(turnGuard({},()=>{})(event),command);
@@ -91,6 +103,16 @@ test('the third distinct access failure stops a running transport once, without 
   assert.equal(events.filter(e=>e.type==='error').length,1);
   assert.match(events.at(-1).message,/权限/);
   assert(!events.some(e=>e.type==='cancelled'));
+});
+test('anonymous tool failures must be consecutive and unique to trigger the guard',()=>{
+  let stopped=0;
+  const guard=turnGuard({},()=>stopped++);
+  const event=(id,status='error')=>guard({id,type:'step',kind:'tool',status,title:'shell'});
+  event('1');event('2');event('2');event('3','done');
+  event('4');event('5');
+  assert.equal(stopped,0);
+  event('6');
+  assert.equal(stopped,1);
 });
 test('successful commands and repeated status events do not trip the failure guard',()=>{
   const guard=turnGuard({},()=>assert.fail());

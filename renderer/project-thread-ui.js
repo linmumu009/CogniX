@@ -128,7 +128,7 @@ window.CognixProjectThreadUI = (() => {
       const planned = !follow && CognixProjectThreadIntent.plan(intent,choices);
       const preferred = follow ? targetChatId || (choices.length === 1 && choices[0].id) :
         intent.include?.[0] || intent.harness || (intent.distinct || intent.exclude?.length ? planned.ids[0] : chat.harness);
-      const selectedChoice = choices.find(item => item.id === preferred);
+      const selectedChoice = !intent.unresolved && choices.find(item => item.id === preferred);
       if (!selectedChoice) route.add(new Option(t('请选择','Choose…'),''));
       for (const choice of choices) {
         const name = [choice.name,choice.model,choice.disabled && t('不可用','Unavailable')].filter(Boolean).join(' · ');
@@ -199,7 +199,7 @@ window.CognixProjectThreadUI = (() => {
         const current = selected();
         if (current?.id !== sourceId) return unavailable();
         compose(current,follow ? route.value : undefined,{...intent,prompt:prompt.value,
-          ...(!follow && {count:Number(count.value),harness:route.value})});
+          ...(!follow && {count:Number(count.value),harness:route.value,include:assignment(),distinct:split.checked,unresolved:false})});
       });
       review.hidden = true;
       const manage=button(t('智能体管理','Manage agents'),'dialog-btn',()=>CognixPreferences.open(null,{page:'agents'}));
@@ -227,6 +227,7 @@ window.CognixProjectThreadUI = (() => {
         else if (slash) help.textContent = t('请发送普通文字，暂不转发斜杠命令。','Send plain text. Slash commands cannot be forwarded.');
         else if (shortage) help.textContent=t('当前仅有 {n} 个符合条件的智能体。请减少线程数或检查安装和模型配置。','Only {n} eligible agents. Reduce the count or check installations and models.',{n:planned.available});
         else if (repeated) help.textContent=t('请为每个线程选择不同的智能体。','Choose a different agent for each thread.');
+        else if (intent.unresolved && !route.value) help.textContent=t('无法确定智能体名称或数量，请核对每个目标和首条消息。','Check the agent names, count and first message.');
         else if (missing) help.textContent = follow ? t('请选择要追问的对话。','Choose the chat for this follow-up.') :
           t('请选择可用的智能体。','Choose an available agent.');
         else if (count && !count.value) help.textContent = t('每次可新建 1 至 4 个线程，请选择数量。','Choose between one and four new threads.');
@@ -255,7 +256,6 @@ window.CognixProjectThreadUI = (() => {
         // Re-read the current project, both turns and the selected route. The
         // other window may have changed the provider without changing its name.
         const current = selected();
-        const chosen = choices.find(item => item.id === route.value);
         const valid = current?.id === sourceId && core().available(current) && !activeIn(sourceId) &&
           core().snapshot(current) === snapshot && projectFor(current)?.name === projectName;
         const updated = valid && routes(current,follow).filter(allowed);
@@ -275,7 +275,7 @@ window.CognixProjectThreadUI = (() => {
           return;
         }
         const options = follow ? {targetChatId:route.value} : {harness:route.value,count:Number(count.value),
-          exclude:intent.exclude || [],...(extra.length && {harnesses:assignment()})};
+          ...(intent.exclude?.length && {exclude:intent.exclude}),...(extra.length && {harnesses:assignment()})};
         busy = true;
         form.setAttribute('aria-busy','true');
         for (const control of form.elements) control.disabled = true;

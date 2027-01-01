@@ -2,6 +2,8 @@
 
 ## 独立智能体 · 2027-01-01
 
+- 发布第十一阶段[双引擎评分](standalone-agent/checks/eleven/grades.json)和[配对复核](standalone-agent/checks/eleven_review/summary.json)。直接、覆盖、决策分别合格 10、18、22 组，贪心与只查分歧均为 22 组。串行复跑 120 条路径完全匹配。登记[查询串和 CSV 漏放后的离线补测](standalone-agent/checks/eleven_extra/PLAN.md)，不改原始成绩。
+
 - 在留出评分前封存第十一阶段[现场提案、预报、回执和交付](standalone-agent/checks/eleven/archive.json)。12 次实发请求全部返回，共 35,466 token，未触发补充修订，余下 48 次不再使用。[离线核账](standalone-agent/checks/eleven_review/audit.py)核对 120 条路径、251 次选问、80 次写入中断和 280 次交付操作。
 
 - 登记第十一阶段[独立核账、预算与次序敏感性、旧补丁迁移复查](standalone-agent/checks/eleven_review/PLAN.md)。将先前已经知道结果的接口单列，旧实验原分保持不变，补充复查不调用远端模型。

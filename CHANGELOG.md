@@ -2,6 +2,8 @@
 
 ## 独立智能体 · 2027-01-01
 
+- [补测双引擎结果](standalone-agent/checks/eleven_extra/results.json)显示，在已见题上追查分歧、另获授权的扩展和局部组合合计通过 24/24。撤去一份提案时由 68/96 提高至 71/96，误交由 26 降至 12，仍有一份新组合只改对了部分行为。加入[补测核账](standalone-agent/checks/eleven_review/supplement.py)并登记[最后一步的反例复查](standalone-agent/checks/eleven_guard/PLAN.md)。
+
 - 在新增输入评分前封存[补测的 120 条路径](standalone-agent/checks/eleven_extra/paths.json)。24 组完整初稿逐条复现只查分歧路径，外加 96 组各去掉一份初稿的对照。每条路径最多三点，累计尝试三份局部组合，十三条路径没有交付。
 
 - 固定[补测程序](standalone-agent/challenge_agent)和[新增输入摘要](standalone-agent/checks/eleven_extra/seal.json)。实验在剩余额度内复查被排除候选暴露的其他分歧，仅在另获授权时试探新输入，全部初稿失效时尝试转移重复修改。新增 192 个评分输入与选问范围分离。

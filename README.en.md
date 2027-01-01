@@ -10,7 +10,7 @@ CogniX is a desktop workspace for coding, writing, and research on Windows and m
 
 **macOS preview** · [Apple silicon DMG 0.53.0](https://github.com/linmumu009/CogniX/releases/download/v0.53.0/CogniX-0.53.0-macos-arm64.dmg) · [Intel DMG 0.53.0](https://github.com/linmumu009/CogniX/releases/download/v0.53.0/CogniX-0.53.0-macos-x64.dmg)
 
-**Development branch · Dictation and tools** · In **Desktop settings → Model settings → Dictation model**, choose a compatible API provider and enter a transcription model ID. Click the microphone beside Send, then **Finish and transcribe** to append text to your draft. Manage a project from **⋯ → Project settings**. Find the web browser under **+** in the right sidebar and web, image and voice tools under **+** in the composer.
+**Development branch · Dictation and tools** · In **Desktop settings → Model settings → Dictation model**, choose a compatible API provider and enter a transcription model ID. Click the microphone beside Send for an inline waveform. Click **×** to cancel, the square to transcribe into your draft, or the up arrow to send the transcript with your existing draft. Manage a project from **⋯ → Project settings**. Find the web browser under **+** in the right sidebar and web, image and voice tools under **+** in the composer.
 
 **New in 0.53.0** · Click a file link in a reply to open a preview tab next to Summary. Drag to reorder tabs, switch between Markdown and source, or use **+** to open Files, Git and Terminal. Both Mac architectures can convert older update caches locally.
 

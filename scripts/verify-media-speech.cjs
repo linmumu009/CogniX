@@ -76,7 +76,7 @@ async function verify() {
     await layout(app,win,{width:1240,height:820,theme:'light'});
     await app.evaluate(({dialog}) => {
       const real = dialog.showMessageBox.bind(dialog);
-      globalThis.dictationDecisions = [1,0,0,0,0];
+      globalThis.dictationDecisions = [1,0,0,0,0,0];
       dialog.showMessageBox = async (owner,options) => {
         if (options?.title !== 'CogniX · 麦克风') return real(owner,options);
         return {response:globalThis.dictationDecisions.shift() ?? 1};
@@ -120,12 +120,15 @@ async function verify() {
     await win.evaluate(() => {window.noTestMicrophone = false;});
     await openDictation();await win.locator('#dictationStart').click();
     await expect(win.locator('#dictationFinish')).toBeVisible();
+    await expect(win.locator('#speechDialog')).toHaveCount(0);
+    await expect(win.locator('#composer #dictationBar canvas')).toBeVisible();
     if (visual) await expect(win.locator('#dictationFinish')).toBeFocused();
     await expect.poll(liveTracks).toBe(1);
     await win.waitForTimeout(1300); // Record an actual interval from the virtual audio device.
     if (visual) {
       await expect(win.locator('.audio-clock')).toHaveText('0:01');
-      await expect(win.locator('.audio-activity')).toHaveAttribute('data-phase','recording');
+      await expect(win.locator('#dictationBar')).toHaveAttribute('data-phase','recording');
+      await win.waitForTimeout(2500); // Capture a few seconds of synthesized speech in the meter.
     }
     await snapshot(app,win,'dictation-recording');
     await win.locator('#dictationFinish').click();
@@ -134,7 +137,7 @@ async function verify() {
     if (visual) {
       await layout(app,win,{width:740,height:610,theme:'dark',fontSize:'extra-large'});
       await expect(win.locator('#dictationRetry')).toBeFocused();
-      assert.ok(await fits(win,'#speechDialog .media-dock'));
+      assert.ok(await fits(win,'#dictationBar'));
       await snapshot(app,win,'dictation-retry-dark');
     }
     await expect.poll(liveTracks).toBe(0);
@@ -170,6 +173,11 @@ async function verify() {
 
     await openDictation();await win.locator('#dictationStart').click();
     await expect(win.locator('#dictationFinish')).toBeVisible();
+    if (visual) {
+      await win.waitForTimeout(3900);
+      await snapshot(app,win,'dictation-recording-dark');
+      await win.locator('#composer').screenshot({path:path.join(root,'build','qa-dictation-waveform.png')});
+    }
     await win.locator('#dictationCancel').click();
     await expect.poll(liveTracks).toBe(0);
     assert.equal(transcriptRequests.length,2);
@@ -182,12 +190,22 @@ async function verify() {
     await win.locator('#dictationCancel').click();
     await expect.poll(() => disconnected).toBe(true);
     await expect.poll(liveTracks).toBe(0);
+    held = false;
+    await win.locator('#prompt').fill('原草稿。');
+    await openDictation();await win.locator('#dictationStart').click();
+    await expect(win.locator('#dictationSend')).toBeEnabled();
+    await win.waitForTimeout(800);
+    await win.locator('#dictationSend').click();
+    await expect(win.locator('#messages')).toContainText('COGNIX-OK-2',{timeout:30000});
+    assert.equal(transcriptRequests.length,4);
+    assert.ok(JSON.stringify(chat.requests[1].input).includes('原草稿。\\n'+phrase));
+    await expect.poll(liveTracks).toBe(0);
     await win.locator('#prompt').fill('取消后留下的文字草稿。');
     await app.close();await launch();
     await expect(win.locator('#prompt')).toHaveValue('取消后留下的文字草稿。');
     await expect(win.locator('#speechDialog')).toHaveCount(0);
-    assert.equal(chat.requests.length,1);
-    console.log('PASS: denied microphone keeps draft editable; Windows-synthesized voice -> virtual Chromium microphone -> WebM -> controlled transcription; track release, same-audio retry, edit before real bundled Codex sends; native Windows voice WAV plays, stops, recording and pending upload cancel; restart preserves text.');
+    assert.equal(chat.requests.length,2);
+    console.log('PASS: denied microphone keeps draft editable; Windows-synthesized voice -> virtual Chromium microphone -> WebM -> controlled transcription; track release, same-audio retry, edit before real bundled Codex sends; native Windows voice WAV plays, stops, recording and pending upload cancel; inline send includes the draft and transcript once; restart preserves text.');
   } finally {
     if (app) await app.close().catch(() => {});
     await chat.close();

@@ -25,6 +25,68 @@
   }
   let current;
 
+  // Draw a bounded history of microphone levels. Nothing connects to the speakers.
+  function waveform(canvas,stream) {
+    let context,source,frame;
+    function dispose() {
+      cancelAnimationFrame(frame);
+      source?.disconnect();
+      context?.close().catch(() => {});
+    }
+    try {
+      const paint = canvas.getContext('2d');
+      if (!paint) return;
+      context = new AudioContext();
+      source = context.createMediaStreamSource(stream);
+      const analyser = context.createAnalyser();
+      analyser.fftSize = 2048;
+      source.connect(analyser);
+      const samples = new Float32Array(analyser.fftSize);
+      const history = [];
+      let last = 0;
+      function draw(now) {
+        frame = requestAnimationFrame(draw);
+        if (now - last < 45) return;
+        last = now;
+        analyser.getFloatTimeDomainData(samples);
+        let power = 0;
+        for (const sample of samples) power += sample * sample;
+        const level = Math.min(1,Math.sqrt(power / samples.length) * 6);
+        const width = canvas.clientWidth, height = canvas.clientHeight;
+        const scale = window.devicePixelRatio || 1;
+        if (canvas.width !== Math.round(width * scale)) canvas.width = Math.round(width * scale);
+        if (canvas.height !== Math.round(height * scale)) canvas.height = Math.round(height * scale);
+        const count = Math.floor(width / 6);
+        history.unshift(level);
+        history.length = Math.min(history.length,count);
+        paint.setTransform(scale,0,0,scale,0,0);
+        paint.clearRect(0,0,width,height);
+        paint.strokeStyle = getComputedStyle(canvas).color;
+        paint.lineWidth = 2.2;
+        paint.lineCap = 'round';
+        paint.beginPath();
+        for (let i = 0; i < count; i++) {
+          const x = width - 3 - i * 6;
+          const half = Math.max(.05,(history[i] || 0) * (height - 3) / 2);
+          paint.moveTo(x,height / 2 - half);
+          paint.lineTo(x,height / 2 + half);
+        }
+        paint.stroke();
+      }
+      frame = requestAnimationFrame(draw);
+      return dispose;
+    } catch {
+      // The meter is optional. Keep recording with a visible label and timer.
+      dispose();
+    }
+  }
+
+  function releaseRecording(s) {
+    s.stopMeter?.();
+    s.stopMeter = null;
+    window.CognixMedia.release('dictation');
+  }
+
   function stop(restoreFocus = false) {
     const s = current;
     if (!s) return;
@@ -32,12 +94,13 @@
     clearTimeout(s.timer);
     clearInterval(s.ticker);
     if (s.recorder?.state === 'recording') s.recorder.stop();
-    if (s.kind === 'transcribe') window.CognixMedia.release('dictation');
+    if (s.kind === 'transcribe') releaseRecording(s);
+    s.removeBar?.();
     window.CognixMedia.release('devices');
     s.stopPlayback?.();
     if (s.requesting) window.cognix.media.cancel(s.requesting).catch(() => {});
-    if (s.dialog.open) s.dialog.close();
-    s.dialog.remove();
+    if (s.dialog?.open) s.dialog.close();
+    s.dialog?.remove();
     if (restoreFocus && s.opener?.isConnected && !document.querySelector('dialog[open]')) s.opener.focus();
   }
 
@@ -61,7 +124,7 @@
     const s = {kind,dialog,fields,activity,actions,opener,requesting:false};
     current = s;
     dialog.addEventListener('cancel',event => {event.preventDefault();stop(true);});
-    dialog.addEventListener('close',() => {if (current === s) stop(true);});
+    dialog.addEventListener('close',() => {if (current === s && !s.bar) stop(true);});
     document.body.append(dialog);
     dialog.showModal();
     return s;
@@ -85,59 +148,106 @@
       notice(t('请在可编辑的聊天草稿中开始听写。','Open an editable chat draft to dictate.'));
       return;
     }
-    const s = panel('transcribe',t('听写','Dictation'));
+    const title = t('听写','Dictation');
+    const keyboard = document.activeElement?.matches('button:focus-visible');
+    if (quick) stop();
+    const s = quick ? {kind:'transcribe',opener:$('dictate')} : panel('transcribe',title);
+    current = s;
     let selection, devices, recording, route;
-    if (quick) {
-      s.opener = $('dictate');
-      s.dialog.classList.add('quick-dictation');
+    let cancel, record, finish, send, retry, configure, status, clock, canvas;
+    if (quick) showBar();
+    else {
+      // Only the optional device/model picker needs a dialog.
+      control(s,'dictationCancel','取消','Cancel',() => stop(true));
+      record = control(s,'dictationStart','开始录音','Record',start,true,'microphone');
     }
-    const cancel = control(s,'dictationCancel','取消','Cancel',() => stop(true));
-    const record = control(s,'dictationStart','开始录音','Record',start,true,'microphone');
-    const finish = control(s,'dictationFinish','结束并转写','Finish and transcribe',finishRecording,true,'stop');
-    const retry = control(s,'dictationRetry','转写这段录音','Transcribe this recording',upload,true,'refresh');
-    const configure = quick && control(s,'dictationSettings','听写设置','Dictation settings',() => {
-      stop();
-      settings();
-    });
-    const clock = element('time','audio-clock');
-    clock.setAttribute('aria-hidden','true');
-    s.activity.panel.append(clock);
-    const labels = {
-      loading:['正在准备','Getting ready','waveform'],
-      idle:['准备录音','Ready to record','microphone'],
-      opening:['麦克风授权','Microphone permission','microphone'],
-      recording:['录音中','Recording','microphone'],
-      stopping:['正在结束录音','Finishing the recording','stop'],
-      uploading:['正在转写','Transcribing','waveform'],
-      recorded:['录音已保留','Recording retained','check'],
-      unavailable:['录音未能继续','Recording unavailable','alert'],
-    };
+
+    function showBar() {
+      const bar = s.bar = element('div');
+      bar.id = 'dictationBar';
+      bar.setAttribute('role','group');
+      bar.setAttribute('aria-label',title);
+      if (s.dialog) {
+        s.dialog.close();
+        s.dialog.remove();
+      }
+      function action(id,icon,label,handler) {
+        const item = iconButton(icon,label,'icon-btn',handler);
+        item.id = id;
+        bar.append(item);
+        return item;
+      }
+      cancel = action('dictationCancel','x',t('取消听写','Cancel dictation'),() => stop(true));
+      cancel.setAttribute('aria-keyshortcuts','Escape');
+      canvas = element('canvas');
+      canvas.setAttribute('aria-hidden','true');
+      status = element('span');
+      status.id = 'speechStatus';
+      status.setAttribute('role','status');
+      clock = element('time','audio-clock');
+      bar.append(canvas,status,clock);
+      configure = action('dictationSettings','settings',t('听写设置','Dictation settings'),() => {
+        stop();
+        settings();
+      });
+      record = action('dictationStart','microphone',t('重新录音','Record again'),start);
+      retry = action('dictationRetry','refresh',t('转写到草稿','Transcribe to draft'),() => upload());
+      finish = action('dictationFinish','stop',t('结束并转写到草稿','Stop and transcribe to draft'),() => s.finish('draft'));
+      send = action('dictationSend','arrow-up',t('转写并发送消息','Transcribe and send message'),() => s.finish('send'));
+      $('composer').append(bar);
+      function escape(event) {
+        if (event.key !== 'Escape' || event.isComposing || event.defaultPrevented || document.querySelector('dialog[open]')) return;
+        event.preventDefault();
+        event.stopPropagation();
+        stop(true);
+      }
+      window.addEventListener('keydown',escape,true);
+      s.removeBar = () => {
+        window.removeEventListener('keydown',escape,true);
+        bar.remove();
+      };
+    }
 
     function stage(name,text,failed = false) {
-      const focused = document.activeElement;
+      const keepFocus = s.bar?.contains(document.activeElement);
       s.stage = name;
       record.hidden = !['idle','recorded'].includes(name);
       record.disabled = !selection?.available();
-      record.classList.toggle('primary',name !== 'recorded');
-      finish.hidden = name !== 'recording';
-      retry.hidden = name !== 'recorded';
-      s.fields.disabled = !['idle','recorded'].includes(name);
-      s.fields.hidden = quick || (s.fields.disabled && name !== 'loading');
-      if (quick) configure.hidden = !failed && name !== 'recorded';
-      const [zh,en,icon] = labels[failed && name === 'idle' ? 'unavailable' : name];
-      s.activity.set(failed ? 'error' : name,t(zh,en),text,failed ? 'alert' : icon);
-      clock.hidden = name !== 'recording';
+      if (!s.bar) {
+        s.fields.disabled = name !== 'idle';
+        s.fields.hidden = name === 'opening';
+        const label = failed ? t('录音未能继续','Recording unavailable') :
+          name === 'loading' ? t('正在准备','Getting ready') :
+          name === 'opening' ? t('麦克风授权','Microphone permission') : t('准备录音','Ready to record');
+        s.activity.set(failed ? 'error' : name,label,text,failed ? 'alert' : 'microphone');
+        if (name === 'idle' && !record.disabled) record.focus();
+        return;
+      }
+      const active = name === 'recording';
+      const retained = name === 'recorded';
+      s.bar.dataset.phase = failed ? 'error' : name;
+      finish.hidden = send.hidden = !active;
+      send.disabled = $('send').dataset.mode !== 'send';
+      retry.hidden = !retained;
+      configure.hidden = !quick || (!failed && !retained);
+      status.textContent = text;
       clearInterval(s.ticker);
-      if (name === 'recording') {
+      if (active) {
         const started = performance.now();
         function tick() {
           const seconds = Math.floor((performance.now() - started)/1000);
           clock.textContent = Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+          canvas.title = text + ' · ' + clock.textContent;
         }
         tick();s.ticker = setInterval(tick,250);
       }
-      if ([record,finish,retry].includes(focused) || (focused === cancel && ['idle','recording','recorded'].includes(name)))
-        (name === 'recording' ? finish : name === 'recorded' ? retry : name === 'idle' && !record.disabled ? record : cancel).focus();
+      canvas.hidden = !active || !s.stopMeter;
+      status.classList.toggle('sr-only',!canvas.hidden);
+      clock.hidden = !active || !canvas.hidden;
+      if (active || name === 'loading' || keepFocus) {
+        const focus = active ? finish : retained ? retry : !record.hidden && !record.disabled ? record : cancel;
+        focus.focus({preventScroll:true,focusVisible:keyboard});
+      }
     }
 
     async function start() {
@@ -154,52 +264,51 @@
         const recorder = new MediaRecorder(stream,{mimeType,audioBitsPerSecond:64000});
         s.recorder = recorder;
         const chunks = [];
-        let uploadWhenStopped = false;
-        s.finish = submit => {
+        let destination;
+        s.finish = target => {
           if (recorder.state !== 'recording') return;
-          uploadWhenStopped = submit;
+          destination = target;
           clearTimeout(s.timer);
           recorder.stop();
-          window.CognixMedia.release('dictation');
+          releaseRecording(s);
           stage('stopping',t('正在结束录音…','Finishing the recording…'));
         };
         recorder.ondataavailable = event => {if (event.data.size) chunks.push(event.data);};
         recorder.onerror = () => {
           if (current === s) {
-            uploadWhenStopped = false;
-            if (recorder.state === 'recording') s.finish(false);
+            destination = undefined;
+            if (recorder.state === 'recording') s.finish();
           }
         };
         recorder.onstop = async () => {
           if (current !== s) return;
           clearTimeout(s.timer);
-          window.CognixMedia.release('dictation');
+          releaseRecording(s);
           recording = new Blob(chunks,{type:recorder.mimeType});
           if (!recording.size || recording.size > 25000000) {
             recording = null;
-            stage('idle',t('没有取得有效录音，请重试。','No usable recording was captured. Try again.'));
-          } else if (uploadWhenStopped) await upload();
+            stage('idle',t('没有取得有效录音，请重试。','No usable recording was captured. Try again.'),true);
+          } else if (destination) await upload(destination);
           else stage('recorded',t('录音已停止，可以转写或重新录制。','Recording stopped. Transcribe it or record again.'));
         };
         stream.getAudioTracks()[0]?.addEventListener('ended',() => {
-          if (current === s && recorder.state === 'recording') s.finish(false);
+          if (current === s && recorder.state === 'recording') s.finish();
         });
+        if (!s.bar) showBar();
         recorder.start(400);
+        s.stopMeter = waveform(canvas,stream);
         recording = null;
-        s.timer = setTimeout(() => s.finish(false),5*60*1000);
-        stage('recording',quick ? t('最长 5 分钟。结束后发送至 ','Up to 5 minutes. Finish to send to ')+route.name+' · '+route.model :
-          t('单次最长五分钟。','Up to five minutes per clip.'));
-        if (quick) finish.focus();
+        s.timer = setTimeout(() => s.finish(),5*60*1000);
+        stage('recording',t('录音中，最长 5 分钟','Recording, up to 5 minutes') + ' · ' +
+          (quick ? route.name + ' · ' : '') + route.model);
       } catch (error) {
         if (current !== s) return;
-        window.CognixMedia.release('dictation');
+        releaseRecording(s);
         stage(recording ? 'recorded':'idle',errorText(error),true);
       }
     }
-    function finishRecording() {
-      if (s.stage === 'recording') s.finish(true);
-    }
-    async function upload() {
+
+    async function upload(destination = 'draft') {
       if (!recording || s.requesting) return;
       s.requesting = 'transcribe';
       try {
@@ -214,11 +323,18 @@
         if (selected()?.id !== chat.id || window.CognixPrivacy?.settings.historyEnabled === false) {
           stop();return;
         }
+        stop();
         const prompt = $('prompt');
         prompt.value = prompt.value + (prompt.value && !/\s$/.test(prompt.value) ? '\n' : '') + result;
         prompt.dispatchEvent(new Event('input',{bubbles:true}));
-        stop();
-        prompt.focus();prompt.setSelectionRange(prompt.value.length,prompt.value.length);
+        const submit = $('send');
+        if (destination === 'send' && !submit.disabled && submit.dataset.mode === 'send' &&
+            !document.querySelector('dialog[open]') && selected()?.id === chat.id) {
+          $('composer').requestSubmit(submit);
+        } else {
+          if (destination === 'send') notice(t('暂时无法发送，听写文字已加入草稿。','Could not send now. Dictation was added to your draft.'));
+          prompt.focus();prompt.setSelectionRange(prompt.value.length,prompt.value.length);
+        }
       } catch (error) {
         if (current === s) stage('recorded',errorText(error),true);
       } finally {s.requesting = false;}
@@ -238,9 +354,9 @@
       if (current !== s) return;
       devices = await window.CognixMedia.devices(s.fields,{input:true});
       if (current !== s) return;
-      stage('idle',t('结束录音后，音频会发给所选供应商。文字将加入当前草稿。','Finishing sends the recording to the selected provider. The transcript is added to this draft.'));
+      stage('idle',t('点方块转写到草稿，点上箭头转写并发送消息。转写时录音会发给所选供应商。','The square transcribes into your draft. The arrow transcribes and sends the message. Both send audio to the selected provider.'));
       s.fields.addEventListener('change',() => {record.disabled = !selection.available();});
-    } catch (error) {if (current === s) stage('unavailable',errorText(error));}
+    } catch (error) {if (current === s) stage('unavailable',errorText(error),true);}
   }
 
   // Limit each native synthesis job while keeping surrogate pairs and short

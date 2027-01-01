@@ -778,6 +778,8 @@ function syncSend() {
   sendButton.disabled = !ready || reservations.has(c.id) || (running ? stopping :
     composingChatId === c.id || jobsFor(c).length > 0 || blockedImage || (!(recalled ?? c.draft).trim() && !files(c).length));
   const mode = running ? 'stop' : 'send';
+  const dictationSend = $('dictationSend');
+  if (dictationSend) dictationSend.disabled = Boolean(running);
   if (sendButton.dataset.mode !== mode) {
     sendButton.dataset.mode = mode;
     sendButton.replaceChildren(CognixIcon(running ? 'stop' : 'arrow-up'));
@@ -1856,6 +1858,7 @@ function turnRoute(c) {
 }
 
 async function send() {
+  if ($('dictationBar')) return;
   const c = selected();
   if (!ready || !c) return;
   const current = activeIn(c.id);

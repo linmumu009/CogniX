@@ -473,7 +473,7 @@ function installHandlers() {
         type:'question',title:shellText('CogniX · 麦克风','CogniX · Microphone'),
         message:shellText('允许 CogniX 在本次操作中使用麦克风？','Allow CogniX to use the microphone for this action?'),
         ...(route && {checkboxLabel:shellText('本窗口后续使用此听写模型时不再询问','Remember this dictation model for this window'),checkboxChecked:false}),
-        detail:route ? shellText('点「结束并转写」后，录音会发送至 ','Finish and transcribe sends audio to ')+
+        detail:route ? shellText('点停止或发送后，录音会发送至 ','Stop or Send submits the audio to ')+
           route.baseUrl+' · '+route.model : shellText('停止或关闭窗口后会释放麦克风。内置浏览器的网页没有这项权限。',
           'Stopping or closing the window releases the microphone. Web pages in the built-in browser have separate permissions.'),
         buttons:[route ? shellText('允许','Allow') : shellText('允许这一次','Allow once'),shellText('取消','Cancel')],defaultId:1,cancelId:1});

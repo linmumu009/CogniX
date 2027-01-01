@@ -111,6 +111,17 @@ async function verify() {
     await page.evaluate(()=>{
       const get = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
       window.tracks=[];
+      window.meters=[];
+      window.AudioContext=class extends AudioContext {
+        constructor(...args) {super(...args);window.meters.push(this);}
+      };
+      // Observe the normal form submission without contacting a chat provider.
+      window.sent=[];
+      document.getElementById('composer').addEventListener('submit',event=>{
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        window.sent.push(document.getElementById('prompt').value);
+      },true);
       navigator.mediaDevices.getUserMedia=async options=>{
         const stream=await get(options);
         window.tracks.push(...stream.getAudioTracks());
@@ -123,22 +134,72 @@ async function verify() {
     await id('dictate').click();
     await expect(id('dictationFinish')).toBeVisible({timeout:15000});
     assert.ok(await live());
+    await expect(page.locator('dialog[open],#speechDialog')).toHaveCount(0);
+    await expect(id('prompt')).toBeHidden();
+    await expect(id('dictationSend')).toBeVisible();
+    await expect(id('dictationBar')).toHaveAttribute('data-phase','recording');
+    await id('composer').evaluate(el=>{el.style.width='306px';});
+    const geometry=await id('composer').evaluate(el=>({
+      height:el.offsetHeight, fits:el.scrollWidth<=el.clientWidth,
+      meter:el.querySelector('canvas').clientWidth,
+      controls:[...el.querySelectorAll('button')].filter(btn=>btn.offsetWidth).map(btn=>btn.id),
+    }));
+    assert.ok(geometry.height<=56 && geometry.fits && geometry.meter>70,JSON.stringify(geometry));
+    assert.deepEqual(geometry.controls,['dictationCancel','dictationFinish','dictationSend']);
+    await id('composer').evaluate(el=>{el.style.width='';});
     await page.keyboard.press('Escape');
     await expect.poll(live).toBe(false);
     assert.equal(requests.length,0);
+    await expect.poll(()=>page.evaluate(()=>window.meters[0]?.state)).toBe('closed');
+    await expect(id('dictationBar')).toHaveCount(0);
     await expect(id('prompt')).toHaveValue('已有草稿');
     await id('dictate').click();
-    await expect(page.locator('.audio-clock')).toHaveText('0:01');
+    // Chromium's virtual device emits short tones. Tall bars must appear beyond the silence dots.
+    await expect.poll(()=>page.locator('#dictationBar canvas').evaluate(el=>{
+      const data=el.getContext('2d').getImageData(0,0,el.width,Math.floor(el.height/3)).data;
+      return data.some((value,i)=>i%4===3 && value>0);
+    }),{timeout:10000}).toBe(true);
+    await expect(page.locator('.audio-clock')).not.toHaveText('0:00');
     await page.screenshot({path:path.join(root,'build','qa-dictation-recording.png')});
     await id('dictationFinish').click();
     await expect(id('dictationRetry')).toBeVisible();
     assert.equal(await live(),false);
     await expect(id('speechStatus')).toContainText('503');
     await id('dictationRetry').click();
-    await expect(id('speechDialog')).toBeHidden();
+    await expect(id('dictationBar')).toHaveCount(0);
     await expect(id('prompt')).toHaveValue('已有草稿\n听写草稿。');
     assert.equal(requests.length,2);
     assert.deepEqual(requests[0],requests[1]);
+    assert.deepEqual(await page.evaluate(()=>window.sent),[]);
+    await page.evaluate(()=>window.cognix.desktop.update({theme:'dark'}));
+    await expect(page.locator('html')).toHaveAttribute('data-color-theme','dark');
+    await id('prompt').fill('带上原草稿');
+    await id('dictate').click();
+    await expect(id('dictationSend')).toBeVisible();
+    await page.waitForTimeout(1800);
+    await id('composer').screenshot({path:path.join(root,'build','qa-dictation-dark.png')});
+    await id('dictationSend').click();
+    await expect.poll(()=>page.evaluate(()=>window.sent)).toEqual(['带上原草稿\n听写草稿。']);
+    assert.equal(requests.length,3);
+    assert.equal(await live(),false);
+    await id('dictate').click();
+    await expect(id('dictationFinish')).toBeVisible();
+    await page.evaluate(()=>{
+      runningTurns.set('test',{id:'test',chatId:selected().id,reply:{id:'test-answer'}});
+      syncSend();
+    });
+    await expect(id('dictationSend')).toBeDisabled();
+    await expect(id('dictationFinish')).toBeEnabled();
+    await page.evaluate(()=>{runningTurns.delete('test');syncSend();});
+    await id('dictationCancel').click();
+    await expect.poll(live).toBe(false);
+    await id('dictate').click();
+    await expect(id('dictationFinish')).toBeVisible();
+    await page.evaluate(()=>newChat());
+    await expect(id('dictationBar')).toHaveCount(0);
+    await expect.poll(live).toBe(false);
+    await expect(id('prompt')).toHaveValue('');
+    assert.ok(await page.evaluate(()=>window.meters.every(ctx=>ctx.state==='closed')));
     assert.equal(await app.evaluate(()=>globalThis.micCount),1);
     assert.deepEqual(await page.evaluate(async ()=>(await window.cognix.providers.list()).find(r=>r.id==='local').models),[]);
     await id('desktopSettings').click();
@@ -152,9 +213,9 @@ async function verify() {
     await id('dictate').click();
     await expect(id('dictationProvider')).toHaveValue('');
     assert.equal(await live(),false);
-    assert.equal(requests.length,2);
+    assert.equal(requests.length,3);
     assert.deepEqual(issues,[]);
-    console.log(process.platform,process.arch,'project settings, browser, tools, microphone, restart, cancel, retry and draft verified');
+    console.log(process.platform,process.arch,'project settings, browser, tools, microphone, restart, inline waveform, cancel, retry, draft, explicit send and chat switch verified');
   } finally {
     await app?.close().catch(()=>{});
     server.close();server.closeAllConnections();

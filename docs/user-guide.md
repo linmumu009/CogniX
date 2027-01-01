@@ -72,7 +72,7 @@ Antigravity 和 ZCode 均按需独立安装。CogniX 不随包分发，也不会
 
 - **当前连接可用**。保持供应商、模型和协议，并保留目标 CLI 支持的思考强度。
 - **需要另一种协议**。例如从使用百炼 OpenAI Responses 的 Codex 切到 Claude Code，优先选同一供应商已有的 Anthropic Messages 连接。缺少时自动添加对应地域的 Messages 地址，沿用模型 ID、模型目录和加密密钥。原连接仍可使用。
-- **切换到 Antigravity（开发版）**。例如当前使用百炼 `qwen4-max`，从 OpenAI Responses 或 Anthropic Messages 切换时，CogniX 会复用同一供应商的 Chat Completions 连接。缺少时自动补充同域的 `/compatible-mode/v1` 地址，沿用模型 ID、模型目录和加密密钥。如果已经在 Antigravity 中，可直接在模型菜单里点选百炼模型。仅打开菜单不会添加连接。
+- **切换到 Antigravity（0.56.0 起）**。例如当前使用百炼 `qwen4-max`，从 OpenAI Responses 或 Anthropic Messages 切换时，CogniX 会复用同一供应商的 Chat Completions 连接。缺少时自动补充同域的 `/compatible-mode/v1` 地址，沿用模型 ID、模型目录和加密密钥。如果已经在 Antigravity 中，可直接在模型菜单里点选百炼模型。仅打开菜单不会添加连接。
 - **使用 Gemini 模型**。网关同时提供 Responses 和 Gemini API 时，例如将 `https://gateway.example/team/v1/responses` 对应到 `https://gateway.example/team/v1beta`。Gemini CLI 和 Antigravity 可复用同一份 Gemini API 连接。已保存的自定义协议地址会保留，密钥不会转发到其他域名。切换本身不发送模型请求。打开「模型设置 → 连接测试」，核对当前智能体、协议和模型后点击「测试模型」即可验证实际收发，可能产生少量费用。
 - **还没有供应商**。直接进入添加供应商页，协议按目标 CLI 筛选。保存后优先使用同名模型，只有一个可用模型时自动选中。需要自行选择时会打开模型列表。支持原生配置的 CLI 也可以点「使用 CLI 自身配置」。
 - **模型明确不支持、已停用或连接需重新确认**。选择目标 CLI 可用的模型，或添加连接。关闭选择页可留在原对话。当前模型不匹配、同一供应商有其他可用候选时，会先打开模型选择页。没有候选时可沿用智能体已保存的选择或 CLI 配置。账号登录凭据不会复制到 API 连接。
@@ -354,7 +354,7 @@ Step 扩展编辑器的初稿只在发起窗口展示。其他窗口可查看该
 
 ### 智能体与协议
 
-下表列出各智能体支持的自定义 API 连接。ZCode 和 Antigravity 也可沿用原生 CLI 登录。
+下表列出 0.56.0 各智能体支持的自定义 API 连接。ZCode 和 Antigravity 也可沿用原生 CLI 登录。
 
 | 智能体 | 可用的 API 协议 |
 | --- | --- |
@@ -364,7 +364,7 @@ Step 扩展编辑器的初稿只在发起窗口展示。其他窗口可查看该
 | Qwen Code 0.x、DeepSeek Harness | OpenAI Chat Completions、OpenAI Responses、Anthropic Messages、Gemini API |
 | Qwen Code 1.0 Preview | OpenAI Chat Completions、OpenAI Responses |
 | Step Code、ZCode | OpenAI Chat Completions、OpenAI Responses、Anthropic Messages |
-| Antigravity | Gemini API（`/v1beta`）、OpenAI Chat Completions（开发版） |
+| Antigravity | Gemini API（`/v1beta`）、OpenAI Chat Completions（0.56.0 起） |
 
 ### 智能体 API 连接与用量
 
@@ -372,7 +372,7 @@ Step 扩展编辑器的初稿只在发起窗口展示。其他窗口可查看该
 
 - **ZCode** 使用 API 时直接选择模型 ID，例如 `qwen4-max`。仅手动指定原生 CLI 模型时才需要 `供应商ID/模型ID` 写法。CogniX 通过 [ZCode 个人供应商配置](https://github.com/zai-org/ZCode/blob/82a618d43999f50b22115cfba5d602ec2c6b9e8b/packages/provider-node/src/runtime-paths.ts)为每轮生成本机回环地址和临时凭据。转发器只接受指定模型和接口，结束时关闭并清理配置。保存的供应商密钥留在 CogniX 管理的凭据存储中。
 - **Antigravity** 在 [Gemini API 模式](https://antigravity.google/docs/install/)下使用 Gemini 密钥。例如 `gemini-3.1-pro-preview` 对应已验证 CLI 中的 `gemini-3.1-pro`。未声明的模型会在发送前被拦截。
-- **Antigravity 的 Chat Completions 模式（开发版）** 使用 CLI 自带网关。每次运行仅配置选中的模型，CLI 通过本机临时凭据访问该模型。供应商需要为此模型提供 Chat Completions、流式输出和所需工具调用。只提供 Responses 或 Messages 的服务需要另行配置支持 Chat 的网关。切换时保留两种协议共同支持的思考强度，其他情况沿用模型默认值。
+- **Antigravity 的 Chat Completions 模式（0.56.0 起）** 使用 CLI 自带网关。每次运行仅配置选中的模型，CLI 通过本机临时凭据访问该模型。供应商需要为此模型提供 Chat Completions、流式输出和所需工具调用。只提供 Responses 或 Messages 的服务需要另行配置支持 Chat 的网关。切换时保留两种协议共同支持的思考强度，其他情况沿用模型默认值。
 - **流式阅读** 在文字到达后显示标题、强调、列表、代码块和表格。尚未闭合的格式会随下一段文字更新。ZCode 和支持原生引导的 DeepSeek Harness 桌面对话可显示临时正文，历史以最终回复为准。文件、图片及引用操作在本轮结束后按核验结果显示。
 
 从「配置聊天连接」或聊天里的「管理模型」添加供应商时，只显示当前 CLI 版本能使用的协议和预设。全局「桌面设置 → 模型设置」保留所有协议，方便维护供多个智能体共用的供应商。已保存的连接在「连接测试」中会按测试智能体和模型筛选，只有一种兼容协议时自动选中。

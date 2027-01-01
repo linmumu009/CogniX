@@ -6,11 +6,11 @@
 
 CogniX is a desktop workspace for coding, writing, and research on Windows and macOS. Choose a CLI agent, model, and working folder for each conversation.
 
-**[Download the Windows x64 installer 0.55.0](https://github.com/linmumu009/CogniX/releases/download/v0.55.0/CogniX-0.55.0-win-x64-setup.exe)** · [Windows portable ZIP 0.55.0](https://github.com/linmumu009/CogniX/releases/download/v0.55.0/CogniX-0.55.0-win-x64.zip) · [0.55.0 release notes](https://github.com/linmumu009/CogniX/releases/tag/v0.55.0)
+**[Download the Windows x64 installer 0.56.0](https://github.com/linmumu009/CogniX/releases/download/v0.56.0/CogniX-0.56.0-win-x64-setup.exe)** · [Windows portable ZIP 0.56.0](https://github.com/linmumu009/CogniX/releases/download/v0.56.0/CogniX-0.56.0-win-x64.zip) · [0.56.0 release notes](https://github.com/linmumu009/CogniX/releases/tag/v0.56.0)
 
-**macOS preview** · [Apple silicon DMG 0.55.0](https://github.com/linmumu009/CogniX/releases/download/v0.55.0/CogniX-0.55.0-macos-arm64.dmg) · [Intel DMG 0.55.0](https://github.com/linmumu009/CogniX/releases/download/v0.55.0/CogniX-0.55.0-macos-x64.dmg)
+**macOS preview** · [Apple silicon DMG 0.56.0](https://github.com/linmumu009/CogniX/releases/download/v0.56.0/CogniX-0.56.0-macos-arm64.dmg) · [Intel DMG 0.56.0](https://github.com/linmumu009/CogniX/releases/download/v0.56.0/CogniX-0.56.0-macos-x64.dmg)
 
-**New in 0.55.0 · Windows desktop shortcut** · The Windows installer selects **Create a desktop shortcut** by default on first install. Updates keep existing shortcuts and respect your choice if you declined or deleted one. To restore it, run the installer again and select the option.
+**New in 0.56.0 · Antigravity supports Chat Completions** · Switch from Codex or Claude Code and keep the same model on Bailian or another provider that offers Chat Completions for that model.
 
 **Right sidebar** · Click a file link in a reply to open a preview tab next to Summary. Drag to reorder tabs, switch between Markdown and source, or use **+** to open Files, Git and Terminal. Both Mac architectures can convert older update caches locally.
 
@@ -28,19 +28,19 @@ Open Desktop settings to preview, import or export themes and customize colors a
 
 **Switching agents** · Select an installed, available CLI in the composer. Missing CLIs are grayed out. Download them from **Agent management** at the bottom of the menu. CogniX keeps the model and reuses a compatible connection under the same provider, adding a protocol on the same origin when needed. If you have no provider, the setup form opens directly. You can test custom gateway support in Model settings. [Switching rules (Chinese)](docs/user-guide.md#切换智能体后能看到什么)
 
-In the development build, switching from Codex or Claude Code to Antigravity with Bailian’s `qwen4-max` reuses or adds a Chat Completions connection on the same provider and keeps the model ID. Switching back restores the original protocol. Switching alone sends no model request.
+Switching from Codex or Claude Code to Antigravity with Bailian’s `qwen4-max` reuses or adds a Chat Completions connection on the same provider and keeps the model ID. Switching back restores the original protocol. Switching alone sends no model request.
 
 Under **Desktop settings → Model settings → Protocols and endpoints**, a note shows the protocols documented for the API host. Bailian and DeepSeek both offer Responses. Neither currently lists the Gemini API. You can now select OpenAI Responses in the DeepSeek preset. [Provider documentation and protocols (Chinese)](docs/user-guide.md#常见供应商与协议)
 
-**API connections and usage** · ZCode supports OpenAI Chat Completions, Responses and Anthropic Messages. Antigravity supports the Gemini API and, in the development build, OpenAI Chat Completions. Both retain native sign-in. Markdown renders as replies arrive. In **Desktop settings → Accounts and connections → Account, plan and limits**, choose a period to see locally recorded token usage for the current API connection. [Setup and coverage (Chinese)](docs/user-guide.md#智能体-api-连接与用量)
+**API connections and usage** · ZCode supports OpenAI Chat Completions, Responses and Anthropic Messages. Antigravity supports the Gemini API and OpenAI Chat Completions. Both retain native sign-in. Markdown renders as replies arrive. In **Desktop settings → Accounts and connections → Account, plan and limits**, choose a period to see locally recorded token usage for the current API connection. [Setup and coverage (Chinese)](docs/user-guide.md#智能体-api-连接与用量)
 
 **Input history and file actions** · In the composer, press ↑ to recall your earlier messages in this chat, ↓ to move forward, or Esc to restore your draft. Review the permission modes available for each CLI, change supported modes during a run or choose a mode for the next manual send. Click verified files to preview them, or right-click to open, reveal, save a copy or copy the path. [Behavior and limitations (Chinese)](docs/user-guide.md#运行中的批准与文件操作)
 
-**Updating from versions 0.46.0 through 0.54.0** · CogniX checks on startup. Download the update from the sidebar and select **Restart to update**, or go to **Desktop settings → App maintenance** to check for updates, read release notes or enable automatic downloads. CogniX selects the package for your installation and architecture and waits for you to restart. **If you use 0.45.0 or earlier, install this release manually once.**
+**Updating from versions 0.46.0 through 0.55.0** · CogniX checks on startup. Download the update from the sidebar and select **Restart to update**, or go to **Desktop settings → App maintenance** to check for updates, read release notes or enable automatic downloads. CogniX selects the package for your installation and architecture and waits for you to restart. **If you use 0.45.0 or earlier, install this release manually once.**
 
 **Incremental updates and resumable downloads** · Both Windows editions and both Mac architectures can reuse a cached installer and download just the changes. The update dialog shows transfer size and savings. Clients running 0.50.0 or earlier still need a full download for their first upgrade. [Measurements and requirements (Chinese)](docs/incremental-updates.md)
 
-Both Mac architectures prefer ZIP updates from 0.54.0 to 0.55.0. CogniX can convert a matching cached DMG locally before applying the patch. For manual installation, download the DMG. [Cache migration tests (Chinese)](docs/mac-update-study.md)
+Both Mac architectures prefer ZIP updates from 0.55.0 to 0.56.0. CogniX can convert a matching cached DMG locally before applying the patch. For manual installation, download the DMG. [Cache migration tests (Chinese)](docs/mac-update-study.md)
 
 **New in 0.45.0** · Duplicate providers and choose which protocols each model can use. The model picker groups models by provider and explains why some are unavailable. Claude Code displays streaming text as it arrives.
 

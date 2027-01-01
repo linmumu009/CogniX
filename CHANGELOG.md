@@ -1,6 +1,6 @@
 # 更新记录
 
-## 未发布
+## 0.56.0 · 2027-01-01
 
 - Antigravity 新增 OpenAI Chat Completions 连接。使用百炼等供应商从 Codex 或 Claude Code 切换时，优先复用或按需补充同一供应商的 Chat 连接，保留模型 ID 和兼容的思考强度。已在 Antigravity 中时也可直接从模型菜单选择，打开菜单不会改动设置。
 - Chat 连接通过 Antigravity 原生网关收发消息和工具调用。每轮使用独立的本机临时凭据，原生 Google 登录和 Gemini API 配置各自保留。

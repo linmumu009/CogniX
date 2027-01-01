@@ -6,6 +6,8 @@
 
 ## 怎样选择下一步，怎样发现自己判断错了
 
+[新模型还需要旧的提示和流程吗？](research/harness/README.md) · [七个项目和论文](research/harness/EVIDENCE.md) · [架构设计与反驳](research/harness/DESIGN.md) · [换模型后的对照试验草案](research/harness/MODEL-UPGRADE.md)
+
 [第十二阶段模型主导的循环](MODEL-AGENT.md) · [本地参考函数示例](model_agent/conditional/example.json) · [在线试验约定](checks/twelve/PROTOCOL.md)
 
 模型可以自己出题、提出两个实现、查看实测反例并改稿。授权冲突由主机拦截，已确认的行为成为后续版本的必测项。还可以试用事后新增的条件交付动作，让模型在观测前明确委托一次选择。两项离线示例均只写入新副本。

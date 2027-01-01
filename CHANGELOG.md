@@ -2,6 +2,8 @@
 
 ## 独立智能体 · 2027-01-01
 
+- 发布[模型升级后的架构取舍研究](standalone-agent/research/harness/README.md)。三个线程分别完成七个项目与论文核查、八项跨领域假设和交接试验。复算第十阶段 192 条路径，核对 522 条交接试验记录，发现“仅有一种查法才自动执行”会推迟取得现成反例。另做两种顺序各十轮预测重放，前缀复用减少 25% 求值但未带来稳定加速。新增[换模型后的盲测草案](standalone-agent/research/harness/MODEL-UPGRADE.md)。未使用新的桌面模型额度，正式 CLI 保持原状。
+
 - 新增[第十二阶段模型主导的独立循环](standalone-agent/MODEL-AGENT.md)。模型自己生成程序与实验，主机在读取前记录预测，保留已确认的反例，拦截强制来源冲突。桌面端 8 次模型请求完成四组试验，三组交付通过两个引擎的 46 个留出样本，一组停交。首轮筛选得到相同结论。另加可选的条件交付与本地 JS 来源，离线推演复现相同版本和停交结果，来源读取从 69 次降至 54 次。保留唯一通过稿仍可能出错的反例。
 
 - 发布独立 Agent [第十一阶段研究报告](standalone-agent/DELIBERATION.md)、[交互选问和纠错](standalone-agent/DELIBERATION.html)及[离线复核与单例重放](standalone-agent/DELIBERATION-REPLAY.md)。主盲测只查分歧与多步决策均通过 22/24，少问 32 次。[Unicode 专项](standalone-agent/checks/eleven_witness/results.json)在同一题的四种配置各试 16 组新输入，32 次保留正确稿、32 次纠正错误，其中 30 次推翻四份模型代码都认同的预测。规则实现由实验作者提供。独立目录 622 项 Python 测试和连接模块 10 项模拟测试通过，查看器在四种宽度复现主实验和专项记录。

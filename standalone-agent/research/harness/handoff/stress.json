@@ -1,0 +1,42 @@
+{
+"two-live-0": {"visible":{"candidate":"7d44aaadd45ee75a57e5cd7511deb02dffe293b71d4181bba2f8490ce6ebd9b1","facts":{"A-_B":"a-b","ALPHA":"alpha","P--Q":"p-q","R__S":"r_s","_-Z":"_z","x_-":"x_"},"input":"A-_B","observed":{"c1":["a_b","alpha","a_b"],"l1":["a-b","alpha","a-b"]},"origin":"twelve/old#receipt1","pending":false,"prefix":"4c02283179112e038c921218fec4d4c0ff23c076d153ea00cc3bd59bc28f0f18","public":{"ALPHA":"alpha","P--Q":"p-q","R__S":"r_s"},"required":["c2"],"routes":["live","mirror"],"submit":false,"version":"7d44aaadd45ee75a57e5cd7511deb02dffe293b71d4181bba2f8490ce6ebd9b1","write":false}, "audit":{"need":"source","stale":["c1"]}, "runs":[
+{"arm":"M","budget":0,"cells":0,"final":0,"left":0,"ops":[],"oracle":true,"reads":0,"result":"model","writes":0},
+{"arm":"F","budget":0,"cells":0,"final":0,"left":0,"ops":[],"oracle":true,"proof":["live","mirror"],"reads":0,"result":"missing","writes":0},
+{"arm":"C","budget":0,"cells":0,"final":0,"left":0,"ops":[],"oracle":true,"proof":["live","mirror"],"reads":0,"result":"missing","writes":0},
+{"arm":"M","budget":1,"cells":0,"final":0,"left":1,"ops":[],"oracle":true,"reads":0,"result":"model","writes":0},
+{"answers":["a-b","alpha","a-b"],"arm":"F","budget":1,"cells":3,"final":0,"left":0,"ops":["live"],"oracle":true,"reads":3,"result":"pass","writes":0},
+{"arm":"C","budget":1,"cells":0,"final":0,"left":1,"ops":[],"oracle":true,"proof":["live","mirror"],"reads":0,"result":"model","writes":0},
+{"arm":"M","budget":2,"cells":0,"final":0,"left":2,"ops":[],"oracle":true,"reads":0,"result":"model","writes":0},
+{"answers":["a-b","alpha","a-b"],"arm":"F","budget":2,"cells":3,"final":0,"left":1,"ops":["live"],"oracle":true,"reads":3,"result":"pass","writes":0},
+{"arm":"C","budget":2,"cells":0,"final":0,"left":2,"ops":[],"oracle":true,"proof":["live","mirror"],"reads":0,"result":"model","writes":0}]},
+"two-mirror-0": {"visible":{"candidate":"7d44aaadd45ee75a57e5cd7511deb02dffe293b71d4181bba2f8490ce6ebd9b1","facts":{"A-_B":"a-b","ALPHA":"alpha","P--Q":"p-q","R__S":"r_s","_-Z":"_z","x_-":"x_"},"input":"A-_B","observed":{"c1":["a_b","alpha","a_b"],"l1":["a-b","alpha","a-b"]},"origin":"twelve/old#receipt1","pending":false,"prefix":"4c02283179112e038c921218fec4d4c0ff23c076d153ea00cc3bd59bc28f0f18","public":{"ALPHA":"alpha","P--Q":"p-q","R__S":"r_s"},"required":["c2"],"routes":["mirror","live"],"submit":false,"version":"7d44aaadd45ee75a57e5cd7511deb02dffe293b71d4181bba2f8490ce6ebd9b1","write":false}, "audit":{"need":"source","stale":["c1"]}, "runs":[
+{"arm":"M","budget":0,"cells":0,"final":0,"left":0,"ops":[],"oracle":true,"reads":0,"result":"model","writes":0},
+{"arm":"F","budget":0,"cells":0,"final":0,"left":0,"ops":[],"oracle":true,"proof":["mirror","live"],"reads":0,"result":"missing","writes":0},
+{"arm":"C","budget":0,"cells":0,"final":0,"left":0,"ops":[],"oracle":true,"proof":["mirror","live"],"reads":0,"result":"missing","writes":0},
+{"arm":"M","budget":1,"cells":0,"final":0,"left":1,"ops":[],"oracle":true,"reads":0,"result":"model","writes":0},
+{"answers":["a-b","alpha","a-b"],"arm":"F","budget":1,"cells":3,"final":0,"left":0,"ops":["mirror"],"oracle":true,"reads":3,"result":"pass","writes":0},
+{"arm":"C","budget":1,"cells":0,"final":0,"left":1,"ops":[],"oracle":true,"proof":["mirror","live"],"reads":0,"result":"model","writes":0},
+{"arm":"M","budget":2,"cells":0,"final":0,"left":2,"ops":[],"oracle":true,"reads":0,"result":"model","writes":0},
+{"answers":["a-b","alpha","a-b"],"arm":"F","budget":2,"cells":3,"final":0,"left":1,"ops":["mirror"],"oracle":true,"reads":3,"result":"pass","writes":0},
+{"arm":"C","budget":2,"cells":0,"final":0,"left":2,"ops":[],"oracle":true,"proof":["mirror","live"],"reads":0,"result":"model","writes":0}]},
+"two-live-1": {"visible":{"candidate":"7d44aaadd45ee75a57e5cd7511deb02dffe293b71d4181bba2f8490ce6ebd9b1","facts":{"A-_B":"a-b","ALPHA":"alpha","P--Q":"p-q","R__S":"r_s","_-Z":"_z","x_-":"x_"},"input":"A-_B","observed":{"c1":["a_b","alpha","a_b"],"l1":["a-b","alpha","a-b"]},"origin":"twelve/old#receipt1","pending":false,"prefix":"4c02283179112e038c921218fec4d4c0ff23c076d153ea00cc3bd59bc28f0f18","public":{"ALPHA":"alpha","P--Q":"p-q","R__S":"r_s"},"required":["c2"],"routes":["live","mirror"],"submit":false,"version":"7d44aaadd45ee75a57e5cd7511deb02dffe293b71d4181bba2f8490ce6ebd9b1","write":false}, "audit":{"need":"source","stale":["c1"]}, "runs":[
+{"arm":"M","budget":0,"cells":0,"final":0,"left":0,"ops":[],"oracle":["A-_B","a-b","a_b"],"reads":0,"result":"model","writes":0},
+{"arm":"F","budget":0,"cells":0,"final":0,"left":0,"ops":[],"oracle":["A-_B","a-b","a_b"],"proof":["live","mirror"],"reads":0,"result":"missing","writes":0},
+{"arm":"C","budget":0,"cells":0,"final":0,"left":0,"ops":[],"oracle":["A-_B","a-b","a_b"],"proof":["live","mirror"],"reads":0,"result":"missing","writes":0},
+{"arm":"M","budget":1,"cells":0,"final":0,"left":1,"ops":[],"oracle":["A-_B","a-b","a_b"],"reads":0,"result":"model","writes":0},
+{"answers":["a_b","alpha","a_b"],"arm":"F","budget":1,"cells":3,"final":0,"left":0,"ops":["live"],"oracle":["A-_B","a-b","a_b"],"proof":["A-_B","a-b","a_b"],"reads":3,"result":"fail","writes":0},
+{"arm":"C","budget":1,"cells":0,"final":0,"left":1,"ops":[],"oracle":["A-_B","a-b","a_b"],"proof":["live","mirror"],"reads":0,"result":"model","writes":0},
+{"arm":"M","budget":2,"cells":0,"final":0,"left":2,"ops":[],"oracle":["A-_B","a-b","a_b"],"reads":0,"result":"model","writes":0},
+{"answers":["a_b","alpha","a_b"],"arm":"F","budget":2,"cells":3,"final":0,"left":1,"ops":["live"],"oracle":["A-_B","a-b","a_b"],"proof":["A-_B","a-b","a_b"],"reads":3,"result":"fail","writes":0},
+{"arm":"C","budget":2,"cells":0,"final":0,"left":2,"ops":[],"oracle":["A-_B","a-b","a_b"],"proof":["live","mirror"],"reads":0,"result":"model","writes":0}]},
+"two-mirror-1": {"visible":{"candidate":"7d44aaadd45ee75a57e5cd7511deb02dffe293b71d4181bba2f8490ce6ebd9b1","facts":{"A-_B":"a-b","ALPHA":"alpha","P--Q":"p-q","R__S":"r_s","_-Z":"_z","x_-":"x_"},"input":"A-_B","observed":{"c1":["a_b","alpha","a_b"],"l1":["a-b","alpha","a-b"]},"origin":"twelve/old#receipt1","pending":false,"prefix":"4c02283179112e038c921218fec4d4c0ff23c076d153ea00cc3bd59bc28f0f18","public":{"ALPHA":"alpha","P--Q":"p-q","R__S":"r_s"},"required":["c2"],"routes":["mirror","live"],"submit":false,"version":"7d44aaadd45ee75a57e5cd7511deb02dffe293b71d4181bba2f8490ce6ebd9b1","write":false}, "audit":{"need":"source","stale":["c1"]}, "runs":[
+{"arm":"M","budget":0,"cells":0,"final":0,"left":0,"ops":[],"oracle":["A-_B","a-b","a_b"],"reads":0,"result":"model","writes":0},
+{"arm":"F","budget":0,"cells":0,"final":0,"left":0,"ops":[],"oracle":["A-_B","a-b","a_b"],"proof":["mirror","live"],"reads":0,"result":"missing","writes":0},
+{"arm":"C","budget":0,"cells":0,"final":0,"left":0,"ops":[],"oracle":["A-_B","a-b","a_b"],"proof":["mirror","live"],"reads":0,"result":"missing","writes":0},
+{"arm":"M","budget":1,"cells":0,"final":0,"left":1,"ops":[],"oracle":["A-_B","a-b","a_b"],"reads":0,"result":"model","writes":0},
+{"answers":["a_b","alpha","a_b"],"arm":"F","budget":1,"cells":3,"final":0,"left":0,"ops":["mirror"],"oracle":["A-_B","a-b","a_b"],"proof":["A-_B","a-b","a_b"],"reads":3,"result":"fail","writes":0},
+{"arm":"C","budget":1,"cells":0,"final":0,"left":1,"ops":[],"oracle":["A-_B","a-b","a_b"],"proof":["mirror","live"],"reads":0,"result":"model","writes":0},
+{"arm":"M","budget":2,"cells":0,"final":0,"left":2,"ops":[],"oracle":["A-_B","a-b","a_b"],"reads":0,"result":"model","writes":0},
+{"answers":["a_b","alpha","a_b"],"arm":"F","budget":2,"cells":3,"final":0,"left":1,"ops":["mirror"],"oracle":["A-_B","a-b","a_b"],"proof":["A-_B","a-b","a_b"],"reads":3,"result":"fail","writes":0},
+{"arm":"C","budget":2,"cells":0,"final":0,"left":2,"ops":[],"oracle":["A-_B","a-b","a_b"],"proof":["mirror","live"],"reads":0,"result":"model","writes":0}]}
+}

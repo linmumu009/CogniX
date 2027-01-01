@@ -14,71 +14,54 @@ const exec = require('node:util').promisify(require('node:child_process').execFi
 const {install,processes,digest} = require('./rehearse-client-release.cjs');
 const {repository,releaseAPI,compare} = require('../desktop/maintenance.cjs');
 const {downloadAsset,suffixes,macZipSuffixes} = require('../desktop/client-release.cjs');
-const {verifyIncremental,oldMacZip} = require('./verify-incremental-update.cjs');
+const {verifyIncremental} = require('./verify-incremental-update.cjs');
 const {version} = require('../package.json');
-const previous = '0.52.0';
+const previous = '0.53.0';
 const kind = process.argv[2];
 const live = process.argv.includes('--live');
 const incremental = live || process.argv.includes('--delta');
 const mac = process.platform === 'darwin';
 const pinned = {
-  installer:[183377578,'4c888493629fa13f814b894cb962c83c71bddd96f7d9bfb13f2b16234a6701d0'],
-  portable:[206571178,'a3fb6f30863426e5204c7b312cd46d4f8683ca51ba1c399323bdc71b75430860'],
-  arm64:[199630652,'5b3320e33de09ce66ca668b56a0d5a792cd6675ddac2a945e22fe29d1ab249b4'],
-  x64:[210242339,'489af8c35dd2d8c4033b76e150ca6609723219c309194b27cf2302a69206923e'],
+  installer:[183890895,'d1639defc002b0564e4f39d9417859a6c7fdfc6f3639a736b923604ee6a54ff3'],
+  portable:[207115195,'94ffe424ee1ffe8b5608df4947f43ae549638a561c6a131a39418f3d48f2c0a1'],
+  arm64:[201598367,'118a60efca60dd13227d1e4a6bd73658249d27fa5932dbde8bb3a6d0f4f2bdef'],
+  x64:[206402345,'9a71eb117b01fc53e47bf75f65311766980a82838817887e9ab529abed5dee95'],
+};
+const pinnedZip = {
+  arm64:[170389880,'cea9991e64099dc4840a897ddaf23d50ab9c6294a5ace2ae70a4273d8bff9913'],
+  x64:[179960879,'3cb0fb364971dbc63eb990e98a123bac4b060447d713a455039addbba2e1b38d'],
 };
 const filename = v => 'CogniX-'+v+'-'+suffixes[kind];
 const url = v => repository+'/releases/download/v'+v+'/'+filename(v);
 const json = async file => JSON.parse(await fs.readFile(file,'utf8'));
 
-// 0.52.0 only accepts a DMG. Exercise both transfers in separate profiles so
-// downloading a partial or a full DMG cannot falsely satisfy the ZIP check.
+// Build the ZIP patch from the actual previous GitHub ZIP. Test the patch
+// with both cache formats, then let the installed client migrate a DMG on its own.
 async function checkMacZip({directory,temp,file,sha256,assets,suffix}) {
   const name='CogniX-'+version+'-'+macZipSuffixes[kind];
   const candidate=path.join(directory,name);
-  const size=(await fs.stat(candidate)).size;
+  const bytes=(await fs.stat(candidate)).size;
   const sha=await digest(candidate);
   const zipUrl=repository+'/releases/download/v'+version+'/'+name;
-  if (live) {
-    // Exercise the new downloader on the public feed as well as the original
-    // unmodified 0.52.0 application below. Only the old DMG is in this cache.
-    const {ClientUpdates}=require('../desktop/client-updates.cjs');
-    const userData=path.join(temp,'public-zip');
-    const cache=path.join(userData,'client-updates','packages');
-    await fs.mkdir(cache,{recursive:true});
-    await fs.copyFile(file,path.join(cache,filename(previous)),fs.constants.COPYFILE_EXCL);
-    await fs.writeFile(path.join(userData,'client-updates','settings.json'),JSON.stringify({
-      autoDownload:true,lastTransfer:{sha256,transferMode:'full',downloadedBytes:pinned[kind][0],resumedBytes:0}
-    }));
-    const client=new ClientUpdates({packaged:true,userData,currentVersion:previous});
-    try {
-      await client.initial;
-      await client.check(false);
-      await client.pendingDownload;
-      const state=client.snapshot();
-      assert.equal(state.phase,'ready',JSON.stringify(state));
-      assert.equal(state.version,version);
-      assert.equal(state.transferMode,'delta');
-      assert.equal(state.downloadedBytes,(await fs.stat(candidate+suffix)).size);
-      assert.equal(state.resumedBytes,0);
-      assert.equal(client.target?.delta?.sha256,await digest(candidate+suffix));
-      assert.equal(await digest(path.join(cache,name)),sha);
-      console.log('PASS public ZIP',JSON.stringify({kind,previous,version,full:size,downloaded:state.downloadedBytes,
-        saved:size-state.downloadedBytes,sha256:sha}));
-    } finally {await client.close();}
-    return;
-  }
-  if (incremental) {
-    const base=await oldMacZip({file,sha256,kind,previous,directory:temp});
+  const patch=candidate+suffix;
+  if (incremental && !live) {
+    const old='CogniX-'+previous+'-'+macZipSuffixes[kind];
+    const [size,hash]=pinnedZip[kind];
+    const base=await downloadAsset({fetchImpl:fetch,directory:path.join(temp,'baseline'),
+      signal:new AbortController().signal,target:{name:old,url:repository+'/releases/download/v'+previous+'/'+old,size,sha256:hash},
+      progress:()=>{},verifying:()=>console.log('Checking published ZIP',old,hash)});
     const result=await verifyIncremental({base,candidate,kind,previous,current:version,directory,
       legacyBase:{file,sha256},legacyAssets:assets});
     assert.ok(result,'No smaller ZIP delta produced');
-    assert.equal(result.patch,candidate+suffix);
+    assert.equal(result.patch,patch);
     assert.equal(result.sha256,sha);
     assets.push({name:name+suffix,browser_download_url:zipUrl+suffix,state:'uploaded',
       size:result.delta.size,digest:'sha256:'+result.delta.sha256});
   }
-  assets.push({name,browser_download_url:zipUrl,state:'uploaded',size,digest:'sha256:'+sha});
+  assets.push({name,browser_download_url:zipUrl,state:'uploaded',size:bytes,digest:'sha256:'+sha});
+  const patchBytes=incremental ? (await fs.stat(patch)).size : undefined;
+  if (incremental) assert.ok(patchBytes>0 && patchBytes<bytes);
+  return {candidate,sha,bytes,patch,patchBytes};
 }
 
 function guardRunner() {
@@ -117,8 +100,10 @@ async function verify() {
     patchBytes=(await fs.stat(patch)).size;
     assert.ok(patchBytes>0 && patchBytes<bytes);
   }
-  if (mac) await checkMacZip({directory:path.dirname(candidate),temp,file,sha256,assets,suffix});
-  await exerciseUpgrade({temp,file,version,previous,candidate,sha,bytes,assets,patch,patchBytes,incremental,live});
+  const target=mac ? await checkMacZip({directory:path.dirname(candidate),temp,file,sha256,assets,suffix})
+    : {candidate,sha,bytes,patch,patchBytes};
+  await exerciseUpgrade({temp,file,version,previous,assets,...target,incremental,live});
+
 }
 
 // Ordinary release verification uses the previous app's own updater. The
@@ -144,7 +129,7 @@ async function exerciseUpgrade({temp,file,version,previous,candidate,sha,bytes,a
   const metadata = path.join(program,mac?'Contents/Resources':'','distribution.json');
   assert.equal((await json(metadata)).version,previous);
   await fs.mkdir(cache,{recursive:true});
-  const lastTransfer=replay ? {sha256:await digest(file),transferMode:'full',downloadedBytes:(await fs.stat(file)).size,resumedBytes:0} : undefined;
+  const lastTransfer=mac && incremental ? {sha256:await digest(file),transferMode:'full',downloadedBytes:(await fs.stat(file)).size,resumedBytes:0} : undefined;
   await fs.writeFile(path.join(cache,'settings.json'),JSON.stringify({autoDownload:true,lastTransfer}));
   await fs.writeFile(path.join(profile,'desktop-navigation.json'),JSON.stringify({
     hotkey:'',theme:'dark',tray:false,language:'zh-CN',notifications:false}));
@@ -235,9 +220,10 @@ async function exerciseUpgrade({temp,file,version,previous,candidate,sha,bytes,a
     assert.equal(ready.resumedBytes,0);
     assert.equal(ready.size,bytes);
     assert.equal(await digest(path.join(packages,name)),sha);
-    if (mac && replay) {
+    if (mac && incremental) {
       const migrated=path.join(packages,'CogniX-'+previous+'-'+macZipSuffixes[kind]);
-      assert.equal(await digest(migrated),await digest(path.join(path.dirname(candidate),path.basename(migrated))));
+      const expected=replay ? await digest(path.join(path.dirname(candidate),path.basename(migrated))) : pinnedZip[kind][1];
+      assert.equal(await digest(migrated),expected);
       console.log('PASS cached DMG migrated to verified ZIP',kind);
     }
     console.log('PASS packaged transfer',JSON.stringify({kind,live,previous,version,mode:ready.transferMode,

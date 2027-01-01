@@ -1,9 +1,11 @@
 'use strict';
 
-// node scripts/verify-mac-project-threads.cjs [--tools-only | --desktop | --pairs] [--agent=codex]
+// node scripts/verify-mac-project-threads.cjs [--tools-only | --desktop | --pairs | --managed-batch] [--agent=codex]
 // Install each verified CLI version once in an isolated temporary library.
 // The downloads below are publisher binaries. Model calls are loopback-only.
 const {execFileSync} = require('node:child_process');
+const {setTimeout:delay} = require('node:timers/promises');
+const {ReleaseUnavailable} = require('../desktop/harness-network.cjs');
 const path = require('node:path');
 const fs = require('node:fs/promises');
 const {bridgePaths} = require('../desktop/bridge.cjs');
@@ -90,7 +92,19 @@ function setup(home) {
 }
 
 async function installBuild(paths,id,asset) {
-  const install=()=>provisionRuntime(paths,id,asset.channel?'official-update':'install',asset,null,()=>{});
+  const install=async()=>{
+    // A hosted runner can lose the publisher connection mid-transfer.
+    // Retry only transport errors, using the same URL and pinned digest.
+    for (let attempt=1;;attempt++) {
+      try {return await provisionRuntime(paths,id,asset.channel?'official-update':'install',asset,null,()=>{});}
+      catch (error) {
+        if (!(error instanceof ReleaseUnavailable) || attempt>=3 ||
+            /HTTP 4(?!08|29)/.test(error.message)) throw error;
+        console.warn('Retrying official CLI download',id,asset.version,attempt,error.message);
+        await delay(attempt*3000);
+      }
+    }
+  };
   try {await install();}
   catch (error) {
     // A cold Step Code --help sometimes hits the 30 s process timeout
@@ -105,19 +119,29 @@ async function installBuild(paths,id,asset) {
 
 // Keep the two channel builds of each CLI in different libraries. Only
 // install the published channel samples, never modify the user's CLI paths.
-async function verifyPairs() {
+async function verifyPairs(managedBatch=false) {
   const {samples,verifyPairs:run}=require('./verify-project-thread-pairs.cjs');
   const temp=await fs.realpath('/tmp');
   const home=await fs.mkdtemp(path.join(temp,'cx-matrix-'));
   try {
     const slots=[setup(path.join(home,'a')),setup(path.join(home,'b'))];
     for (const [id,asset] of releases(false)) {
+      if (managedBatch && !['codex','claude','qwen','antigravity'].includes(id)) continue;
       const index=samples[id].indexOf(asset.version);
       if (index<0) continue;
       console.log('Preparing',process.arch,id,asset.version);
       await installBuild(slots[index],id,asset);
     }
-    await run(slots.map(paths=>paths.env.COGNIX_USER_HARNESS_DIR),true);
+    const libraries=slots.map(paths=>paths.env.COGNIX_USER_HARNESS_DIR);
+    if (managedBatch) {
+      // Antigravity has a single sample. Reuse that same verified install
+      // for the exclusion check when testing the preview agents.
+      const {verify}=require('./verify-managed-thread-batch.cjs');
+      await verify([libraries[0]]);
+      await fs.cp(path.join(libraries[0],'antigravity'),path.join(libraries[1],'antigravity'),
+        {recursive:true,verbatimSymlinks:true,errorOnExist:true,force:false});
+      await verify([libraries[1]]);
+    } else await run(libraries,true);
   } finally {
     if (path.dirname(home)===temp && path.basename(home).startsWith('cx-matrix-') && await fs.realpath(home)===home)
       await fs.rm(home,{recursive:true,force:true,maxRetries:4});
@@ -127,6 +151,7 @@ async function verifyPairs() {
 async function main() {
   if (process.platform!=='darwin' || !['x64','arm64'].includes(process.arch)) throw new Error('Requires macOS on Intel or Apple silicon');
   if (process.argv.includes('--pairs')) return verifyPairs();
+  if (process.argv.includes('--managed-batch')) return verifyPairs(true);
   const toolsOnly=process.argv.includes('--tools-only');
   const agent=process.argv.find(item=>item.startsWith('--agent='))?.slice('--agent='.length);
   const selected=releases(toolsOnly).filter(([id])=>agent===undefined || agent===id);

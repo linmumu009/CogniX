@@ -34,15 +34,16 @@ window.CognixProjectThreads = (() => {
   function snapshot(chat) {
     const installed = availability.get(chat.harness);
     return JSON.stringify([chat.id,chat.headId,...turnRoute(chat),chatConnection(chat.providerId)?.revision,
-      installed?.version,installed?.update?.channel,installed?.available,chat.archived,chat.sealed,
+      installed?.version,installed?.update?.channel,installed?.available,installed?.cognixInstalled,chat.archived,chat.sealed,
       chat.id && CognixApproval.composerMode(chat,[],{peek:true}).mode]);
   }
+  const managed = id => harnessAvailable(id) && availability.get(id)?.cognixInstalled === true;
   function choices(chat) {
     return providers.map(({id,name}) => {
       const r = route(chat,id);
       const connection = chatConnection(r.providerId);
       return {id,name,snapshot:snapshot(r),model:[connection?.name,r.model].filter(Boolean).join(' / ') || t('CLI 默认','CLI default'),
-        disabled:!harnessAvailable(id) || Boolean(chatRouteIssue(r,connection))};
+        disabled:!managed(id) || Boolean(chatRouteIssue(r,connection)) || approval(r,approval(chat)).invalid};
     });
   }
 
@@ -80,9 +81,17 @@ window.CognixProjectThreads = (() => {
   }
 
   function intercept(chat,text) {
-    if (!chat.projectId || chat.sideChat || chat.draftAssistant) return false;
     const intent = CognixProjectThreadIntent.parse(text);
     if (!intent) return false;
+    if (!chat.projectId || chat.sideChat || chat.draftAssistant) {
+      if (!intent.distinct && !intent.include?.length && !intent.exclude?.length && !intent.unresolved) return false;
+      notice(t('请在普通项目对话中分配智能体。','Choose agents from a regular project chat.'));
+      return true;
+    }
+    if (window.CognixPrivacy?.settings.internalThreads === false) {
+      notice(t('项目线程协作已关闭，请在隐私与数据中开启。','Enable project threads in Privacy and data.'));
+      return true;
+    }
     if (!available(chat)) {
       notice(t('请在启用历史记录的普通项目对话中发起独立线程。','Start in a project chat with history enabled.'));
       return true;
@@ -122,7 +131,7 @@ window.CognixProjectThreads = (() => {
       const c = item.chat;
       return (item.create ? !state.chats.some(x => x.id === c.id) : available(c)) &&
         !activeIn(c.id) && snapshot(c) === item.expected &&
-        harnessAvailable(c.harness) && !chatRouteIssue(c) && (!item.prepared || item.prepared.valid()) &&
+        managed(c.harness) && !chatRouteIssue(c) && (!item.prepared || item.prepared.valid()) &&
         (source === c || (item.create ? graph.related(source,c) : graph.canFollow(state.chats,source,c)));
     });
   }
@@ -148,7 +157,7 @@ window.CognixProjectThreads = (() => {
     };
   }
 
-  async function submit(chat,{prompt,originalText,harness,targetChatId,count = 1,direct = false},onError) {
+  async function submit(chat,{prompt,originalText,harness,harnesses,exclude=[],targetChatId,count = 1,direct = false},onError) {
     const reject = message => {
       if (onError) onError(message);
       else notice(message,{tone:'error'});
@@ -164,27 +173,35 @@ window.CognixProjectThreads = (() => {
 
     const target = targetChatId && targets(chat).find(item => item.id === targetChatId);
     if (targetChatId && !target) return reject(changed());
-    const agent = target?.harness || harness || chat.harness;
-    if (!providers.some(p => p.id === agent) || !harnessAvailable(agent)) return reject(harnessUnavailableMessage(agent));
-    const choice = target || route(chat,agent);
-    const issue = chatRouteIssue(chat) || chatRouteIssue(choice);
-    if (issue) return reject(issue.text);
+    const agents = harnesses || Array(count).fill(target?.harness || harness || chat.harness);
+    if (!Array.isArray(agents) || agents.length!==count ||
+        harnesses && (target || new Set(agents).size!==count) || agents.some(id=>exclude.includes(id))) return reject(changed());
+    const routes=[];
+    for (const id of agents) {
+      if (!providers.some(p=>p.id===id) || !managed(id)) return reject(harnessUnavailableMessage(id));
+      const choice = target || route(chat,id);
+      const issue = chatRouteIssue(chat) || chatRouteIssue(choice);
+      if (issue) return reject(issue.text);
+      routes.push(choice);
+    }
+    if (!managed(chat.harness) || window.CognixPrivacy?.settings.internalThreads === false) return reject(changed());
     const source = job(chat);
-    const children = target ? [job(target)] : Array.from({length:count},(_,i) => {
+    const children = target ? [job(target)] : routes.map((choice,i) => {
       const c = createChat({...choice,projectId:chat.projectId,cwd:chat.cwd});
       c.scene = chat.scene || 'work';
-      if (count > 1) c.title = (i+1)+' · '+prompt.trim().replace(/\s+/g,' ').slice(0,40);
+      if (count > 1) c.title = (harnesses ? provider(choice.harness).name : i+1)+' · '+prompt.trim().replace(/\s+/g,' ').slice(0,40);
       return job(c,true);
     });
     const jobs = [source,...children];
     const link = ({chatId,replyId}) => ({chatId,replyId});
-    const group = {replyId:source.replyId,targets:children.map(({chatId,replyId,runId,headId,create}) =>
-      ({chatId,replyId,runId,headId,create}))};
+    const group = {replyId:source.replyId,targets:children.map(({chatId,replyId,runId,headId,create,chat}) =>
+      ({chatId,replyId,runId,headId,create,harness:chat.harness})),sourceHarness:chat.harness,
+      ...(harnesses && {distinct:true})};
     // A reviewed command may have been redacted or re-routed. Its old text
     // serves only as a draft guard, never as input to the summarizing agent.
     const text = direct ? originalText : (target ? t('向关联对话追问','Ask the linked chat') :
       t('在此项目新建独立线程并提问','Ask in a new project thread')+(count > 1 ? ' × '+count : ''))+
-      ' · '+provider(agent).name+'\n'+prompt;
+      ' · '+[...new Set(agents)].map(id=>provider(id).name).join(' / ')+'\n'+prompt;
     source.links = children.map(link);
     source.consumeDraft = originalText !== undefined;
     const limit = approval(chat);

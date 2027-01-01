@@ -129,8 +129,8 @@ const runRequest = shape({...runFields,...contextFields,chatId:id,sessionId:opti
   browserTool:optional(shape({tabId:id,grantId:id,origin:nonblank(2048)})),browserToolRegistered:optional(bool),
   researchMode:optional(oneOf('live','disabled')),resetReasoningEffort:optional(bool),previousUsage:optional(tokenCounts)});
 const temporaryRequest = shape({...runFields,providerId:nonblank(256),model:nonblank(256)});
-const threadGroup = shape({replyId:id,targets:list(shape({
-  chatId:id,runId:id,replyId:id,headId:nullable(id),create:bool,
+const threadGroup = shape({replyId:id,sourceHarness:optional(harness),distinct:optional(bool),targets:list(shape({
+  chatId:id,runId:id,replyId:id,headId:nullable(id),create:bool,harness:optional(harness),
 }),4)});
 const reserve = shape({runId:id,chatId:id,replay:optional(bool),headId:optional(nullable(id)),queueId:optional(nullable(id)),
   queueText:optional(bounded(32000)),threadGroup:optional(threadGroup)});

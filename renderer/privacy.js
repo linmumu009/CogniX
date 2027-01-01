@@ -269,7 +269,7 @@ window.CognixPrivacy = (() => {
       if (counts && Number.isInteger(counts.chats))
         label(totals,'{chats} 段对话 · {projects} 个项目 · {materials} 份资料','{chats} chats · {projects} projects · {materials} library items',counts);
     }
-    function toggle(key,zh,en,description,english) {
+    function toggle(key,zh,en,description,english,section=scope) {
       const row=element('label','desktop-option');const copy=element('span');const field=element('input','settings-switch');
       field.type='checkbox';field.id='privacy-'+key;row.htmlFor=field.id;
       field.setAttribute('role','switch');
@@ -280,13 +280,22 @@ window.CognixPrivacy = (() => {
         try {apply(await client.update({[key]:field.checked}));label(status,'已保存。','Saved.');}
         finally {sync();}
       });
-      switches[key]=field;copy.append(title,hint);row.append(copy,field);scope.append(row);
+      switches[key]=field;copy.append(title,hint);row.append(copy,field);section.append(row);
     }
     toggle('historyEnabled','保存聊天历史','Save chat history','关闭后，新提问使用临时聊天。已有历史可以继续查看。','Turn off to use temporary chats for new messages. Your saved history remains available to read.');
     toggle('memoryEnabled','允许选用已保存的记忆','Use saved memories','可逐轮勾选个人和项目记忆。关闭后，草稿或重试中的记忆快照也会暂停发送。CLI 和提供方可能保有此前收到的内容。','Choose personal or project memories for individual turns. Turning this off also excludes memory snapshots from drafts and retries. CLIs and providers may retain previously sent content.');
     scope.append(actions(action('查看与清理记忆','Review saved memories',memoryPanel,'privacyMemories'),
       action('新建临时聊天','Start a temporary chat',startTemporary,'privacyTemporary'),
       action('受保护的对话','Protected chats',() => window.CognixVault.list(),'privacyVault')));
+    const security=group('权限与安全','Permissions and security');
+    toggle('internalThreads','项目线程协作','Project thread collaboration',
+      '仅使用已安装到 CogniX 的智能体。每个线程单独使用模型额度，不自动查找外部程序。',
+      'Only use agents installed in CogniX. Each thread uses model quota separately. No external discovery.',security);
+    toggle('externalAgentRequests','允许请求调用外部智能体','Allow requests to use external agents',
+      '明确指定外部智能体时，每轮先询问。关闭后拒绝此类请求。此项不限制普通开发工具，也不能隔离完全访问权限下的任意终端命令。',
+      'Ask before each explicit external agent request. Turn off to deny these requests. This does not restrict development tools or sandbox arbitrary shell commands with full access.',security);
+    security.append(note('不会为协作自动导入系统环境中的 API 密钥或外部登录信息。外部程序可能使用它自己的登录状态。',
+      'Collaboration does not import system API keys or external sign-ins. External programs may use their own accounts.'));
     const backups=group('导出与迁移','Export and migration');
     backups.append(note('备份保留消息版本和附件。受保护的对话以密文迁移，其他内容可直接读取。全量备份还包括资料库、项目与记忆。导入后需要重新连接账号，工作目录中的文件另行迁移。',
       'Backups preserve message versions and attachments. Protected chats remain encrypted. Other content is readable. Full backups include the library, projects and memories. Reconnect accounts after import and move working-folder files separately.'),

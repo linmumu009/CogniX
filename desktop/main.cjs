@@ -1,6 +1,8 @@
 'use strict';
 
 const electron = require('electron');
+const {checkRoster,externalIntent} = require('./agent-boundary.cjs');
+const threadIntent = require('../renderer/project-thread-intent.js');
 const {eligibleChat,predictionEnabled} = require('./composer-prediction.cjs');
 const {createNativeHistory} = require('./native-history.cjs');
 const {NativeCleanup} = require('./native-cleanup.cjs');
@@ -675,10 +677,17 @@ function installHandlers() {
   workbench('git',(cwd,op) => runGitAction(cwd,op,{approvedDirectories:approved}));
   workbench('terminal',(cwd,op) => terminals.action(cwd,op));
   workbench('review',(cwd,op,chatId) => reviews.action(cwd,chatId,op));
-  withWindow('run:reserve', (entry, request) => {
+  withWindow('run:reserve', async (entry, request) => {
     if (windows.exiting) throw new Error('CogniX 正在退出。');
     if (!privacy.prefs.historyEnabled) throw new Error('已关闭聊天历史，请使用临时聊天。');
     for (const run of runs.values()) if (run.chatId === request.chatId) run.prediction?.cancel();
+    if (request.threadGroup) {
+      const paths=bridge();
+      paths.env.COGNIX_MANAGED_ONLY='1';
+      const items=await listHarnesses(paths,true);
+      checkRoster(request.threadGroup,items,privacy.prefs.internalThreads);
+      if (!privacy.prefs.historyEnabled || entry.win.isDestroyed() || windows.exiting) throw new Error('线程请求已失效。');
+    }
     return shared.reserve(request,entry.id);
   });
   handle('run:queue', request => {
@@ -997,6 +1006,13 @@ function installHandlers() {
       requireLease();
       initialReplyId = chat?.messages.find(m => m.pendingRunId === request.runId && m.status === 'pending')?.id;
       checkThreadStart(chat,lease,request,initialReplyId);
+      const parent=chat?.messages.find(m=>m.id===initialReplyId)?.parentId;
+      const instruction=chat?.messages.find(m=>m.id===parent && m.role==='user')?.text || '';
+      const delegated=Boolean(lease?.threadGroup || lease?.threadSource);
+      if (delegated && !privacy.prefs.internalThreads) throw new Error('项目线程协作已关闭。');
+      const intent=!delegated && threadIntent.parse(instruction);
+      if (intent?.action==='create' && (chat?.projectId || intent.distinct || intent.include?.length || intent.exclude?.length || intent.unresolved))
+        throw new Error('请从项目输入框或「新建线程」发起协作。未转交终端执行。');
       if (lease?.threadGroup || lease?.threadSource) {
         if (lease.started) throw new Error('此线程任务已提交，请勿重复发送。');
         lease.started = true;
@@ -1051,6 +1067,25 @@ function installHandlers() {
       }
       if (owner.isDestroyed() || !windows.record(owner)) throw new Error('桌面窗口已关闭。');
       const paths = bridge();
+      paths.english=system.english();
+      if (delegated) paths.env.COGNIX_MANAGED_ONLY='1';
+      const agent=externalIntent(instruction);
+      if (agent) {
+        if (delegated || !privacy.prefs.externalAgentRequests || !entry.win.isFocused() || request.images?.length || instruction.length>2000)
+          throw new Error('外部智能体调用未获授权。请在前台普通对话中单独提出简短的文字请求。');
+        const en=paths.english;
+        const answer=await dialog.showMessageBox(entry.win,{
+          type:'warning',defaultId:0,cancelId:0,noLink:true,
+          message:en ? 'Allow this turn to use the external agent '+agent+'?' : '允许本轮使用外部智能体 '+agent+'？',
+          detail:(en ? 'The external program may access the workspace and send data using its own account.' :
+            '外部程序可能访问工作目录，并通过自己的账号发送数据。')+'\n\n'+cwd+'\n\n'+instruction,
+          buttons:en ? ['Cancel','Allow this turn'] : ['取消','仅允许本轮'],
+        });
+        requireLease();
+        if (answer.response!==1 || cancelled || !privacy.prefs.externalAgentRequests || windows.exiting)
+          throw new Error('已取消外部智能体调用。');
+        paths.externalAgent=agent;
+      }
       let profileSource;
       if (request.forkFrom) {
         const ref = request.forkFrom;
@@ -1102,7 +1137,7 @@ function installHandlers() {
       }
       // Only the source gets the scoped receipt tools. Both sides know that
       // this is a delegated turn, independently of renderer preferences.
-      if (lease?.threadSource || projectThreadTools) paths.projectThreadTurn = true;
+      if (delegated) paths.projectThreadTurn = true;
       if (projectThreadTools) paths.projectThreadTools = projectThreadTools;
       paths.env.COGNIX_OUTPUT_DIR = outputs.outputDirectory;
       paths.interactiveCodex = true;

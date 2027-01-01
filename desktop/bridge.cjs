@@ -17,6 +17,7 @@ const {version:qwenPreviewVersion} = require('./qwen-preview-release.json');
 const exec = promisify(execFile);
 // Rust allows up to 16 s for readiness and another 4 s for --version.
 // Both discovery and per-turn verification must allow the probe to finish.
+const {agentEnvironment} = require('./agent-boundary.cjs');
 const harnessProbeTimeout=25000;
 
 const harnesses = modelCaps.harnessIds;
@@ -43,7 +44,7 @@ function bridgePaths(root, packaged, resources, userData, storage) {
       !fs.existsSync(path.join(directory,'qwen','distribution.json')) && fs.existsSync(path.join(bundled,'qwen-preview','qwen.exe')),
     loginDirectory: path.join(userData,'cli-login'),
     installer: path.join(packaged ? bundled : path.join(root, 'scripts'), 'provision-harness.ps1'),
-    env: { ...Object.fromEntries(Object.entries(process.env).filter(([key])=>!/^COGNIX_(?:PROVIDER_|MODEL_)/i.test(key))),
+    env: { ...agentEnvironment(process.env),
       ...search, COGNIX_HARNESS_DIR: bundled,
       COGNIX_USER_HARNESS_DIR: storageError ? '' : directory,
       COGNIX_MANAGED_ONLY: storage?.custom ? '1' : '0',

@@ -3,6 +3,11 @@ name: Project threads on macOS
 on:
   workflow_dispatch:
     inputs:
+      focus:
+        description: Run all checks or a targeted desktop scenario
+        type: choice
+        options: [all, managed-batch, codex, claude, qwen, zcode, deepseek, gemini, stepcode, antigravity]
+        default: all
       real_pairs:
         description: Check every compatible pair of published CLI builds
         type: boolean
@@ -16,6 +21,7 @@ permissions:
 
 jobs:
   verify:
+    if: ${{ !inputs.focus || inputs.focus == 'all' }}
     timeout-minutes: 55
     strategy:
       fail-fast: false
@@ -78,7 +84,7 @@ jobs:
 
   # Opt in to the slower 136-pair check only for a designated validation run.
   pairs:
-    if: inputs.real_pairs || contains(github.event.head_commit.message, '[verify-thread-pairs]')
+    if: (inputs.focus && inputs.focus != 'all') || inputs.real_pairs || contains(github.event.head_commit.message, '[verify-thread-pairs]')
     timeout-minutes: 90
     strategy:
       fail-fast: false
@@ -102,5 +108,14 @@ jobs:
           node scripts/macos.mjs runtime
           npm run build:shared
           npm run native
+      - name: Exercise managed multi-agent dispatch with loopback providers
+        if: inputs.focus == 'managed-batch'
+        run: node scripts/verify-mac-project-threads.cjs --managed-batch
+      - name: Exercise one agent with loopback providers
+        if: inputs.focus && inputs.focus != 'all' && inputs.focus != 'managed-batch'
+        env:
+          AGENT: ${{ inputs.focus }}
+        run: node scripts/verify-mac-project-threads.cjs --desktop --agent="$AGENT"
       - name: Exercise real CLI pairs with loopback providers
+        if: ${{ !inputs.focus || inputs.focus == 'all' || inputs.real_pairs }}
         run: node scripts/verify-mac-project-threads.cjs --pairs

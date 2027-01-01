@@ -72,6 +72,8 @@
     ['agents','[data-operation=rollback]','CLI 版本回退','Roll back CLI version','恢复 降级 原版本 restore rollback downgrade'],
     ['data','#privacy-historyEnabled','保存聊天历史','Save chat history','隐私 临时聊天 privacy temporary chat'],
     ['data','#privacy-memoryEnabled','允许选用已保存的记忆','Use saved memories','隐私 个人记忆 项目记忆 privacy memory'],
+    ['data','#privacy-internalThreads','项目线程协作','Project thread collaboration','权限与安全 智能体 permissions security agent'],
+    ['data','#privacy-externalAgentRequests','允许请求调用外部智能体','Allow requests to use external agents','权限与安全 外部软件 命令 CLI permissions security external'],
     ['data','#privacyExportChat','导出当前对话','Export current chat','迁移 export','chat'],
     ['data','#privacyBackup','全量备份','Back up all content','导出 backup'],
     ['data','#nativeHistoryImport','导入原生会话','Import native sessions','原生历史 CLI 智能体 history'],

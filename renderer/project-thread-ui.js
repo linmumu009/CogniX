@@ -103,7 +103,10 @@ window.CognixProjectThreadUI = (() => {
     if (activeIn(chat.id)) return notice(busyMessage());
     const sourceId = chat.id, snapshot = core().snapshot(chat), projectName = projectFor(chat)?.name;
     const follow = Boolean(targetChatId || intent.action === 'followup');
-    const choices = routes(chat,follow);
+    if (window.CognixPrivacy?.settings.internalThreads === false)
+      return notice(t('项目线程协作已关闭，请在隐私与数据中开启。','Enable project threads in Privacy and data.'));
+    const allowed = item => follow || !intent.exclude?.includes(item.id);
+    const choices = routes(chat,follow).filter(allowed);
     if (follow && (!choices.length || (targetChatId && !choices.some(item => item.id === targetChatId))))
       return notice(t('该线程暂时无法追问，请打开对话查看。','Open the chat to check why it cannot receive a follow-up.'));
     openModal(follow ? t('继续追问','Ask a follow-up') : t('新建独立线程并提问'),body => {
@@ -122,8 +125,10 @@ window.CognixProjectThreadUI = (() => {
         return input;
       }
       const route = field(follow ? t('关联对话','Linked chat') : t('智能体与模型'),'threadRoute','select');
-      const preferred = follow ? targetChatId || (choices.length === 1 && choices[0].id) : intent.harness || chat.harness;
-      const selectedChoice = choices.find(item => item.id === preferred);
+      const planned = !follow && CognixProjectThreadIntent.plan(intent,choices);
+      const preferred = follow ? targetChatId || (choices.length === 1 && choices[0].id) :
+        intent.include?.[0] || intent.harness || (intent.distinct || intent.exclude?.length ? planned.ids[0] : chat.harness);
+      const selectedChoice = !intent.unresolved && choices.find(item => item.id === preferred);
       if (!selectedChoice) route.add(new Option(t('请选择','Choose…'),''));
       for (const choice of choices) {
         const name = [choice.name,choice.model,choice.disabled && t('不可用','Unavailable')].filter(Boolean).join(' · ');
@@ -141,11 +146,49 @@ window.CognixProjectThreadUI = (() => {
         for (let i=1;i<=4;i++) count.add(new Option(String(i),String(i)));
         count.value = valid ? String(n) : '';
       }
+      const extra=[];
+      const split=element('input','settings-switch');
+      split.type='checkbox';
+      split.id='threadDistinct';
+      split.checked=Boolean(intent.distinct);
+      const layout=element('label','thread-assignment');
+      layout.append(element('span','',t('每个线程使用不同智能体','Use a different agent per thread')),split);
+      function assign() {
+        if (follow) return;
+        const n=Number(count.value);
+        layout.hidden=n<2;
+        const size=split.checked ? Math.max(0,n-1) : 0;
+        while (extra.length>size) extra.pop().parentElement.remove();
+        while (extra.length<size) {
+          const index=extra.length+1;
+          const item=field(t('线程 {n}','Thread {n}',{n:index+1}),'threadRoute'+index,'select');
+          item.parentElement.classList.add('thread-extra-route');
+          item.add(new Option(t('请选择','Choose…'),''));
+          for (const opt of route.options) if (opt.value) item.add(opt.cloneNode(true));
+          const used=[route,...extra].map(input=>input.value);
+          const id=intent.include?.[index] || planned.ids[index];
+          item.value=(id && (intent.include?.[index] || !used.includes(id)) ? id :
+            choices.find(c=>!c.disabled && !used.includes(c.id))?.id) || '';
+          extra.push(item);
+        }
+      }
+      if (!follow) {
+        fields.append(layout);
+        assign();
+        count.addEventListener('change',assign);
+        split.addEventListener('change',assign);
+      }
+      const assignment=()=>[route,...extra].map(item=>item.value);
       const prompt = field(follow ? t('追问内容','Follow-up message') : t('首条消息','First message'),'threadPrompt','textarea');
       prompt.rows = 4;
       prompt.value = intent.prompt || '';
       prompt.dataset.modalFocus = '';
       prompt.setAttribute('aria-describedby','threadSendHelp');
+      if (!follow) {
+        const order=()=>fields.append(prompt.parentElement);
+        count.addEventListener('change',order);
+        split.addEventListener('change',order);
+      }
       const help = element('p','modal-note');help.id = 'threadSendHelp';
       help.setAttribute('role','status');
       const submit = element('button','dialog-btn primary',follow ? t('发送追问','Send follow-up') : t('创建并发送','Create and send'));
@@ -156,10 +199,12 @@ window.CognixProjectThreadUI = (() => {
         const current = selected();
         if (current?.id !== sourceId) return unavailable();
         compose(current,follow ? route.value : undefined,{...intent,prompt:prompt.value,
-          ...(!follow && {count:Number(count.value),harness:route.value})});
+          ...(!follow && {count:Number(count.value),harness:route.value,include:assignment(),distinct:split.checked,unresolved:false})});
       });
       review.hidden = true;
-      actions.append(cancel,review,submit);
+      const manage=button(t('智能体管理','Manage agents'),'dialog-btn',()=>CognixPreferences.open(null,{page:'agents'}));
+      manage.hidden=true;
+      actions.append(manage,cancel,review,submit);
       form.append(project,fields,help,actions);
       body.append(form);
       let busy = false, lastHint;
@@ -167,15 +212,23 @@ window.CognixProjectThreadUI = (() => {
         if (!review.hidden) return;
         const chosen = choices.find(item => item.id === route.value);
         const slash = prompt.value.trimStart().startsWith('/');
-        const invalid = !chosen || chosen.disabled || (count && !count.value) || prompt.value.length > 32000 || slash;
+        const ids=assignment();
+        const shortage=extra.length && planned.available<Number(count.value);
+        const repeated=extra.length && new Set(ids).size!==ids.length;
+        const missing=ids.some(id=>!choices.some(c=>c.id===id && !c.disabled));
+        const invalid = missing || repeated || shortage || (count && !count.value) || prompt.value.length > 32000 || slash;
+        manage.hidden=!(shortage || missing) || follow;
         submit.disabled = busy || invalid || !prompt.value.trim();
-        const hint = JSON.stringify([route.value,count?.value,prompt.value.length > 32000,slash]);
+        const hint = JSON.stringify([ids,count?.value,prompt.value.length > 32000,slash]);
         if (lastHint === hint) return;
         lastHint = hint;
         help.classList.toggle('thread-warning',Boolean(invalid || chosen?.unfinished));
         if (prompt.value.length > 32000) help.textContent = t('请将消息缩短至 32,000 个字符以内。','Shorten the message to 32,000 characters or fewer.');
         else if (slash) help.textContent = t('请发送普通文字，暂不转发斜杠命令。','Send plain text. Slash commands cannot be forwarded.');
-        else if (!chosen || chosen.disabled) help.textContent = follow ? t('请选择要追问的对话。','Choose the chat for this follow-up.') :
+        else if (shortage) help.textContent=t('当前仅有 {n} 个符合条件的智能体。请减少线程数或检查安装和模型配置。','Only {n} eligible agents. Reduce the count or check installations and models.',{n:planned.available});
+        else if (repeated) help.textContent=t('请为每个线程选择不同的智能体。','Choose a different agent for each thread.');
+        else if (intent.unresolved && !route.value) help.textContent=t('无法确定智能体名称或数量，请核对每个目标和首条消息。','Check the agent names, count and first message.');
+        else if (missing) help.textContent = follow ? t('请选择要追问的对话。','Choose the chat for this follow-up.') :
           t('请选择可用的智能体。','Choose an available agent.');
         else if (count && !count.value) help.textContent = t('每次可新建 1 至 4 个线程，请选择数量。','Choose between one and four new threads.');
         else if (follow) {
@@ -203,12 +256,16 @@ window.CognixProjectThreadUI = (() => {
         // Re-read the current project, both turns and the selected route. The
         // other window may have changed the provider without changing its name.
         const current = selected();
-        const chosen = choices.find(item => item.id === route.value);
         const valid = current?.id === sourceId && core().available(current) && !activeIn(sourceId) &&
           core().snapshot(current) === snapshot && projectFor(current)?.name === projectName;
-        const next = valid && routes(current,follow).find(item => item.id === route.value);
-        if (!next || next.disabled || next.snapshot !== chosen.snapshot || next.name !== chosen.name || next.model !== chosen.model ||
-            next.unfinished !== chosen.unfinished) {
+        const updated = valid && routes(current,follow).filter(allowed);
+        const stale = assignment().some(id=>{
+          const before=choices.find(c=>c.id===id);
+          const next=updated && updated.find(c=>c.id===id);
+          return !next || next.disabled || !before || next.snapshot!==before.snapshot || next.model!==before.model ||
+            next.name!==before.name || next.unfinished!==before.unfinished;
+        });
+        if (stale) {
           submit.hidden = submit.disabled = true;
           review.hidden = false;
           help.classList.add('thread-warning');
@@ -217,7 +274,8 @@ window.CognixProjectThreadUI = (() => {
           review.focus();
           return;
         }
-        const options = follow ? {targetChatId:route.value} : {harness:route.value,count:Number(count.value)};
+        const options = follow ? {targetChatId:route.value} : {harness:route.value,count:Number(count.value),
+          ...(intent.exclude?.length && {exclude:intent.exclude}),...(extra.length && {harnesses:assignment()})};
         busy = true;
         form.setAttribute('aria-busy','true');
         for (const control of form.elements) control.disabled = true;

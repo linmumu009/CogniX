@@ -10,7 +10,7 @@ class PrivacyData {
     Object.assign(this,stores,{flush,active,resetViews,clearRemote,changed});
     this.file = new JsonFile(path.join(this.dataDirectory,'privacy.json'));
     this.intent = new JsonFile(path.join(this.dataDirectory,'clear-content.json'));
-    this.prefs = {historyEnabled:true,memoryEnabled:true};
+    this.prefs = {historyEnabled:true,memoryEnabled:true,internalThreads:true,externalAgentRequests:true};
     this.updating = Promise.resolve();
     this.previews = new Map();
     this.mutations = new Set();

@@ -2,6 +2,8 @@
 
 ## 独立智能体 · 2027-01-01
 
+- 固定[组合生成程序和 3,072 个新输入的摘要](standalone-agent/checks/eleven_boundary/seal.json)。两种既有终稿在每题八组新输入中分别选问，每组 16 选 1，另留 128 项只供核对。测试覆盖输入分离、选择、复现和引擎分歧。
+
 - 登记[第十一阶段的扩大输入检查](standalone-agent/checks/eleven_boundary/PLAN.md)。单独检验既有终稿在每题新增的 256 个组合上的表现，比较有一次额外授权时能否利用输出预测找出共同失误。不增加在线请求。
 
 - [交叉配置评分](standalone-agent/checks/eleven_guard/results.json)中，邻近复查问 40 次拦住一份错稿，覆盖问 40 次未拦住。[并列复核](standalone-agent/checks/eleven_review/ties.json)显示这一次取决于两个同分输入的顺序。另以[60 对本机实测](standalone-agent/checks/eleven_review/timing.json)验证串行与有界并发的预测完全一致，空缓存和已编译两种条件分开计时。

@@ -43,6 +43,8 @@ Windows x64 开发需要 Node.js 22.13 或更高版本、Rust stable 和 MSVC C+
 
 使用 `npm run package:win` 生成便携 ZIP。安装 Inno Setup 6.7.4 后运行 `npm run package:win:installer`，用同一份程序文件生成 ZIP 和安装包。编译器也可通过 `COGNIX_ISCC` 指向 `ISCC.exe`。首次打包安装版时会下载并验证固定版本的简体中文向导翻译。[Inno Setup 6.7.4](https://github.com/jrsoftware/issrc/releases/tag/is-6_7_4)
 
+在 Windows 上将 `COGNIX_ISCC` 指向 `ISCC.exe` 后，运行 `node --test desktop/client-update-windows.test.cjs` 可实测桌面快捷方式。测试从安装脚本读取任务和图标配置，使用临时文件、独立的应用 ID 和模拟桌面目录，调用正式更新器的静默安装流程。它会检查首次安装、取消勾选、手动删除和从旧版升级，无需构建 CogniX 发行包。
+
 可在没有安装 CogniX 的 Windows 测试账号上执行 `node scripts/verify-windows-installer.cjs "<安装包.exe>" "<配套便携目录中的 CogniX.exe>"`，验证安装登记、开始菜单快捷方式、原档案恢复和卸载后从便携版重新打开。
 
 ```powershell

@@ -6,7 +6,7 @@ const {crc32} = require('node:zlib');
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
-const {applyUpdate,digest,identity,waitForExit} = require('./client-update-windows-worker.cjs');
+const {applyUpdate,digest,identity,powershell,waitForExit} = require('./client-update-windows-worker.cjs');
 const {extractPortable,detectWindowsInstall,prepareWindowsUpdate,cleanupWindowsHelper} = require('./client-update-windows.cjs');
 
 const currentVersion='0.9.0',version='0.10.0';
@@ -83,6 +83,69 @@ async function fixture(t,kind='portable') {
     open:async()=>boots.push(await fs.readFile(plan.exePath,'utf8')),
   };
   return {plan,ops,boots};
+}
+
+// Compile only the actual desktop task and icon with a disposable AppId, dummy
+// files and a redirected desktop. Never install CogniX or touch the real desktop.
+for (const {scenario,legacy,selection,created,remove} of [
+  {scenario:'keeps the default shortcut',created:true},
+  {scenario:'respects an explicit opt-out',selection:'!desktopicon',created:false},
+  {scenario:'does not restore a deleted shortcut',created:true,remove:true},
+  {scenario:'keeps the previous unchecked default',legacy:true,created:false},
+  {scenario:'leaves a previously selected shortcut deleted',legacy:true,selection:'desktopicon',created:true,remove:true},
+]) {
+  test('Inno Setup silent update '+scenario,
+    {skip:process.platform!=='win32' || !process.env.COGNIX_ISCC},async t=>{
+      const exec=require('node:util').promisify(require('node:child_process').execFile);
+      const {plan,ops}=await fixture(t,'installer');
+      const {root,file}=plan, base=path.dirname(root);
+      const script=await fs.readFile(path.join(__dirname,'../scripts/windows-installer.iss'),'utf8');
+      const task=script.match(/^Name: "desktopicon";.*$/m)[0];
+      assert.doesNotMatch(script,/^UsePreviousTasks\s*=\s*no\b/im);
+      const icon=script.match(/^Name: "\{userdesktop\}\\CogniX";.*$/m)[0];
+      const appId='CogniX.ShortcutTest.'+require('node:crypto').randomUUID();
+      const link=path.join(root,'Desktop','CogniX.lnk');
+      const run=(exe,args)=>exec(exe,args,{cwd:base,windowsHide:true,timeout:60000});
+      const silent=['/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART'];
+      await fs.unlink(path.join(root,'unins000.dat')); // remove the mock uninstaller record
+      const source=path.join(base,'shortcut.iss');
+      const template=[
+        '[Setup]','AppId='+appId,'AppName='+appId,'AppVersion={#TestVersion}',
+        'DefaultDirName={tmp}\\'+appId,'PrivilegesRequired=lowest','ArchitecturesInstallIn64BitMode=x64compatible',
+        'CloseApplications=no','[Tasks]',task,'[Files]',
+        'Source: "payload\\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs',
+        '[Icons]',icon.replace('{userdesktop}','{app}\\Desktop').replace('CogniX.Workspace',appId)
+      ].join('\r\n');
+      async function compile(v,oldDefault=false) {
+        // The previous installer offered the same task but left it unchecked.
+        await fs.writeFile(source,oldDefault?template.replace('Flags: checkedonce','Flags: unchecked'):template);
+        await put(path.join(base,'payload'),distribution(v));
+        await run(process.env.COGNIX_ISCC,['/Q','/O'+path.dirname(file),'/F'+path.basename(file,'.exe'),'/DTestVersion='+v,source]);
+      }
+      await compile(currentVersion,legacy);
+      const args=selection?['/MERGETASKS='+selection]:[];
+      try {
+        await run(file,[...silent,'/DIR='+root,...args]);
+        if (!created) await assert.rejects(fs.stat(link),{code:'ENOENT'});
+        else {
+          const target=await powershell('$link=(New-Object -ComObject WScript.Shell).CreateShortcut($env:TEST_LINK); '+
+            '$link.TargetPath; $link.Arguments',{TEST_LINK:link});
+          assert.deepEqual(target.split(/\r?\n/),[plan.exePath,'--cognix-start']);
+          if (remove) await fs.unlink(link);
+          else await fs.utimes(link,1000000000,1000000000); // detect replacement even with identical bytes
+        }
+        await compile(version);
+        plan.sha256=await digest(file);
+        delete ops.install; // use the real update worker and its exact silent command line
+        await applyUpdate(plan,ops);
+        if (created && !remove) assert.equal((await fs.stat(link)).mtimeMs,1000000000000);
+        else await assert.rejects(fs.stat(link),{code:'ENOENT'});
+      } finally {
+        const uninstall=path.join(root,'unins000.exe');
+        if (await fs.stat(uninstall).catch(()=>null)) await run(uninstall,silent);
+      }
+      await assert.rejects(fs.stat(link),{code:'ENOENT'});
+    });
 }
 
 test('Windows installation type follows this exe, even when both kinds exist',async t=>{

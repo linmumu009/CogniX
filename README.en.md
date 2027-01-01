@@ -52,9 +52,11 @@ Enable **next message suggestions** separately for Codex, Claude Code, ZCode and
 
 ## Quick start
 
-1. On Windows, run the installer and open CogniX from the Start menu. For the portable edition, extract the entire ZIP and open `CogniX.exe`. On macOS, open the DMG for your Mac's processor, drag CogniX into Applications, and open it there.
+1. On Windows, run the installer and open CogniX from the Start menu or the desktop shortcut. For the portable edition, extract the entire ZIP and open `CogniX.exe`. On macOS, open the DMG for your Mac's processor, drag CogniX into Applications, and open it there.
 2. Select **Set up your first model connection**, choose an agent and an existing connection, or add your own API provider. Codex supports signing in with a ChatGPT account. Qwen Code supports connecting a Qwen Plus or Pro subscription.
 3. Start a new conversation. To work with project files, choose a project or working folder, then select the CLI, model, and approval mode in the composer.
+
+On first installation, the Windows installer selects **Create a desktop shortcut** by default. You can clear the checkbox. Automatic updates keep existing shortcuts and leave the desktop alone if you opted out or deleted the shortcut.
 
 Quit CogniX before switching from the portable edition to the installed edition. Both editions use `%APPDATA%\CogniX` by default under the same Windows account, so your settings, chat history, and library carry over. If you use a custom profile folder, launch CogniX with the same `--user-data-dir` argument. Uninstalling the app preserves your profile.
 

@@ -11,25 +11,25 @@ const http = require('node:http');
 const {once} = require('node:events');
 const {setTimeout:delay} = require('node:timers/promises');
 const exec = require('node:util').promisify(require('node:child_process').execFile);
-const {install,processes,digest} = require('./rehearse-client-release.cjs');
+const {install,processes,digest,desktopShortcut} = require('./rehearse-client-release.cjs');
 const {repository,releaseAPI,compare} = require('../desktop/maintenance.cjs');
 const {downloadAsset,suffixes,macZipSuffixes} = require('../desktop/client-release.cjs');
 const {verifyIncremental} = require('./verify-incremental-update.cjs');
 const {version} = require('../package.json');
-const previous = '0.53.0';
+const previous = '0.54.0';
 const kind = process.argv[2];
 const live = process.argv.includes('--live');
 const incremental = live || process.argv.includes('--delta');
 const mac = process.platform === 'darwin';
 const pinned = {
-  installer:[183890895,'d1639defc002b0564e4f39d9417859a6c7fdfc6f3639a736b923604ee6a54ff3'],
-  portable:[207115195,'94ffe424ee1ffe8b5608df4947f43ae549638a561c6a131a39418f3d48f2c0a1'],
-  arm64:[201598367,'118a60efca60dd13227d1e4a6bd73658249d27fa5932dbde8bb3a6d0f4f2bdef'],
-  x64:[206402345,'9a71eb117b01fc53e47bf75f65311766980a82838817887e9ab529abed5dee95'],
+  installer:[183895606,'0e597642df04d172efb815e084a887fc8550ed2de0ac1be0cc266ae1e1426cee'],
+  portable:[207120086,'a8c30d73b000a3ba80d47e857c048fccff0394f3471a805c7e4eaa6f77f9a907'],
+  arm64:[200369159,'3deb06cd926c29b6958324e69f52fe43bbe00470580ec3da2d84113cdf59e8a0'],
+  x64:[211949281,'d3b480a018986d64763e5c3f63ca50ce512712eb8a88c0749dec38987cd30d4a'],
 };
 const pinnedZip = {
-  arm64:[170389880,'cea9991e64099dc4840a897ddaf23d50ab9c6294a5ace2ae70a4273d8bff9913'],
-  x64:[179960879,'3cb0fb364971dbc63eb990e98a123bac4b060447d713a455039addbba2e1b38d'],
+  arm64:[170394795,'a77400fb1f2a798554ea3751055eb20d721c0a7a7b6154289c1d1dbae6ffa893'],
+  x64:[179965794,'8f8b5414b8dbb40903b61392d2cd1ae76d8f2bbe44d0b2c310a038f0c8f9a6dd'],
 };
 const filename = v => 'CogniX-'+v+'-'+suffixes[kind];
 const url = v => repository+'/releases/download/v'+v+'/'+filename(v);
@@ -126,6 +126,7 @@ async function exerciseUpgrade({temp,file,version,previous,candidate,sha,bytes,a
     await fs.copyFile(file,path.join(packages,path.basename(file)),fs.constants.COPYFILE_EXCL);
   }
   await install({file,v:previous},temp,program);
+  const hadShortcut = kind==='installer' && await desktopShortcut(program);
   const metadata = path.join(program,mac?'Contents/Resources':'','distribution.json');
   assert.equal((await json(metadata)).version,previous);
   await fs.mkdir(cache,{recursive:true});
@@ -251,6 +252,10 @@ async function exerciseUpgrade({temp,file,version,previous,candidate,sha,bytes,a
       const worker=require('../desktop/client-update-windows-worker.cjs');
       await worker.validateRoot(program,version);
       assert.equal(await worker.detectWindowsInstall({exePath:exe}),kind);
+      if (kind==='installer') {
+        assert.equal(await desktopShortcut(program),hadShortcut);
+        console.log('PASS desktop shortcut preserved, present:',hadShortcut);
+      }
     }
     const chat=(await json(history)).chats.find(c=>c.id==='saved');
     assert.equal(chat.draft,'Preserve draft');

@@ -166,6 +166,20 @@ async function install(from,folder,program) {
   }
 }
 
+async function desktopShortcut(program) {
+  const link = path.join(await win.powershell("[Environment]::GetFolderPath('DesktopDirectory')"),'CogniX.lnk');
+  try { await fs.access(link); } catch (error) {
+    if (error.code==='ENOENT') return false;
+    throw error;
+  }
+  const shortcut = JSON.parse(await win.powershell(
+    '(New-Object -ComObject WScript.Shell).CreateShortcut($env:COGNIX_TEST_LINK) | Select-Object TargetPath,Arguments | ConvertTo-Json -Compress',
+    {COGNIX_TEST_LINK:link}));
+  assert.equal(shortcut.TargetPath.toLowerCase(),path.join(program,'CogniX.exe').toLowerCase());
+  assert.equal(shortcut.Arguments,'--cognix-start');
+  return true;
+}
+
 async function processes(exe,profile) {
   if (mac) {
     const {stdout}=await exec('/bin/ps',['-axww','-o','pid=,command='],{maxBuffer:8*1024*1024});
@@ -201,6 +215,7 @@ async function main() {
   const json=async f=>JSON.parse(await fs.readFile(f,'utf8'));
   const exists=async f=>fs.access(f).then(()=>true,()=>false);
   await install(from,temp,program);
+  if (installer) assert.ok(await desktopShortcut(program));
   await fs.mkdir(profile);
   await fs.writeFile(log,'');
   await fs.writeFile(settings,JSON.stringify({tray:false,theme:'dark',language:'zh-CN',hotkey:'',notifications:false}));
@@ -281,6 +296,10 @@ async function main() {
       assert.equal(await win.detectWindowsInstall({exePath:exe}),kind);
       if(installer) assert.equal(await win.powershell("(Get-ItemProperty -LiteralPath '"+key+"').DisplayVersion"),version);
       await win.validateRoot(program,version);
+      if (installer) {
+        assert.ok(await desktopShortcut(program));
+        console.log('PASS desktop shortcut on fresh install and after rollback and retry');
+      }
     }
     const chat=(await json(history)).chats.find(c=>c.id==='existing');
     assert.equal(chat.draft,'Keep my draft');
@@ -298,5 +317,5 @@ async function main() {
     server.closeAllConnections();
   }
 }
-module.exports={install,processes,digest};
+module.exports={install,processes,digest,desktopShortcut};
 if (require.main===module) main().catch(error=>{console.error(error);process.exitCode=1;});

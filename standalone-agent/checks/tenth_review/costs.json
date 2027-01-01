@@ -1,0 +1,5709 @@
+{
+  "all": {
+    "codex": {
+      "actions": {
+        "end": {
+          "calls": 9,
+          "input_tokens": 89143,
+          "model_us": 595792604,
+          "output_tokens": 55296,
+          "total_tokens": 144439,
+          "unmetered": 0
+        },
+        "patch": {
+          "calls": 44,
+          "input_tokens": 363090,
+          "model_us": 1046358299,
+          "output_tokens": 92004,
+          "total_tokens": 455094,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 81,
+          "input_tokens": 646697,
+          "model_us": 711172557,
+          "output_tokens": 50785,
+          "total_tokens": 697482,
+          "unmetered": 0
+        },
+        "state": {
+          "calls": 37,
+          "input_tokens": 339953,
+          "model_us": 137482644,
+          "output_tokens": 6459,
+          "total_tokens": 346412,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 2,
+        "2": 9,
+        "3": 17,
+        "4": 23,
+        "5": 27,
+        "6": 29
+      },
+      "cut_planned": 20,
+      "cut_triggered": 17,
+      "ended": {
+        "call_cap": 3,
+        "length": 9
+      },
+      "finals_by_total": {
+        "1": 2,
+        "10": 29,
+        "11": 29,
+        "12": 29,
+        "2": 8,
+        "3": 14,
+        "4": 21,
+        "5": 25,
+        "6": 27,
+        "7": 28,
+        "8": 29,
+        "9": 29
+      },
+      "first": {
+        "apply": 11,
+        "end": 1,
+        "read": 34,
+        "search": 4
+      },
+      "locate_followed_by_call": 0,
+      "median_stage_calls": 3.0,
+      "more_source_after_locate": 0,
+      "n": 40,
+      "pending": 0,
+      "raw_ops": {
+        "apply": 44,
+        "read": 69,
+        "retry": 12,
+        "search": 12,
+        "status": 17,
+        "verify": 8
+      },
+      "system_chars": 3595959
+    },
+    "deepseek": {
+      "actions": {
+        "end": {
+          "calls": 14,
+          "input_tokens": 89533,
+          "model_us": 904783199,
+          "output_tokens": 86016,
+          "total_tokens": 175549,
+          "unmetered": 0
+        },
+        "patch": {
+          "calls": 34,
+          "input_tokens": 175816,
+          "model_us": 926922387,
+          "output_tokens": 88665,
+          "total_tokens": 264481,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 98,
+          "input_tokens": 424676,
+          "model_us": 1139601757,
+          "output_tokens": 94246,
+          "total_tokens": 518922,
+          "unmetered": 0
+        },
+        "state": {
+          "calls": 27,
+          "input_tokens": 171365,
+          "model_us": 74031365,
+          "output_tokens": 2859,
+          "total_tokens": 174224,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 0,
+        "2": 8,
+        "3": 13,
+        "4": 21,
+        "5": 22,
+        "6": 24
+      },
+      "cut_planned": 20,
+      "cut_triggered": 13,
+      "ended": {
+        "call_cap": 4,
+        "length": 14
+      },
+      "finals_by_total": {
+        "1": 0,
+        "10": 24,
+        "11": 24,
+        "12": 24,
+        "2": 8,
+        "3": 11,
+        "4": 18,
+        "5": 21,
+        "6": 24,
+        "7": 24,
+        "8": 24,
+        "9": 24
+      },
+      "first": {
+        "apply": 2,
+        "end": 2,
+        "read": 43,
+        "search": 3
+      },
+      "locate_followed_by_call": 0,
+      "median_stage_calls": 3.0,
+      "more_source_after_locate": 0,
+      "n": 40,
+      "pending": 1,
+      "raw_ops": {
+        "apply": 34,
+        "read": 88,
+        "retry": 7,
+        "search": 10,
+        "status": 13,
+        "verify": 7
+      },
+      "system_chars": 652037
+    },
+    "fixed": {
+      "actions": {
+        "end": {
+          "calls": 2,
+          "input_tokens": 9930,
+          "model_us": 126239808,
+          "output_tokens": 12288,
+          "total_tokens": 22218,
+          "unmetered": 0
+        },
+        "patch": {
+          "calls": 48,
+          "input_tokens": 224263,
+          "model_us": 1169599519,
+          "output_tokens": 105273,
+          "total_tokens": 329536,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 64,
+          "input_tokens": 326826,
+          "model_us": 717031495,
+          "output_tokens": 55667,
+          "total_tokens": 382493,
+          "unmetered": 0
+        },
+        "state": {
+          "calls": 1,
+          "input_tokens": 2680,
+          "model_us": 3060451,
+          "output_tokens": 117,
+          "total_tokens": 2797,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 12,
+        "2": 29,
+        "3": 33,
+        "4": 33,
+        "5": 34,
+        "6": 36
+      },
+      "cut_planned": 20,
+      "cut_triggered": 19,
+      "ended": {
+        "call_cap": 2,
+        "length": 2
+      },
+      "finals_by_total": {
+        "1": 8,
+        "10": 36,
+        "11": 36,
+        "12": 37,
+        "2": 28,
+        "3": 30,
+        "4": 32,
+        "5": 33,
+        "6": 35,
+        "7": 35,
+        "8": 35,
+        "9": 35
+      },
+      "first": {
+        "apply": 20,
+        "read": 28,
+        "search": 1
+      },
+      "locate_followed_by_call": 24,
+      "median_stage_calls": 2.0,
+      "more_source_after_locate": 16,
+      "n": 40,
+      "pending": 0,
+      "raw_ops": {
+        "apply": 48,
+        "read": 84,
+        "retry": 12,
+        "search": 4,
+        "status": 20,
+        "verify": 17
+      },
+      "system_chars": 0
+    },
+    "independent": {
+      "actions": {
+        "end": {
+          "calls": 2,
+          "input_tokens": 9930,
+          "model_us": 126239808,
+          "output_tokens": 12288,
+          "total_tokens": 22218,
+          "unmetered": 0
+        },
+        "patch": {
+          "calls": 48,
+          "input_tokens": 224263,
+          "model_us": 1169599519,
+          "output_tokens": 105273,
+          "total_tokens": 329536,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 64,
+          "input_tokens": 326826,
+          "model_us": 717031495,
+          "output_tokens": 55667,
+          "total_tokens": 382493,
+          "unmetered": 0
+        },
+        "state": {
+          "calls": 1,
+          "input_tokens": 2680,
+          "model_us": 3060451,
+          "output_tokens": 117,
+          "total_tokens": 2797,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 12,
+        "2": 29,
+        "3": 33,
+        "4": 33,
+        "5": 34,
+        "6": 36
+      },
+      "cut_planned": 20,
+      "cut_triggered": 19,
+      "ended": {
+        "call_cap": 2,
+        "length": 2
+      },
+      "finals_by_total": {
+        "1": 8,
+        "10": 36,
+        "11": 36,
+        "12": 37,
+        "2": 28,
+        "3": 30,
+        "4": 32,
+        "5": 33,
+        "6": 35,
+        "7": 35,
+        "8": 35,
+        "9": 35
+      },
+      "first": {
+        "apply": 20,
+        "read": 28,
+        "search": 1
+      },
+      "locate_followed_by_call": 24,
+      "median_stage_calls": 2.0,
+      "more_source_after_locate": 16,
+      "n": 40,
+      "pending": 0,
+      "raw_ops": {
+        "apply": 48,
+        "read": 84,
+        "retry": 12,
+        "search": 4,
+        "status": 20,
+        "verify": 17
+      },
+      "system_chars": 0
+    },
+    "minimal": {
+      "actions": {
+        "end": {
+          "calls": 6,
+          "input_tokens": 22385,
+          "model_us": 323142417,
+          "output_tokens": 24576,
+          "total_tokens": 46961,
+          "unmetered": 2
+        },
+        "patch": {
+          "calls": 44,
+          "input_tokens": 198931,
+          "model_us": 1035614719,
+          "output_tokens": 91668,
+          "total_tokens": 290599,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 68,
+          "input_tokens": 335930,
+          "model_us": 821383816,
+          "output_tokens": 64029,
+          "total_tokens": 399959,
+          "unmetered": 0
+        },
+        "state": {
+          "calls": 1,
+          "input_tokens": 2680,
+          "model_us": 3060451,
+          "output_tokens": 117,
+          "total_tokens": 2797,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 11,
+        "2": 27,
+        "3": 29,
+        "4": 29,
+        "5": 30,
+        "6": 32
+      },
+      "cut_planned": 20,
+      "cut_triggered": 18,
+      "ended": {
+        "call_cap": 3,
+        "interrupted_no_receipt": 1,
+        "length": 4,
+        "transport": 1
+      },
+      "finals_by_total": {
+        "1": 8,
+        "10": 31,
+        "11": 31,
+        "12": 32,
+        "2": 27,
+        "3": 28,
+        "4": 29,
+        "5": 30,
+        "6": 31,
+        "7": 31,
+        "8": 31,
+        "9": 31
+      },
+      "first": {
+        "apply": 19,
+        "read": 30,
+        "search": 1
+      },
+      "locate_followed_by_call": 25,
+      "median_stage_calls": 2.0,
+      "more_source_after_locate": 17,
+      "n": 40,
+      "pending": 0,
+      "raw_ops": {
+        "apply": 44,
+        "read": 88,
+        "retry": 11,
+        "search": 5,
+        "status": 19,
+        "verify": 7
+      },
+      "system_chars": 0
+    },
+    "no-compact": {
+      "actions": {
+        "end": {
+          "calls": 2,
+          "input_tokens": 9930,
+          "model_us": 126239808,
+          "output_tokens": 12288,
+          "total_tokens": 22218,
+          "unmetered": 0
+        },
+        "patch": {
+          "calls": 48,
+          "input_tokens": 224263,
+          "model_us": 1169599519,
+          "output_tokens": 105273,
+          "total_tokens": 329536,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 64,
+          "input_tokens": 326826,
+          "model_us": 717031495,
+          "output_tokens": 55667,
+          "total_tokens": 382493,
+          "unmetered": 0
+        },
+        "state": {
+          "calls": 1,
+          "input_tokens": 2680,
+          "model_us": 3060451,
+          "output_tokens": 117,
+          "total_tokens": 2797,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 12,
+        "2": 29,
+        "3": 33,
+        "4": 33,
+        "5": 34,
+        "6": 36
+      },
+      "cut_planned": 20,
+      "cut_triggered": 19,
+      "ended": {
+        "call_cap": 2,
+        "length": 2
+      },
+      "finals_by_total": {
+        "1": 8,
+        "10": 36,
+        "11": 36,
+        "12": 37,
+        "2": 28,
+        "3": 30,
+        "4": 32,
+        "5": 33,
+        "6": 35,
+        "7": 35,
+        "8": 35,
+        "9": 35
+      },
+      "first": {
+        "apply": 20,
+        "read": 28,
+        "search": 1
+      },
+      "locate_followed_by_call": 24,
+      "median_stage_calls": 2.0,
+      "more_source_after_locate": 16,
+      "n": 40,
+      "pending": 0,
+      "raw_ops": {
+        "apply": 48,
+        "read": 84,
+        "retry": 12,
+        "search": 4,
+        "status": 20,
+        "verify": 17
+      },
+      "system_chars": 0
+    },
+    "no-opening": {
+      "actions": {
+        "end": {
+          "calls": 2,
+          "input_tokens": 10186,
+          "model_us": 127839235,
+          "output_tokens": 12288,
+          "total_tokens": 22474,
+          "unmetered": 0
+        },
+        "patch": {
+          "calls": 49,
+          "input_tokens": 209922,
+          "model_us": 1137256296,
+          "output_tokens": 99700,
+          "total_tokens": 309622,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 91,
+          "input_tokens": 338787,
+          "model_us": 625580746,
+          "output_tokens": 44446,
+          "total_tokens": 383233,
+          "unmetered": 0
+        },
+        "state": {
+          "calls": 1,
+          "input_tokens": 2680,
+          "model_us": 3060451,
+          "output_tokens": 117,
+          "total_tokens": 2797,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 6,
+        "2": 20,
+        "3": 28,
+        "4": 33,
+        "5": 33,
+        "6": 35
+      },
+      "cut_planned": 20,
+      "cut_triggered": 20,
+      "ended": {
+        "call_cap": 2,
+        "length": 2,
+        "tool_cap": 1
+      },
+      "finals_by_total": {
+        "1": 4,
+        "10": 35,
+        "11": 35,
+        "12": 36,
+        "2": 20,
+        "3": 25,
+        "4": 29,
+        "5": 30,
+        "6": 33,
+        "7": 35,
+        "8": 35,
+        "9": 35
+      },
+      "first": {
+        "apply": 12,
+        "read": 27,
+        "search": 10
+      },
+      "locate_followed_by_call": 0,
+      "median_stage_calls": 2.5,
+      "more_source_after_locate": 0,
+      "n": 40,
+      "pending": 0,
+      "raw_ops": {
+        "apply": 49,
+        "read": 75,
+        "retry": 13,
+        "search": 17,
+        "status": 21,
+        "verify": 17
+      },
+      "system_chars": 0
+    },
+    "no-recheck": {
+      "actions": {
+        "end": {
+          "calls": 6,
+          "input_tokens": 22385,
+          "model_us": 323142417,
+          "output_tokens": 24576,
+          "total_tokens": 46961,
+          "unmetered": 2
+        },
+        "patch": {
+          "calls": 44,
+          "input_tokens": 198931,
+          "model_us": 1035614719,
+          "output_tokens": 91668,
+          "total_tokens": 290599,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 68,
+          "input_tokens": 335930,
+          "model_us": 821383816,
+          "output_tokens": 64029,
+          "total_tokens": 399959,
+          "unmetered": 0
+        },
+        "state": {
+          "calls": 1,
+          "input_tokens": 2680,
+          "model_us": 3060451,
+          "output_tokens": 117,
+          "total_tokens": 2797,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 11,
+        "2": 27,
+        "3": 29,
+        "4": 29,
+        "5": 30,
+        "6": 32
+      },
+      "cut_planned": 20,
+      "cut_triggered": 18,
+      "ended": {
+        "call_cap": 3,
+        "interrupted_no_receipt": 1,
+        "length": 4,
+        "transport": 1
+      },
+      "finals_by_total": {
+        "1": 8,
+        "10": 31,
+        "11": 31,
+        "12": 32,
+        "2": 27,
+        "3": 28,
+        "4": 29,
+        "5": 30,
+        "6": 31,
+        "7": 31,
+        "8": 31,
+        "9": 31
+      },
+      "first": {
+        "apply": 19,
+        "read": 30,
+        "search": 1
+      },
+      "locate_followed_by_call": 25,
+      "median_stage_calls": 2.0,
+      "more_source_after_locate": 17,
+      "n": 40,
+      "pending": 0,
+      "raw_ops": {
+        "apply": 44,
+        "read": 88,
+        "retry": 11,
+        "search": 5,
+        "status": 19,
+        "verify": 7
+      },
+      "system_chars": 0
+    },
+    "no-refresh": {
+      "actions": {
+        "end": {
+          "calls": 2,
+          "input_tokens": 9930,
+          "model_us": 126239808,
+          "output_tokens": 12288,
+          "total_tokens": 22218,
+          "unmetered": 0
+        },
+        "patch": {
+          "calls": 48,
+          "input_tokens": 218981,
+          "model_us": 1130634681,
+          "output_tokens": 101340,
+          "total_tokens": 320321,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 74,
+          "input_tokens": 350165,
+          "model_us": 746843653,
+          "output_tokens": 56204,
+          "total_tokens": 406369,
+          "unmetered": 0
+        },
+        "state": {
+          "calls": 1,
+          "input_tokens": 2680,
+          "model_us": 3060451,
+          "output_tokens": 117,
+          "total_tokens": 2797,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 10,
+        "2": 26,
+        "3": 31,
+        "4": 32,
+        "5": 34,
+        "6": 35
+      },
+      "cut_planned": 20,
+      "cut_triggered": 18,
+      "ended": {
+        "call_cap": 3,
+        "length": 2
+      },
+      "finals_by_total": {
+        "1": 8,
+        "10": 35,
+        "11": 35,
+        "12": 36,
+        "2": 26,
+        "3": 28,
+        "4": 30,
+        "5": 31,
+        "6": 35,
+        "7": 35,
+        "8": 35,
+        "9": 35
+      },
+      "first": {
+        "apply": 18,
+        "read": 26,
+        "search": 5
+      },
+      "locate_followed_by_call": 20,
+      "median_stage_calls": 2.0,
+      "more_source_after_locate": 14,
+      "n": 40,
+      "pending": 0,
+      "raw_ops": {
+        "apply": 48,
+        "read": 85,
+        "retry": 11,
+        "search": 9,
+        "status": 19,
+        "verify": 17
+      },
+      "system_chars": 0
+    },
+    "no-repair": {
+      "actions": {
+        "end": {
+          "calls": 2,
+          "input_tokens": 9930,
+          "model_us": 126239808,
+          "output_tokens": 12288,
+          "total_tokens": 22218,
+          "unmetered": 0
+        },
+        "patch": {
+          "calls": 48,
+          "input_tokens": 224263,
+          "model_us": 1169599519,
+          "output_tokens": 105273,
+          "total_tokens": 329536,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 64,
+          "input_tokens": 326826,
+          "model_us": 717031495,
+          "output_tokens": 55667,
+          "total_tokens": 382493,
+          "unmetered": 0
+        },
+        "state": {
+          "calls": 1,
+          "input_tokens": 2680,
+          "model_us": 3060451,
+          "output_tokens": 117,
+          "total_tokens": 2797,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 12,
+        "2": 29,
+        "3": 33,
+        "4": 33,
+        "5": 34,
+        "6": 36
+      },
+      "cut_planned": 20,
+      "cut_triggered": 19,
+      "ended": {
+        "call_cap": 2,
+        "length": 2
+      },
+      "finals_by_total": {
+        "1": 8,
+        "10": 36,
+        "11": 36,
+        "12": 37,
+        "2": 28,
+        "3": 30,
+        "4": 32,
+        "5": 33,
+        "6": 35,
+        "7": 35,
+        "8": 35,
+        "9": 35
+      },
+      "first": {
+        "apply": 20,
+        "read": 28,
+        "search": 1
+      },
+      "locate_followed_by_call": 24,
+      "median_stage_calls": 2.0,
+      "more_source_after_locate": 16,
+      "n": 40,
+      "pending": 0,
+      "raw_ops": {
+        "apply": 48,
+        "read": 84,
+        "retry": 12,
+        "search": 4,
+        "status": 20,
+        "verify": 17
+      },
+      "system_chars": 0
+    },
+    "no-resume": {
+      "actions": {
+        "end": {
+          "calls": 2,
+          "input_tokens": 9930,
+          "model_us": 126239808,
+          "output_tokens": 12288,
+          "total_tokens": 22218,
+          "unmetered": 0
+        },
+        "patch": {
+          "calls": 50,
+          "input_tokens": 234085,
+          "model_us": 1179919567,
+          "output_tokens": 106112,
+          "total_tokens": 340197,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 66,
+          "input_tokens": 329711,
+          "model_us": 722773505,
+          "output_tokens": 55908,
+          "total_tokens": 385619,
+          "unmetered": 0
+        },
+        "state": {
+          "calls": 39,
+          "input_tokens": 190837,
+          "model_us": 91579387,
+          "output_tokens": 2360,
+          "total_tokens": 193197,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 7,
+        "2": 16,
+        "3": 19,
+        "4": 26,
+        "5": 33,
+        "6": 36
+      },
+      "cut_planned": 20,
+      "cut_triggered": 19,
+      "ended": {
+        "call_cap": 3,
+        "length": 2
+      },
+      "finals_by_total": {
+        "1": 4,
+        "10": 35,
+        "11": 35,
+        "12": 36,
+        "2": 16,
+        "3": 18,
+        "4": 26,
+        "5": 30,
+        "6": 33,
+        "7": 34,
+        "8": 35,
+        "9": 35
+      },
+      "first": {
+        "apply": 20,
+        "read": 28,
+        "search": 1
+      },
+      "locate_followed_by_call": 24,
+      "median_stage_calls": 3.0,
+      "more_source_after_locate": 16,
+      "n": 40,
+      "pending": 1,
+      "raw_ops": {
+        "apply": 50,
+        "read": 86,
+        "retry": 13,
+        "search": 4,
+        "status": 19,
+        "verify": 17
+      },
+      "system_chars": 0
+    },
+    "no-review": {
+      "actions": {
+        "end": {
+          "calls": 2,
+          "input_tokens": 9930,
+          "model_us": 126239808,
+          "output_tokens": 12288,
+          "total_tokens": 22218,
+          "unmetered": 0
+        },
+        "patch": {
+          "calls": 48,
+          "input_tokens": 224263,
+          "model_us": 1169599519,
+          "output_tokens": 105273,
+          "total_tokens": 329536,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 64,
+          "input_tokens": 326826,
+          "model_us": 717031495,
+          "output_tokens": 55667,
+          "total_tokens": 382493,
+          "unmetered": 0
+        },
+        "state": {
+          "calls": 1,
+          "input_tokens": 2680,
+          "model_us": 3060451,
+          "output_tokens": 117,
+          "total_tokens": 2797,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 12,
+        "2": 29,
+        "3": 33,
+        "4": 33,
+        "5": 34,
+        "6": 36
+      },
+      "cut_planned": 20,
+      "cut_triggered": 19,
+      "ended": {
+        "call_cap": 2,
+        "length": 2
+      },
+      "finals_by_total": {
+        "1": 8,
+        "10": 36,
+        "11": 36,
+        "12": 37,
+        "2": 28,
+        "3": 30,
+        "4": 32,
+        "5": 33,
+        "6": 35,
+        "7": 35,
+        "8": 35,
+        "9": 35
+      },
+      "first": {
+        "apply": 20,
+        "read": 28,
+        "search": 1
+      },
+      "locate_followed_by_call": 24,
+      "median_stage_calls": 2.0,
+      "more_source_after_locate": 16,
+      "n": 40,
+      "pending": 0,
+      "raw_ops": {
+        "apply": 48,
+        "read": 84,
+        "retry": 12,
+        "search": 4,
+        "status": 20,
+        "verify": 17
+      },
+      "system_chars": 0
+    },
+    "plain": {
+      "actions": {
+        "end": {
+          "calls": 7,
+          "input_tokens": 36414,
+          "model_us": 438190282,
+          "output_tokens": 36864,
+          "total_tokens": 73278,
+          "unmetered": 1
+        },
+        "patch": {
+          "calls": 44,
+          "input_tokens": 181013,
+          "model_us": 1006819851,
+          "output_tokens": 87810,
+          "total_tokens": 268823,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 93,
+          "input_tokens": 350746,
+          "model_us": 856380173,
+          "output_tokens": 62271,
+          "total_tokens": 413017,
+          "unmetered": 0
+        },
+        "state": {
+          "calls": 38,
+          "input_tokens": 191106,
+          "model_us": 93153988,
+          "output_tokens": 3189,
+          "total_tokens": 194295,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 3,
+        "2": 12,
+        "3": 16,
+        "4": 22,
+        "5": 26,
+        "6": 28
+      },
+      "cut_planned": 20,
+      "cut_triggered": 18,
+      "ended": {
+        "call_cap": 6,
+        "interrupted_no_receipt": 1,
+        "length": 6
+      },
+      "finals_by_total": {
+        "1": 2,
+        "10": 28,
+        "11": 28,
+        "12": 28,
+        "2": 11,
+        "3": 15,
+        "4": 22,
+        "5": 24,
+        "6": 27,
+        "7": 28,
+        "8": 28,
+        "9": 28
+      },
+      "first": {
+        "apply": 11,
+        "read": 32,
+        "search": 7
+      },
+      "locate_followed_by_call": 0,
+      "median_stage_calls": 4.0,
+      "more_source_after_locate": 0,
+      "n": 40,
+      "pending": 3,
+      "raw_ops": {
+        "apply": 44,
+        "read": 79,
+        "retry": 12,
+        "search": 14,
+        "status": 19,
+        "verify": 7
+      },
+      "system_chars": 0
+    },
+    "zcode": {
+      "actions": {
+        "end": {
+          "calls": 1,
+          "input_tokens": 7898,
+          "model_us": 64228793,
+          "output_tokens": 6144,
+          "total_tokens": 14042,
+          "unmetered": 0
+        },
+        "patch": {
+          "calls": 50,
+          "input_tokens": 253942,
+          "model_us": 897015013,
+          "output_tokens": 79541,
+          "total_tokens": 333483,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 107,
+          "input_tokens": 488037,
+          "model_us": 847562219,
+          "output_tokens": 58371,
+          "total_tokens": 546408,
+          "unmetered": 0
+        },
+        "state": {
+          "calls": 38,
+          "input_tokens": 231129,
+          "model_us": 218581251,
+          "output_tokens": 13041,
+          "total_tokens": 244170,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 1,
+        "2": 9,
+        "3": 15,
+        "4": 21,
+        "5": 26,
+        "6": 31
+      },
+      "cut_planned": 20,
+      "cut_triggered": 18,
+      "ended": {
+        "call_cap": 7,
+        "length": 1
+      },
+      "finals_by_total": {
+        "1": 1,
+        "10": 31,
+        "11": 31,
+        "12": 31,
+        "2": 8,
+        "3": 14,
+        "4": 20,
+        "5": 25,
+        "6": 27,
+        "7": 27,
+        "8": 27,
+        "9": 29
+      },
+      "first": {
+        "apply": 8,
+        "read": 30,
+        "search": 12
+      },
+      "locate_followed_by_call": 0,
+      "median_stage_calls": 4.0,
+      "more_source_after_locate": 0,
+      "n": 40,
+      "pending": 2,
+      "raw_ops": {
+        "apply": 50,
+        "read": 83,
+        "retry": 10,
+        "search": 24,
+        "status": 19,
+        "verify": 9
+      },
+      "system_chars": 1129352
+    }
+  },
+  "cold": {
+    "codex": {
+      "actions": {
+        "end": {
+          "calls": 3,
+          "input_tokens": 31644,
+          "model_us": 194547753,
+          "output_tokens": 18432,
+          "total_tokens": 50076,
+          "unmetered": 0
+        },
+        "patch": {
+          "calls": 17,
+          "input_tokens": 138327,
+          "model_us": 496620988,
+          "output_tokens": 42870,
+          "total_tokens": 181197,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 46,
+          "input_tokens": 345727,
+          "model_us": 436420089,
+          "output_tokens": 31745,
+          "total_tokens": 377472,
+          "unmetered": 0
+        },
+        "state": {
+          "calls": 12,
+          "input_tokens": 108105,
+          "model_us": 29398996,
+          "output_tokens": 679,
+          "total_tokens": 108784,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 0,
+        "2": 2,
+        "3": 5,
+        "4": 9,
+        "5": 11,
+        "6": 11
+      },
+      "cut_planned": 8,
+      "cut_triggered": 6,
+      "ended": {
+        "call_cap": 2,
+        "length": 3
+      },
+      "finals_by_total": {
+        "1": 0,
+        "10": 11,
+        "11": 11,
+        "12": 11,
+        "2": 2,
+        "3": 4,
+        "4": 7,
+        "5": 10,
+        "6": 10,
+        "7": 11,
+        "8": 11,
+        "9": 11
+      },
+      "first": {
+        "read": 16,
+        "search": 4
+      },
+      "locate_followed_by_call": 0,
+      "median_stage_calls": 4.0,
+      "more_source_after_locate": 0,
+      "n": 16,
+      "pending": 0,
+      "raw_ops": {
+        "apply": 17,
+        "read": 37,
+        "retry": 3,
+        "search": 9,
+        "status": 6,
+        "verify": 3
+      },
+      "system_chars": 1640262
+    },
+    "deepseek": {
+      "actions": {
+        "end": {
+          "calls": 6,
+          "input_tokens": 43852,
+          "model_us": 380911871,
+          "output_tokens": 36864,
+          "total_tokens": 80716,
+          "unmetered": 0
+        },
+        "patch": {
+          "calls": 14,
+          "input_tokens": 64184,
+          "model_us": 316941002,
+          "output_tokens": 29000,
+          "total_tokens": 93184,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 48,
+          "input_tokens": 192064,
+          "model_us": 280591915,
+          "output_tokens": 18783,
+          "total_tokens": 210847,
+          "unmetered": 0
+        },
+        "state": {
+          "calls": 10,
+          "input_tokens": 48315,
+          "model_us": 22599511,
+          "output_tokens": 559,
+          "total_tokens": 48874,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 0,
+        "2": 1,
+        "3": 4,
+        "4": 9,
+        "5": 10,
+        "6": 11
+      },
+      "cut_planned": 8,
+      "cut_triggered": 5,
+      "ended": {
+        "call_cap": 1,
+        "length": 6
+      },
+      "finals_by_total": {
+        "1": 0,
+        "10": 11,
+        "11": 11,
+        "12": 11,
+        "2": 1,
+        "3": 3,
+        "4": 7,
+        "5": 9,
+        "6": 11,
+        "7": 11,
+        "8": 11,
+        "9": 11
+      },
+      "first": {
+        "read": 19,
+        "search": 1
+      },
+      "locate_followed_by_call": 0,
+      "median_stage_calls": 4.0,
+      "more_source_after_locate": 0,
+      "n": 16,
+      "pending": 0,
+      "raw_ops": {
+        "apply": 14,
+        "read": 45,
+        "retry": 2,
+        "search": 3,
+        "status": 5,
+        "verify": 3
+      },
+      "system_chars": 293982
+    },
+    "fixed": {
+      "actions": {
+        "end": {
+          "calls": 1,
+          "input_tokens": 4580,
+          "model_us": 62913096,
+          "output_tokens": 6144,
+          "total_tokens": 10724,
+          "unmetered": 0
+        },
+        "patch": {
+          "calls": 17,
+          "input_tokens": 79965,
+          "model_us": 409453500,
+          "output_tokens": 35614,
+          "total_tokens": 115579,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 27,
+          "input_tokens": 134206,
+          "model_us": 314854689,
+          "output_tokens": 23257,
+          "total_tokens": 157463,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 5,
+        "2": 11,
+        "3": 12,
+        "4": 12,
+        "5": 13,
+        "6": 14
+      },
+      "cut_planned": 8,
+      "cut_triggered": 7,
+      "ended": {
+        "call_cap": 1,
+        "length": 1
+      },
+      "finals_by_total": {
+        "1": 3,
+        "10": 14,
+        "11": 14,
+        "12": 14,
+        "2": 11,
+        "3": 12,
+        "4": 12,
+        "5": 13,
+        "6": 13,
+        "7": 13,
+        "8": 13,
+        "9": 13
+      },
+      "first": {
+        "apply": 7,
+        "read": 11,
+        "search": 1
+      },
+      "locate_followed_by_call": 19,
+      "median_stage_calls": 2.0,
+      "more_source_after_locate": 12,
+      "n": 16,
+      "pending": 0,
+      "raw_ops": {
+        "apply": 17,
+        "read": 45,
+        "retry": 4,
+        "search": 1,
+        "status": 7,
+        "verify": 7
+      },
+      "system_chars": 0
+    },
+    "independent": {
+      "actions": {
+        "end": {
+          "calls": 1,
+          "input_tokens": 4580,
+          "model_us": 62913096,
+          "output_tokens": 6144,
+          "total_tokens": 10724,
+          "unmetered": 0
+        },
+        "patch": {
+          "calls": 17,
+          "input_tokens": 79965,
+          "model_us": 409453500,
+          "output_tokens": 35614,
+          "total_tokens": 115579,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 27,
+          "input_tokens": 134206,
+          "model_us": 314854689,
+          "output_tokens": 23257,
+          "total_tokens": 157463,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 5,
+        "2": 11,
+        "3": 12,
+        "4": 12,
+        "5": 13,
+        "6": 14
+      },
+      "cut_planned": 8,
+      "cut_triggered": 7,
+      "ended": {
+        "call_cap": 1,
+        "length": 1
+      },
+      "finals_by_total": {
+        "1": 3,
+        "10": 14,
+        "11": 14,
+        "12": 14,
+        "2": 11,
+        "3": 12,
+        "4": 12,
+        "5": 13,
+        "6": 13,
+        "7": 13,
+        "8": 13,
+        "9": 13
+      },
+      "first": {
+        "apply": 7,
+        "read": 11,
+        "search": 1
+      },
+      "locate_followed_by_call": 19,
+      "median_stage_calls": 2.0,
+      "more_source_after_locate": 12,
+      "n": 16,
+      "pending": 0,
+      "raw_ops": {
+        "apply": 17,
+        "read": 45,
+        "retry": 4,
+        "search": 1,
+        "status": 7,
+        "verify": 7
+      },
+      "system_chars": 0
+    },
+    "minimal": {
+      "actions": {
+        "end": {
+          "calls": 2,
+          "input_tokens": 11372,
+          "model_us": 145398888,
+          "output_tokens": 12288,
+          "total_tokens": 23660,
+          "unmetered": 0
+        },
+        "patch": {
+          "calls": 17,
+          "input_tokens": 82078,
+          "model_us": 416321322,
+          "output_tokens": 35479,
+          "total_tokens": 117557,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 30,
+          "input_tokens": 143607,
+          "model_us": 390981773,
+          "output_tokens": 29721,
+          "total_tokens": 173328,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 5,
+        "2": 11,
+        "3": 11,
+        "4": 11,
+        "5": 12,
+        "6": 13
+      },
+      "cut_planned": 8,
+      "cut_triggered": 7,
+      "ended": {
+        "call_cap": 1,
+        "length": 2
+      },
+      "finals_by_total": {
+        "1": 3,
+        "10": 12,
+        "11": 12,
+        "12": 13,
+        "2": 11,
+        "3": 11,
+        "4": 11,
+        "5": 12,
+        "6": 12,
+        "7": 12,
+        "8": 12,
+        "9": 12
+      },
+      "first": {
+        "apply": 7,
+        "read": 12,
+        "search": 1
+      },
+      "locate_followed_by_call": 20,
+      "median_stage_calls": 2.0,
+      "more_source_after_locate": 13,
+      "n": 16,
+      "pending": 0,
+      "raw_ops": {
+        "apply": 17,
+        "read": 48,
+        "retry": 4,
+        "search": 2,
+        "status": 7,
+        "verify": 3
+      },
+      "system_chars": 0
+    },
+    "no-compact": {
+      "actions": {
+        "end": {
+          "calls": 1,
+          "input_tokens": 4580,
+          "model_us": 62913096,
+          "output_tokens": 6144,
+          "total_tokens": 10724,
+          "unmetered": 0
+        },
+        "patch": {
+          "calls": 17,
+          "input_tokens": 79965,
+          "model_us": 409453500,
+          "output_tokens": 35614,
+          "total_tokens": 115579,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 27,
+          "input_tokens": 134206,
+          "model_us": 314854689,
+          "output_tokens": 23257,
+          "total_tokens": 157463,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 5,
+        "2": 11,
+        "3": 12,
+        "4": 12,
+        "5": 13,
+        "6": 14
+      },
+      "cut_planned": 8,
+      "cut_triggered": 7,
+      "ended": {
+        "call_cap": 1,
+        "length": 1
+      },
+      "finals_by_total": {
+        "1": 3,
+        "10": 14,
+        "11": 14,
+        "12": 14,
+        "2": 11,
+        "3": 12,
+        "4": 12,
+        "5": 13,
+        "6": 13,
+        "7": 13,
+        "8": 13,
+        "9": 13
+      },
+      "first": {
+        "apply": 7,
+        "read": 11,
+        "search": 1
+      },
+      "locate_followed_by_call": 19,
+      "median_stage_calls": 2.0,
+      "more_source_after_locate": 12,
+      "n": 16,
+      "pending": 0,
+      "raw_ops": {
+        "apply": 17,
+        "read": 45,
+        "retry": 4,
+        "search": 1,
+        "status": 7,
+        "verify": 7
+      },
+      "system_chars": 0
+    },
+    "no-opening": {
+      "actions": {
+        "end": {
+          "calls": 1,
+          "input_tokens": 4836,
+          "model_us": 64512523,
+          "output_tokens": 6144,
+          "total_tokens": 10980,
+          "unmetered": 0
+        },
+        "patch": {
+          "calls": 18,
+          "input_tokens": 67209,
+          "model_us": 395830950,
+          "output_tokens": 33473,
+          "total_tokens": 100682,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 47,
+          "input_tokens": 135841,
+          "model_us": 201818332,
+          "output_tokens": 10567,
+          "total_tokens": 146408,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 0,
+        "2": 5,
+        "3": 9,
+        "4": 12,
+        "5": 12,
+        "6": 13
+      },
+      "cut_planned": 8,
+      "cut_triggered": 8,
+      "ended": {
+        "call_cap": 1,
+        "length": 1,
+        "tool_cap": 1
+      },
+      "finals_by_total": {
+        "1": 0,
+        "10": 13,
+        "11": 13,
+        "12": 13,
+        "2": 5,
+        "3": 8,
+        "4": 10,
+        "5": 11,
+        "6": 12,
+        "7": 13,
+        "8": 13,
+        "9": 13
+      },
+      "first": {
+        "read": 11,
+        "search": 8
+      },
+      "locate_followed_by_call": 0,
+      "median_stage_calls": 3.0,
+      "more_source_after_locate": 0,
+      "n": 16,
+      "pending": 0,
+      "raw_ops": {
+        "apply": 18,
+        "read": 36,
+        "retry": 5,
+        "search": 12,
+        "status": 8,
+        "verify": 7
+      },
+      "system_chars": 0
+    },
+    "no-recheck": {
+      "actions": {
+        "end": {
+          "calls": 2,
+          "input_tokens": 11372,
+          "model_us": 145398888,
+          "output_tokens": 12288,
+          "total_tokens": 23660,
+          "unmetered": 0
+        },
+        "patch": {
+          "calls": 17,
+          "input_tokens": 82078,
+          "model_us": 416321322,
+          "output_tokens": 35479,
+          "total_tokens": 117557,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 30,
+          "input_tokens": 143607,
+          "model_us": 390981773,
+          "output_tokens": 29721,
+          "total_tokens": 173328,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 5,
+        "2": 11,
+        "3": 11,
+        "4": 11,
+        "5": 12,
+        "6": 13
+      },
+      "cut_planned": 8,
+      "cut_triggered": 7,
+      "ended": {
+        "call_cap": 1,
+        "length": 2
+      },
+      "finals_by_total": {
+        "1": 3,
+        "10": 12,
+        "11": 12,
+        "12": 13,
+        "2": 11,
+        "3": 11,
+        "4": 11,
+        "5": 12,
+        "6": 12,
+        "7": 12,
+        "8": 12,
+        "9": 12
+      },
+      "first": {
+        "apply": 7,
+        "read": 12,
+        "search": 1
+      },
+      "locate_followed_by_call": 20,
+      "median_stage_calls": 2.0,
+      "more_source_after_locate": 13,
+      "n": 16,
+      "pending": 0,
+      "raw_ops": {
+        "apply": 17,
+        "read": 48,
+        "retry": 4,
+        "search": 2,
+        "status": 7,
+        "verify": 3
+      },
+      "system_chars": 0
+    },
+    "no-refresh": {
+      "actions": {
+        "end": {
+          "calls": 1,
+          "input_tokens": 4580,
+          "model_us": 62913096,
+          "output_tokens": 6144,
+          "total_tokens": 10724,
+          "unmetered": 0
+        },
+        "patch": {
+          "calls": 17,
+          "input_tokens": 75476,
+          "model_us": 367466999,
+          "output_tokens": 31828,
+          "total_tokens": 107304,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 35,
+          "input_tokens": 153618,
+          "model_us": 341561059,
+          "output_tokens": 23723,
+          "total_tokens": 177341,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 3,
+        "2": 9,
+        "3": 11,
+        "4": 11,
+        "5": 13,
+        "6": 13
+      },
+      "cut_planned": 8,
+      "cut_triggered": 6,
+      "ended": {
+        "call_cap": 2,
+        "length": 1
+      },
+      "finals_by_total": {
+        "1": 3,
+        "10": 13,
+        "11": 13,
+        "12": 13,
+        "2": 9,
+        "3": 10,
+        "4": 11,
+        "5": 12,
+        "6": 13,
+        "7": 13,
+        "8": 13,
+        "9": 13
+      },
+      "first": {
+        "apply": 5,
+        "read": 10,
+        "search": 4
+      },
+      "locate_followed_by_call": 16,
+      "median_stage_calls": 2.0,
+      "more_source_after_locate": 11,
+      "n": 16,
+      "pending": 0,
+      "raw_ops": {
+        "apply": 17,
+        "read": 46,
+        "retry": 3,
+        "search": 5,
+        "status": 6,
+        "verify": 7
+      },
+      "system_chars": 0
+    },
+    "no-repair": {
+      "actions": {
+        "end": {
+          "calls": 1,
+          "input_tokens": 4580,
+          "model_us": 62913096,
+          "output_tokens": 6144,
+          "total_tokens": 10724,
+          "unmetered": 0
+        },
+        "patch": {
+          "calls": 17,
+          "input_tokens": 79965,
+          "model_us": 409453500,
+          "output_tokens": 35614,
+          "total_tokens": 115579,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 27,
+          "input_tokens": 134206,
+          "model_us": 314854689,
+          "output_tokens": 23257,
+          "total_tokens": 157463,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 5,
+        "2": 11,
+        "3": 12,
+        "4": 12,
+        "5": 13,
+        "6": 14
+      },
+      "cut_planned": 8,
+      "cut_triggered": 7,
+      "ended": {
+        "call_cap": 1,
+        "length": 1
+      },
+      "finals_by_total": {
+        "1": 3,
+        "10": 14,
+        "11": 14,
+        "12": 14,
+        "2": 11,
+        "3": 12,
+        "4": 12,
+        "5": 13,
+        "6": 13,
+        "7": 13,
+        "8": 13,
+        "9": 13
+      },
+      "first": {
+        "apply": 7,
+        "read": 11,
+        "search": 1
+      },
+      "locate_followed_by_call": 19,
+      "median_stage_calls": 2.0,
+      "more_source_after_locate": 12,
+      "n": 16,
+      "pending": 0,
+      "raw_ops": {
+        "apply": 17,
+        "read": 45,
+        "retry": 4,
+        "search": 1,
+        "status": 7,
+        "verify": 7
+      },
+      "system_chars": 0
+    },
+    "no-resume": {
+      "actions": {
+        "end": {
+          "calls": 1,
+          "input_tokens": 4580,
+          "model_us": 62913096,
+          "output_tokens": 6144,
+          "total_tokens": 10724,
+          "unmetered": 0
+        },
+        "patch": {
+          "calls": 18,
+          "input_tokens": 84859,
+          "model_us": 416136158,
+          "output_tokens": 36140,
+          "total_tokens": 120999,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 28,
+          "input_tokens": 135700,
+          "model_us": 317408241,
+          "output_tokens": 23357,
+          "total_tokens": 159057,
+          "unmetered": 0
+        },
+        "state": {
+          "calls": 14,
+          "input_tokens": 62298,
+          "model_us": 35187044,
+          "output_tokens": 812,
+          "total_tokens": 63110,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 2,
+        "2": 6,
+        "3": 8,
+        "4": 10,
+        "5": 13,
+        "6": 14
+      },
+      "cut_planned": 8,
+      "cut_triggered": 7,
+      "ended": {
+        "call_cap": 1,
+        "length": 1
+      },
+      "finals_by_total": {
+        "1": 1,
+        "10": 13,
+        "11": 13,
+        "12": 14,
+        "2": 6,
+        "3": 7,
+        "4": 10,
+        "5": 13,
+        "6": 13,
+        "7": 13,
+        "8": 13,
+        "9": 13
+      },
+      "first": {
+        "apply": 7,
+        "read": 11,
+        "search": 1
+      },
+      "locate_followed_by_call": 19,
+      "median_stage_calls": 2.5,
+      "more_source_after_locate": 12,
+      "n": 16,
+      "pending": 0,
+      "raw_ops": {
+        "apply": 18,
+        "read": 46,
+        "retry": 4,
+        "search": 1,
+        "status": 7,
+        "verify": 7
+      },
+      "system_chars": 0
+    },
+    "no-review": {
+      "actions": {
+        "end": {
+          "calls": 1,
+          "input_tokens": 4580,
+          "model_us": 62913096,
+          "output_tokens": 6144,
+          "total_tokens": 10724,
+          "unmetered": 0
+        },
+        "patch": {
+          "calls": 17,
+          "input_tokens": 79965,
+          "model_us": 409453500,
+          "output_tokens": 35614,
+          "total_tokens": 115579,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 27,
+          "input_tokens": 134206,
+          "model_us": 314854689,
+          "output_tokens": 23257,
+          "total_tokens": 157463,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 5,
+        "2": 11,
+        "3": 12,
+        "4": 12,
+        "5": 13,
+        "6": 14
+      },
+      "cut_planned": 8,
+      "cut_triggered": 7,
+      "ended": {
+        "call_cap": 1,
+        "length": 1
+      },
+      "finals_by_total": {
+        "1": 3,
+        "10": 14,
+        "11": 14,
+        "12": 14,
+        "2": 11,
+        "3": 12,
+        "4": 12,
+        "5": 13,
+        "6": 13,
+        "7": 13,
+        "8": 13,
+        "9": 13
+      },
+      "first": {
+        "apply": 7,
+        "read": 11,
+        "search": 1
+      },
+      "locate_followed_by_call": 19,
+      "median_stage_calls": 2.0,
+      "more_source_after_locate": 12,
+      "n": 16,
+      "pending": 0,
+      "raw_ops": {
+        "apply": 17,
+        "read": 45,
+        "retry": 4,
+        "search": 1,
+        "status": 7,
+        "verify": 7
+      },
+      "system_chars": 0
+    },
+    "plain": {
+      "actions": {
+        "end": {
+          "calls": 3,
+          "input_tokens": 18189,
+          "model_us": 222708622,
+          "output_tokens": 18432,
+          "total_tokens": 36621,
+          "unmetered": 0
+        },
+        "patch": {
+          "calls": 16,
+          "input_tokens": 60051,
+          "model_us": 389493161,
+          "output_tokens": 33159,
+          "total_tokens": 93210,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 48,
+          "input_tokens": 148402,
+          "model_us": 356067505,
+          "output_tokens": 22907,
+          "total_tokens": 171309,
+          "unmetered": 0
+        },
+        "state": {
+          "calls": 13,
+          "input_tokens": 60867,
+          "model_us": 38979042,
+          "output_tokens": 1834,
+          "total_tokens": 62701,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 0,
+        "2": 4,
+        "3": 6,
+        "4": 8,
+        "5": 9,
+        "6": 9
+      },
+      "cut_planned": 8,
+      "cut_triggered": 7,
+      "ended": {
+        "call_cap": 4,
+        "length": 3
+      },
+      "finals_by_total": {
+        "1": 0,
+        "10": 9,
+        "11": 9,
+        "12": 9,
+        "2": 3,
+        "3": 5,
+        "4": 8,
+        "5": 8,
+        "6": 8,
+        "7": 9,
+        "8": 9,
+        "9": 9
+      },
+      "first": {
+        "read": 15,
+        "search": 5
+      },
+      "locate_followed_by_call": 0,
+      "median_stage_calls": 4.0,
+      "more_source_after_locate": 0,
+      "n": 16,
+      "pending": 3,
+      "raw_ops": {
+        "apply": 16,
+        "read": 39,
+        "retry": 3,
+        "search": 9,
+        "status": 7,
+        "verify": 3
+      },
+      "system_chars": 0
+    },
+    "zcode": {
+      "actions": {
+        "patch": {
+          "calls": 17,
+          "input_tokens": 77492,
+          "model_us": 258601276,
+          "output_tokens": 22464,
+          "total_tokens": 99956,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 61,
+          "input_tokens": 243084,
+          "model_us": 306327341,
+          "output_tokens": 18914,
+          "total_tokens": 261998,
+          "unmetered": 0
+        },
+        "state": {
+          "calls": 14,
+          "input_tokens": 77577,
+          "model_us": 106494323,
+          "output_tokens": 7281,
+          "total_tokens": 84858,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 0,
+        "2": 2,
+        "3": 5,
+        "4": 5,
+        "5": 8,
+        "6": 11
+      },
+      "cut_planned": 8,
+      "cut_triggered": 7,
+      "ended": {
+        "call_cap": 5
+      },
+      "finals_by_total": {
+        "1": 0,
+        "10": 11,
+        "11": 11,
+        "12": 11,
+        "2": 2,
+        "3": 5,
+        "4": 5,
+        "5": 8,
+        "6": 8,
+        "7": 8,
+        "8": 8,
+        "9": 10
+      },
+      "first": {
+        "read": 9,
+        "search": 11
+      },
+      "locate_followed_by_call": 0,
+      "median_stage_calls": 5.0,
+      "more_source_after_locate": 0,
+      "n": 16,
+      "pending": 2,
+      "raw_ops": {
+        "apply": 17,
+        "read": 42,
+        "retry": 3,
+        "search": 19,
+        "status": 7,
+        "verify": 4
+      },
+      "system_chars": 530104
+    }
+  },
+  "common": {
+    "codex": {
+      "actions": {
+        "end": {
+          "calls": 5,
+          "input_tokens": 47840,
+          "model_us": 331210660,
+          "output_tokens": 30720,
+          "total_tokens": 78560,
+          "unmetered": 0
+        },
+        "patch": {
+          "calls": 19,
+          "input_tokens": 156025,
+          "model_us": 316243544,
+          "output_tokens": 28392,
+          "total_tokens": 184417,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 22,
+          "input_tokens": 207753,
+          "model_us": 165417565,
+          "output_tokens": 11993,
+          "total_tokens": 219746,
+          "unmetered": 0
+        },
+        "state": {
+          "calls": 16,
+          "input_tokens": 142151,
+          "model_us": 48989680,
+          "output_tokens": 2172,
+          "total_tokens": 144323,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 1,
+        "2": 5,
+        "3": 8,
+        "4": 9,
+        "5": 10,
+        "6": 11
+      },
+      "cut_planned": 8,
+      "cut_triggered": 7,
+      "ended": {
+        "call_cap": 1,
+        "length": 5
+      },
+      "finals_by_total": {
+        "1": 1,
+        "10": 11,
+        "11": 11,
+        "12": 11,
+        "2": 4,
+        "3": 6,
+        "4": 9,
+        "5": 10,
+        "6": 11,
+        "7": 11,
+        "8": 11,
+        "9": 11
+      },
+      "first": {
+        "apply": 9,
+        "end": 1,
+        "read": 10
+      },
+      "locate_followed_by_call": 0,
+      "median_stage_calls": 2.5,
+      "more_source_after_locate": 0,
+      "n": 16,
+      "pending": 0,
+      "raw_ops": {
+        "apply": 19,
+        "read": 19,
+        "retry": 6,
+        "search": 3,
+        "status": 7,
+        "verify": 3
+      },
+      "system_chars": 1303798
+    },
+    "deepseek": {
+      "actions": {
+        "end": {
+          "calls": 5,
+          "input_tokens": 26851,
+          "model_us": 320874032,
+          "output_tokens": 30720,
+          "total_tokens": 57571,
+          "unmetered": 0
+        },
+        "patch": {
+          "calls": 13,
+          "input_tokens": 72944,
+          "model_us": 391591799,
+          "output_tokens": 38923,
+          "total_tokens": 111867,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 32,
+          "input_tokens": 173551,
+          "model_us": 582586223,
+          "output_tokens": 51978,
+          "total_tokens": 225529,
+          "unmetered": 0
+        },
+        "state": {
+          "calls": 11,
+          "input_tokens": 79877,
+          "model_us": 28407350,
+          "output_tokens": 904,
+          "total_tokens": 80781,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 0,
+        "2": 5,
+        "3": 7,
+        "4": 9,
+        "5": 9,
+        "6": 10
+      },
+      "cut_planned": 8,
+      "cut_triggered": 5,
+      "ended": {
+        "call_cap": 2,
+        "length": 5
+      },
+      "finals_by_total": {
+        "1": 0,
+        "10": 10,
+        "11": 10,
+        "12": 10,
+        "2": 5,
+        "3": 6,
+        "4": 8,
+        "5": 9,
+        "6": 10,
+        "7": 10,
+        "8": 10,
+        "9": 10
+      },
+      "first": {
+        "apply": 2,
+        "end": 2,
+        "read": 16
+      },
+      "locate_followed_by_call": 0,
+      "median_stage_calls": 2.0,
+      "more_source_after_locate": 0,
+      "n": 16,
+      "pending": 0,
+      "raw_ops": {
+        "apply": 13,
+        "read": 28,
+        "retry": 3,
+        "search": 4,
+        "status": 5,
+        "verify": 3
+      },
+      "system_chars": 229909
+    },
+    "fixed": {
+      "actions": {
+        "end": {
+          "calls": 1,
+          "input_tokens": 5350,
+          "model_us": 63326712,
+          "output_tokens": 6144,
+          "total_tokens": 11494,
+          "unmetered": 0
+        },
+        "patch": {
+          "calls": 21,
+          "input_tokens": 101064,
+          "model_us": 485704599,
+          "output_tokens": 43118,
+          "total_tokens": 144182,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 31,
+          "input_tokens": 171588,
+          "model_us": 364443720,
+          "output_tokens": 30175,
+          "total_tokens": 201763,
+          "unmetered": 0
+        },
+        "state": {
+          "calls": 1,
+          "input_tokens": 2680,
+          "model_us": 3060451,
+          "output_tokens": 117,
+          "total_tokens": 2797,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 4,
+        "2": 10,
+        "3": 13,
+        "4": 13,
+        "5": 13,
+        "6": 14
+      },
+      "cut_planned": 8,
+      "cut_triggered": 8,
+      "ended": {
+        "call_cap": 1,
+        "length": 1
+      },
+      "finals_by_total": {
+        "1": 3,
+        "10": 14,
+        "11": 14,
+        "12": 15,
+        "2": 10,
+        "3": 11,
+        "4": 12,
+        "5": 12,
+        "6": 14,
+        "7": 14,
+        "8": 14,
+        "9": 14
+      },
+      "first": {
+        "apply": 9,
+        "read": 11
+      },
+      "locate_followed_by_call": 0,
+      "median_stage_calls": 2.0,
+      "more_source_after_locate": 0,
+      "n": 16,
+      "pending": 0,
+      "raw_ops": {
+        "apply": 21,
+        "read": 28,
+        "retry": 5,
+        "search": 3,
+        "status": 9,
+        "verify": 7
+      },
+      "system_chars": 0
+    },
+    "independent": {
+      "actions": {
+        "end": {
+          "calls": 1,
+          "input_tokens": 5350,
+          "model_us": 63326712,
+          "output_tokens": 6144,
+          "total_tokens": 11494,
+          "unmetered": 0
+        },
+        "patch": {
+          "calls": 21,
+          "input_tokens": 101064,
+          "model_us": 485704599,
+          "output_tokens": 43118,
+          "total_tokens": 144182,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 31,
+          "input_tokens": 171588,
+          "model_us": 364443720,
+          "output_tokens": 30175,
+          "total_tokens": 201763,
+          "unmetered": 0
+        },
+        "state": {
+          "calls": 1,
+          "input_tokens": 2680,
+          "model_us": 3060451,
+          "output_tokens": 117,
+          "total_tokens": 2797,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 4,
+        "2": 10,
+        "3": 13,
+        "4": 13,
+        "5": 13,
+        "6": 14
+      },
+      "cut_planned": 8,
+      "cut_triggered": 8,
+      "ended": {
+        "call_cap": 1,
+        "length": 1
+      },
+      "finals_by_total": {
+        "1": 3,
+        "10": 14,
+        "11": 14,
+        "12": 15,
+        "2": 10,
+        "3": 11,
+        "4": 12,
+        "5": 12,
+        "6": 14,
+        "7": 14,
+        "8": 14,
+        "9": 14
+      },
+      "first": {
+        "apply": 9,
+        "read": 11
+      },
+      "locate_followed_by_call": 0,
+      "median_stage_calls": 2.0,
+      "more_source_after_locate": 0,
+      "n": 16,
+      "pending": 0,
+      "raw_ops": {
+        "apply": 21,
+        "read": 28,
+        "retry": 5,
+        "search": 3,
+        "status": 9,
+        "verify": 7
+      },
+      "system_chars": 0
+    },
+    "minimal": {
+      "actions": {
+        "end": {
+          "calls": 2,
+          "input_tokens": 5350,
+          "model_us": 63326712,
+          "output_tokens": 6144,
+          "total_tokens": 11494,
+          "unmetered": 1
+        },
+        "patch": {
+          "calls": 19,
+          "input_tokens": 84523,
+          "model_us": 409033899,
+          "output_tokens": 35825,
+          "total_tokens": 120348,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 31,
+          "input_tokens": 167930,
+          "model_us": 339064238,
+          "output_tokens": 27918,
+          "total_tokens": 195848,
+          "unmetered": 0
+        },
+        "state": {
+          "calls": 1,
+          "input_tokens": 2680,
+          "model_us": 3060451,
+          "output_tokens": 117,
+          "total_tokens": 2797,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 4,
+        "2": 10,
+        "3": 12,
+        "4": 12,
+        "5": 12,
+        "6": 13
+      },
+      "cut_planned": 8,
+      "cut_triggered": 7,
+      "ended": {
+        "call_cap": 2,
+        "interrupted_no_receipt": 1,
+        "length": 1
+      },
+      "finals_by_total": {
+        "1": 3,
+        "10": 13,
+        "11": 13,
+        "12": 13,
+        "2": 10,
+        "3": 11,
+        "4": 12,
+        "5": 12,
+        "6": 13,
+        "7": 13,
+        "8": 13,
+        "9": 13
+      },
+      "first": {
+        "apply": 9,
+        "read": 11
+      },
+      "locate_followed_by_call": 0,
+      "median_stage_calls": 2.0,
+      "more_source_after_locate": 0,
+      "n": 16,
+      "pending": 0,
+      "raw_ops": {
+        "apply": 19,
+        "read": 28,
+        "retry": 4,
+        "search": 3,
+        "status": 8,
+        "verify": 3
+      },
+      "system_chars": 0
+    },
+    "no-compact": {
+      "actions": {
+        "end": {
+          "calls": 1,
+          "input_tokens": 5350,
+          "model_us": 63326712,
+          "output_tokens": 6144,
+          "total_tokens": 11494,
+          "unmetered": 0
+        },
+        "patch": {
+          "calls": 21,
+          "input_tokens": 101064,
+          "model_us": 485704599,
+          "output_tokens": 43118,
+          "total_tokens": 144182,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 31,
+          "input_tokens": 171588,
+          "model_us": 364443720,
+          "output_tokens": 30175,
+          "total_tokens": 201763,
+          "unmetered": 0
+        },
+        "state": {
+          "calls": 1,
+          "input_tokens": 2680,
+          "model_us": 3060451,
+          "output_tokens": 117,
+          "total_tokens": 2797,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 4,
+        "2": 10,
+        "3": 13,
+        "4": 13,
+        "5": 13,
+        "6": 14
+      },
+      "cut_planned": 8,
+      "cut_triggered": 8,
+      "ended": {
+        "call_cap": 1,
+        "length": 1
+      },
+      "finals_by_total": {
+        "1": 3,
+        "10": 14,
+        "11": 14,
+        "12": 15,
+        "2": 10,
+        "3": 11,
+        "4": 12,
+        "5": 12,
+        "6": 14,
+        "7": 14,
+        "8": 14,
+        "9": 14
+      },
+      "first": {
+        "apply": 9,
+        "read": 11
+      },
+      "locate_followed_by_call": 0,
+      "median_stage_calls": 2.0,
+      "more_source_after_locate": 0,
+      "n": 16,
+      "pending": 0,
+      "raw_ops": {
+        "apply": 21,
+        "read": 28,
+        "retry": 5,
+        "search": 3,
+        "status": 9,
+        "verify": 7
+      },
+      "system_chars": 0
+    },
+    "no-opening": {
+      "actions": {
+        "end": {
+          "calls": 1,
+          "input_tokens": 5350,
+          "model_us": 63326712,
+          "output_tokens": 6144,
+          "total_tokens": 11494,
+          "unmetered": 0
+        },
+        "patch": {
+          "calls": 21,
+          "input_tokens": 101064,
+          "model_us": 485704599,
+          "output_tokens": 43118,
+          "total_tokens": 144182,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 31,
+          "input_tokens": 171588,
+          "model_us": 364443720,
+          "output_tokens": 30175,
+          "total_tokens": 201763,
+          "unmetered": 0
+        },
+        "state": {
+          "calls": 1,
+          "input_tokens": 2680,
+          "model_us": 3060451,
+          "output_tokens": 117,
+          "total_tokens": 2797,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 4,
+        "2": 10,
+        "3": 13,
+        "4": 13,
+        "5": 13,
+        "6": 14
+      },
+      "cut_planned": 8,
+      "cut_triggered": 8,
+      "ended": {
+        "call_cap": 1,
+        "length": 1
+      },
+      "finals_by_total": {
+        "1": 3,
+        "10": 14,
+        "11": 14,
+        "12": 15,
+        "2": 10,
+        "3": 11,
+        "4": 12,
+        "5": 12,
+        "6": 14,
+        "7": 14,
+        "8": 14,
+        "9": 14
+      },
+      "first": {
+        "apply": 9,
+        "read": 11
+      },
+      "locate_followed_by_call": 0,
+      "median_stage_calls": 2.0,
+      "more_source_after_locate": 0,
+      "n": 16,
+      "pending": 0,
+      "raw_ops": {
+        "apply": 21,
+        "read": 28,
+        "retry": 5,
+        "search": 3,
+        "status": 9,
+        "verify": 7
+      },
+      "system_chars": 0
+    },
+    "no-recheck": {
+      "actions": {
+        "end": {
+          "calls": 2,
+          "input_tokens": 5350,
+          "model_us": 63326712,
+          "output_tokens": 6144,
+          "total_tokens": 11494,
+          "unmetered": 1
+        },
+        "patch": {
+          "calls": 19,
+          "input_tokens": 84523,
+          "model_us": 409033899,
+          "output_tokens": 35825,
+          "total_tokens": 120348,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 31,
+          "input_tokens": 167930,
+          "model_us": 339064238,
+          "output_tokens": 27918,
+          "total_tokens": 195848,
+          "unmetered": 0
+        },
+        "state": {
+          "calls": 1,
+          "input_tokens": 2680,
+          "model_us": 3060451,
+          "output_tokens": 117,
+          "total_tokens": 2797,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 4,
+        "2": 10,
+        "3": 12,
+        "4": 12,
+        "5": 12,
+        "6": 13
+      },
+      "cut_planned": 8,
+      "cut_triggered": 7,
+      "ended": {
+        "call_cap": 2,
+        "interrupted_no_receipt": 1,
+        "length": 1
+      },
+      "finals_by_total": {
+        "1": 3,
+        "10": 13,
+        "11": 13,
+        "12": 13,
+        "2": 10,
+        "3": 11,
+        "4": 12,
+        "5": 12,
+        "6": 13,
+        "7": 13,
+        "8": 13,
+        "9": 13
+      },
+      "first": {
+        "apply": 9,
+        "read": 11
+      },
+      "locate_followed_by_call": 0,
+      "median_stage_calls": 2.0,
+      "more_source_after_locate": 0,
+      "n": 16,
+      "pending": 0,
+      "raw_ops": {
+        "apply": 19,
+        "read": 28,
+        "retry": 4,
+        "search": 3,
+        "status": 8,
+        "verify": 3
+      },
+      "system_chars": 0
+    },
+    "no-refresh": {
+      "actions": {
+        "end": {
+          "calls": 1,
+          "input_tokens": 5350,
+          "model_us": 63326712,
+          "output_tokens": 6144,
+          "total_tokens": 11494,
+          "unmetered": 0
+        },
+        "patch": {
+          "calls": 21,
+          "input_tokens": 101064,
+          "model_us": 485704599,
+          "output_tokens": 43118,
+          "total_tokens": 144182,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 31,
+          "input_tokens": 171588,
+          "model_us": 364443720,
+          "output_tokens": 30175,
+          "total_tokens": 201763,
+          "unmetered": 0
+        },
+        "state": {
+          "calls": 1,
+          "input_tokens": 2680,
+          "model_us": 3060451,
+          "output_tokens": 117,
+          "total_tokens": 2797,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 4,
+        "2": 10,
+        "3": 13,
+        "4": 13,
+        "5": 13,
+        "6": 14
+      },
+      "cut_planned": 8,
+      "cut_triggered": 8,
+      "ended": {
+        "call_cap": 1,
+        "length": 1
+      },
+      "finals_by_total": {
+        "1": 3,
+        "10": 14,
+        "11": 14,
+        "12": 15,
+        "2": 10,
+        "3": 11,
+        "4": 12,
+        "5": 12,
+        "6": 14,
+        "7": 14,
+        "8": 14,
+        "9": 14
+      },
+      "first": {
+        "apply": 9,
+        "read": 11
+      },
+      "locate_followed_by_call": 0,
+      "median_stage_calls": 2.0,
+      "more_source_after_locate": 0,
+      "n": 16,
+      "pending": 0,
+      "raw_ops": {
+        "apply": 21,
+        "read": 28,
+        "retry": 5,
+        "search": 3,
+        "status": 9,
+        "verify": 7
+      },
+      "system_chars": 0
+    },
+    "no-repair": {
+      "actions": {
+        "end": {
+          "calls": 1,
+          "input_tokens": 5350,
+          "model_us": 63326712,
+          "output_tokens": 6144,
+          "total_tokens": 11494,
+          "unmetered": 0
+        },
+        "patch": {
+          "calls": 21,
+          "input_tokens": 101064,
+          "model_us": 485704599,
+          "output_tokens": 43118,
+          "total_tokens": 144182,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 31,
+          "input_tokens": 171588,
+          "model_us": 364443720,
+          "output_tokens": 30175,
+          "total_tokens": 201763,
+          "unmetered": 0
+        },
+        "state": {
+          "calls": 1,
+          "input_tokens": 2680,
+          "model_us": 3060451,
+          "output_tokens": 117,
+          "total_tokens": 2797,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 4,
+        "2": 10,
+        "3": 13,
+        "4": 13,
+        "5": 13,
+        "6": 14
+      },
+      "cut_planned": 8,
+      "cut_triggered": 8,
+      "ended": {
+        "call_cap": 1,
+        "length": 1
+      },
+      "finals_by_total": {
+        "1": 3,
+        "10": 14,
+        "11": 14,
+        "12": 15,
+        "2": 10,
+        "3": 11,
+        "4": 12,
+        "5": 12,
+        "6": 14,
+        "7": 14,
+        "8": 14,
+        "9": 14
+      },
+      "first": {
+        "apply": 9,
+        "read": 11
+      },
+      "locate_followed_by_call": 0,
+      "median_stage_calls": 2.0,
+      "more_source_after_locate": 0,
+      "n": 16,
+      "pending": 0,
+      "raw_ops": {
+        "apply": 21,
+        "read": 28,
+        "retry": 5,
+        "search": 3,
+        "status": 9,
+        "verify": 7
+      },
+      "system_chars": 0
+    },
+    "no-resume": {
+      "actions": {
+        "end": {
+          "calls": 1,
+          "input_tokens": 5350,
+          "model_us": 63326712,
+          "output_tokens": 6144,
+          "total_tokens": 11494,
+          "unmetered": 0
+        },
+        "patch": {
+          "calls": 21,
+          "input_tokens": 101064,
+          "model_us": 485704599,
+          "output_tokens": 43118,
+          "total_tokens": 144182,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 31,
+          "input_tokens": 171588,
+          "model_us": 364443720,
+          "output_tokens": 30175,
+          "total_tokens": 201763,
+          "unmetered": 0
+        },
+        "state": {
+          "calls": 16,
+          "input_tokens": 82439,
+          "model_us": 36280576,
+          "output_tokens": 986,
+          "total_tokens": 83425,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 3,
+        "2": 6,
+        "3": 7,
+        "4": 10,
+        "5": 12,
+        "6": 14
+      },
+      "cut_planned": 8,
+      "cut_triggered": 8,
+      "ended": {
+        "call_cap": 2,
+        "length": 1
+      },
+      "finals_by_total": {
+        "1": 2,
+        "10": 14,
+        "11": 14,
+        "12": 14,
+        "2": 6,
+        "3": 7,
+        "4": 10,
+        "5": 10,
+        "6": 13,
+        "7": 13,
+        "8": 14,
+        "9": 14
+      },
+      "first": {
+        "apply": 9,
+        "read": 11
+      },
+      "locate_followed_by_call": 0,
+      "median_stage_calls": 3.5,
+      "more_source_after_locate": 0,
+      "n": 16,
+      "pending": 1,
+      "raw_ops": {
+        "apply": 21,
+        "read": 28,
+        "retry": 5,
+        "search": 3,
+        "status": 8,
+        "verify": 7
+      },
+      "system_chars": 0
+    },
+    "no-review": {
+      "actions": {
+        "end": {
+          "calls": 1,
+          "input_tokens": 5350,
+          "model_us": 63326712,
+          "output_tokens": 6144,
+          "total_tokens": 11494,
+          "unmetered": 0
+        },
+        "patch": {
+          "calls": 21,
+          "input_tokens": 101064,
+          "model_us": 485704599,
+          "output_tokens": 43118,
+          "total_tokens": 144182,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 31,
+          "input_tokens": 171588,
+          "model_us": 364443720,
+          "output_tokens": 30175,
+          "total_tokens": 201763,
+          "unmetered": 0
+        },
+        "state": {
+          "calls": 1,
+          "input_tokens": 2680,
+          "model_us": 3060451,
+          "output_tokens": 117,
+          "total_tokens": 2797,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 4,
+        "2": 10,
+        "3": 13,
+        "4": 13,
+        "5": 13,
+        "6": 14
+      },
+      "cut_planned": 8,
+      "cut_triggered": 8,
+      "ended": {
+        "call_cap": 1,
+        "length": 1
+      },
+      "finals_by_total": {
+        "1": 3,
+        "10": 14,
+        "11": 14,
+        "12": 15,
+        "2": 10,
+        "3": 11,
+        "4": 12,
+        "5": 12,
+        "6": 14,
+        "7": 14,
+        "8": 14,
+        "9": 14
+      },
+      "first": {
+        "apply": 9,
+        "read": 11
+      },
+      "locate_followed_by_call": 0,
+      "median_stage_calls": 2.0,
+      "more_source_after_locate": 0,
+      "n": 16,
+      "pending": 0,
+      "raw_ops": {
+        "apply": 21,
+        "read": 28,
+        "retry": 5,
+        "search": 3,
+        "status": 9,
+        "verify": 7
+      },
+      "system_chars": 0
+    },
+    "plain": {
+      "actions": {
+        "end": {
+          "calls": 2,
+          "input_tokens": 5350,
+          "model_us": 63326712,
+          "output_tokens": 6144,
+          "total_tokens": 11494,
+          "unmetered": 1
+        },
+        "patch": {
+          "calls": 19,
+          "input_tokens": 84523,
+          "model_us": 409033899,
+          "output_tokens": 35825,
+          "total_tokens": 120348,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 31,
+          "input_tokens": 167930,
+          "model_us": 339064238,
+          "output_tokens": 27918,
+          "total_tokens": 195848,
+          "unmetered": 0
+        },
+        "state": {
+          "calls": 16,
+          "input_tokens": 88673,
+          "model_us": 33929175,
+          "output_tokens": 855,
+          "total_tokens": 89528,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 3,
+        "2": 6,
+        "3": 7,
+        "4": 10,
+        "5": 11,
+        "6": 13
+      },
+      "cut_planned": 8,
+      "cut_triggered": 7,
+      "ended": {
+        "call_cap": 2,
+        "interrupted_no_receipt": 1,
+        "length": 1
+      },
+      "finals_by_total": {
+        "1": 2,
+        "10": 13,
+        "11": 13,
+        "12": 13,
+        "2": 6,
+        "3": 7,
+        "4": 10,
+        "5": 10,
+        "6": 13,
+        "7": 13,
+        "8": 13,
+        "9": 13
+      },
+      "first": {
+        "apply": 9,
+        "read": 11
+      },
+      "locate_followed_by_call": 0,
+      "median_stage_calls": 3.5,
+      "more_source_after_locate": 0,
+      "n": 16,
+      "pending": 0,
+      "raw_ops": {
+        "apply": 19,
+        "read": 28,
+        "retry": 5,
+        "search": 3,
+        "status": 8,
+        "verify": 3
+      },
+      "system_chars": 0
+    },
+    "zcode": {
+      "actions": {
+        "end": {
+          "calls": 1,
+          "input_tokens": 7898,
+          "model_us": 64228793,
+          "output_tokens": 6144,
+          "total_tokens": 14042,
+          "unmetered": 0
+        },
+        "patch": {
+          "calls": 22,
+          "input_tokens": 117171,
+          "model_us": 418391917,
+          "output_tokens": 38188,
+          "total_tokens": 155359,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 31,
+          "input_tokens": 183841,
+          "model_us": 320303582,
+          "output_tokens": 24152,
+          "total_tokens": 207993,
+          "unmetered": 0
+        },
+        "state": {
+          "calls": 15,
+          "input_tokens": 93182,
+          "model_us": 37695914,
+          "output_tokens": 996,
+          "total_tokens": 94178,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 1,
+        "2": 4,
+        "3": 5,
+        "4": 11,
+        "5": 12,
+        "6": 12
+      },
+      "cut_planned": 8,
+      "cut_triggered": 7,
+      "ended": {
+        "call_cap": 2,
+        "length": 1
+      },
+      "finals_by_total": {
+        "1": 1,
+        "10": 12,
+        "11": 12,
+        "12": 12,
+        "2": 4,
+        "3": 5,
+        "4": 10,
+        "5": 11,
+        "6": 12,
+        "7": 12,
+        "8": 12,
+        "9": 12
+      },
+      "first": {
+        "apply": 6,
+        "read": 14
+      },
+      "locate_followed_by_call": 0,
+      "median_stage_calls": 4.0,
+      "more_source_after_locate": 0,
+      "n": 16,
+      "pending": 0,
+      "raw_ops": {
+        "apply": 22,
+        "read": 28,
+        "retry": 4,
+        "search": 3,
+        "status": 8,
+        "verify": 3
+      },
+      "system_chars": 397578
+    }
+  },
+  "initial_windows": {
+    "228409f": {
+      "all": true,
+      "any": true,
+      "chars": 12762,
+      "ranked": [
+        "src/locale.js",
+        "src/formatRounded.js",
+        "src/formatSpecifier.js"
+      ],
+      "total": 16,
+      "upstream": [
+        "src/locale.js"
+      ]
+    },
+    "2e7ffcc": {
+      "all": false,
+      "any": true,
+      "chars": 40752,
+      "ranked": [
+        "src/index.js",
+        "src/quantile.js",
+        "src/maxIndex.js"
+      ],
+      "total": 61,
+      "upstream": [
+        "src/quantile.js",
+        "src/quickselect.js"
+      ]
+    },
+    "4e126a7": {
+      "all": true,
+      "any": true,
+      "chars": 35305,
+      "ranked": [
+        "src/bisector.js",
+        "src/ascending.js",
+        "src/descending.js"
+      ],
+      "total": 60,
+      "upstream": [
+        "src/bisector.js"
+      ]
+    },
+    "5c8f6e6": {
+      "all": true,
+      "any": true,
+      "chars": 379566,
+      "ranked": [
+        "source/once.js",
+        "source/internal/_arity.js",
+        "source/unless.js"
+      ],
+      "total": 369,
+      "upstream": [
+        "source/once.js"
+      ]
+    },
+    "5f3ca13": {
+      "all": true,
+      "any": true,
+      "chars": 66276,
+      "ranked": [
+        "ranges/subset.js",
+        "classes/range.js",
+        "functions/prerelease.js"
+      ],
+      "total": 48,
+      "upstream": [
+        "ranges/subset.js"
+      ]
+    },
+    "6522f86": {
+      "all": true,
+      "any": true,
+      "chars": 12311,
+      "ranked": [
+        "src/locale.js",
+        "src/defaultLocale.js",
+        "src/formatSpecifier.js"
+      ],
+      "total": 16,
+      "upstream": [
+        "src/locale.js"
+      ]
+    },
+    "73413b9": {
+      "all": false,
+      "any": false,
+      "chars": 12766,
+      "ranked": [
+        "src/exponent.js",
+        "src/formatDecimal.js",
+        "src/locale.js"
+      ],
+      "total": 16,
+      "upstream": [
+        "src/formatTrim.js"
+      ]
+    },
+    "932d0c1": {
+      "all": false,
+      "any": false,
+      "chars": 13030,
+      "ranked": [
+        "src/precisionRound.js",
+        "src/precisionFixed.js",
+        "src/precisionPrefix.js"
+      ],
+      "total": 16,
+      "upstream": [
+        "src/formatDecimal.js",
+        "src/formatPrefixAuto.js",
+        "src/locale.js"
+      ]
+    },
+    "9c8692a": {
+      "all": true,
+      "any": true,
+      "chars": 67024,
+      "ranked": [
+        "functions/prerelease.js",
+        "classes/range.js",
+        "functions/satisfies.js"
+      ],
+      "total": 48,
+      "upstream": [
+        "classes/range.js"
+      ]
+    },
+    "a7ab13a": {
+      "all": false,
+      "any": true,
+      "chars": 61779,
+      "ranked": [
+        "functions/prerelease.js",
+        "classes/semver.js",
+        "functions/coerce.js"
+      ],
+      "total": 46,
+      "upstream": [
+        "functions/coerce.js",
+        "internal/re.js"
+      ]
+    },
+    "bea6028": {
+      "all": false,
+      "any": false,
+      "chars": 66460,
+      "ranked": [
+        "functions/inc.js",
+        "internal/identifiers.js",
+        "functions/prerelease.js"
+      ],
+      "total": 48,
+      "upstream": [
+        "classes/semver.js"
+      ]
+    },
+    "bec0354": {
+      "all": true,
+      "any": true,
+      "chars": 40942,
+      "ranked": [
+        "src/bin.js",
+        "src/index.js",
+        "src/mode.js"
+      ],
+      "total": 61,
+      "upstream": [
+        "src/bin.js"
+      ]
+    },
+    "cdd37e4": {
+      "all": true,
+      "any": true,
+      "chars": 41344,
+      "ranked": [
+        "src/threshold/sturges.js",
+        "src/threshold/scott.js",
+        "src/threshold/freedmanDiaconis.js"
+      ],
+      "total": 61,
+      "upstream": [
+        "src/threshold/freedmanDiaconis.js",
+        "src/threshold/scott.js",
+        "src/threshold/sturges.js"
+      ]
+    },
+    "e31ee01": {
+      "all": true,
+      "any": true,
+      "chars": 378390,
+      "ranked": [
+        "source/internal/_map.js",
+        "source/internal/_equals.js",
+        "source/map.js"
+      ],
+      "total": 369,
+      "upstream": [
+        "source/internal/_equals.js"
+      ]
+    },
+    "f64d990": {
+      "all": true,
+      "any": true,
+      "chars": 379847,
+      "ranked": [
+        "source/swap.js",
+        "source/either.js",
+        "source/index.js"
+      ],
+      "total": 369,
+      "upstream": [
+        "source/swap.js"
+      ]
+    },
+    "f6fd605": {
+      "all": true,
+      "any": true,
+      "chars": 379103,
+      "ranked": [
+        "source/internal/_clone.js",
+        "source/keys.js",
+        "source/clone.js"
+      ],
+      "total": 369,
+      "upstream": [
+        "source/clone.js",
+        "source/internal/_clone.js"
+      ]
+    }
+  },
+  "primary": {
+    "codex": {
+      "actions": {
+        "end": {
+          "calls": 8,
+          "input_tokens": 79484,
+          "model_us": 525758413,
+          "output_tokens": 49152,
+          "total_tokens": 128636,
+          "unmetered": 0
+        },
+        "patch": {
+          "calls": 36,
+          "input_tokens": 294352,
+          "model_us": 812864532,
+          "output_tokens": 71262,
+          "total_tokens": 365614,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 68,
+          "input_tokens": 553480,
+          "model_us": 601837654,
+          "output_tokens": 43738,
+          "total_tokens": 597218,
+          "unmetered": 0
+        },
+        "state": {
+          "calls": 28,
+          "input_tokens": 250256,
+          "model_us": 78388676,
+          "output_tokens": 2851,
+          "total_tokens": 253107,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 1,
+        "2": 7,
+        "3": 13,
+        "4": 18,
+        "5": 21,
+        "6": 22
+      },
+      "cut_planned": 16,
+      "cut_triggered": 13,
+      "ended": {
+        "call_cap": 3,
+        "length": 8
+      },
+      "finals_by_total": {
+        "1": 1,
+        "10": 22,
+        "11": 22,
+        "12": 22,
+        "2": 6,
+        "3": 10,
+        "4": 16,
+        "5": 20,
+        "6": 21,
+        "7": 22,
+        "8": 22,
+        "9": 22
+      },
+      "first": {
+        "apply": 9,
+        "end": 1,
+        "read": 26,
+        "search": 4
+      },
+      "locate_followed_by_call": 0,
+      "median_stage_calls": 3.0,
+      "more_source_after_locate": 0,
+      "n": 32,
+      "pending": 0,
+      "raw_ops": {
+        "apply": 36,
+        "read": 56,
+        "retry": 9,
+        "search": 12,
+        "status": 13,
+        "verify": 6
+      },
+      "system_chars": 2944060
+    },
+    "deepseek": {
+      "actions": {
+        "end": {
+          "calls": 11,
+          "input_tokens": 70703,
+          "model_us": 701785903,
+          "output_tokens": 67584,
+          "total_tokens": 138287,
+          "unmetered": 0
+        },
+        "patch": {
+          "calls": 27,
+          "input_tokens": 137128,
+          "model_us": 708532801,
+          "output_tokens": 67923,
+          "total_tokens": 205051,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 80,
+          "input_tokens": 365615,
+          "model_us": 863178138,
+          "output_tokens": 70761,
+          "total_tokens": 436376,
+          "unmetered": 0
+        },
+        "state": {
+          "calls": 21,
+          "input_tokens": 128192,
+          "model_us": 51006861,
+          "output_tokens": 1463,
+          "total_tokens": 129655,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 0,
+        "2": 6,
+        "3": 11,
+        "4": 18,
+        "5": 19,
+        "6": 21
+      },
+      "cut_planned": 16,
+      "cut_triggered": 10,
+      "ended": {
+        "call_cap": 3,
+        "length": 11
+      },
+      "finals_by_total": {
+        "1": 0,
+        "10": 21,
+        "11": 21,
+        "12": 21,
+        "2": 6,
+        "3": 9,
+        "4": 15,
+        "5": 18,
+        "6": 21,
+        "7": 21,
+        "8": 21,
+        "9": 21
+      },
+      "first": {
+        "apply": 2,
+        "end": 2,
+        "read": 35,
+        "search": 1
+      },
+      "locate_followed_by_call": 0,
+      "median_stage_calls": 3.0,
+      "more_source_after_locate": 0,
+      "n": 32,
+      "pending": 0,
+      "raw_ops": {
+        "apply": 27,
+        "read": 73,
+        "retry": 5,
+        "search": 7,
+        "status": 10,
+        "verify": 6
+      },
+      "system_chars": 523891
+    },
+    "fixed": {
+      "actions": {
+        "end": {
+          "calls": 2,
+          "input_tokens": 9930,
+          "model_us": 126239808,
+          "output_tokens": 12288,
+          "total_tokens": 22218,
+          "unmetered": 0
+        },
+        "patch": {
+          "calls": 38,
+          "input_tokens": 181029,
+          "model_us": 895158099,
+          "output_tokens": 78732,
+          "total_tokens": 259761,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 58,
+          "input_tokens": 305794,
+          "model_us": 679298409,
+          "output_tokens": 53432,
+          "total_tokens": 359226,
+          "unmetered": 0
+        },
+        "state": {
+          "calls": 1,
+          "input_tokens": 2680,
+          "model_us": 3060451,
+          "output_tokens": 117,
+          "total_tokens": 2797,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 9,
+        "2": 21,
+        "3": 25,
+        "4": 25,
+        "5": 26,
+        "6": 28
+      },
+      "cut_planned": 16,
+      "cut_triggered": 15,
+      "ended": {
+        "call_cap": 2,
+        "length": 2
+      },
+      "finals_by_total": {
+        "1": 6,
+        "10": 28,
+        "11": 28,
+        "12": 29,
+        "2": 21,
+        "3": 23,
+        "4": 24,
+        "5": 25,
+        "6": 27,
+        "7": 27,
+        "8": 27,
+        "9": 27
+      },
+      "first": {
+        "apply": 16,
+        "read": 22,
+        "search": 1
+      },
+      "locate_followed_by_call": 19,
+      "median_stage_calls": 2.0,
+      "more_source_after_locate": 12,
+      "n": 32,
+      "pending": 0,
+      "raw_ops": {
+        "apply": 38,
+        "read": 73,
+        "retry": 9,
+        "search": 4,
+        "status": 16,
+        "verify": 14
+      },
+      "system_chars": 0
+    },
+    "independent": {
+      "actions": {
+        "end": {
+          "calls": 2,
+          "input_tokens": 9930,
+          "model_us": 126239808,
+          "output_tokens": 12288,
+          "total_tokens": 22218,
+          "unmetered": 0
+        },
+        "patch": {
+          "calls": 38,
+          "input_tokens": 181029,
+          "model_us": 895158099,
+          "output_tokens": 78732,
+          "total_tokens": 259761,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 58,
+          "input_tokens": 305794,
+          "model_us": 679298409,
+          "output_tokens": 53432,
+          "total_tokens": 359226,
+          "unmetered": 0
+        },
+        "state": {
+          "calls": 1,
+          "input_tokens": 2680,
+          "model_us": 3060451,
+          "output_tokens": 117,
+          "total_tokens": 2797,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 9,
+        "2": 21,
+        "3": 25,
+        "4": 25,
+        "5": 26,
+        "6": 28
+      },
+      "cut_planned": 16,
+      "cut_triggered": 15,
+      "ended": {
+        "call_cap": 2,
+        "length": 2
+      },
+      "finals_by_total": {
+        "1": 6,
+        "10": 28,
+        "11": 28,
+        "12": 29,
+        "2": 21,
+        "3": 23,
+        "4": 24,
+        "5": 25,
+        "6": 27,
+        "7": 27,
+        "8": 27,
+        "9": 27
+      },
+      "first": {
+        "apply": 16,
+        "read": 22,
+        "search": 1
+      },
+      "locate_followed_by_call": 19,
+      "median_stage_calls": 2.0,
+      "more_source_after_locate": 12,
+      "n": 32,
+      "pending": 0,
+      "raw_ops": {
+        "apply": 38,
+        "read": 73,
+        "retry": 9,
+        "search": 4,
+        "status": 16,
+        "verify": 14
+      },
+      "system_chars": 0
+    },
+    "minimal": {
+      "actions": {
+        "end": {
+          "calls": 4,
+          "input_tokens": 16722,
+          "model_us": 208725600,
+          "output_tokens": 18432,
+          "total_tokens": 35154,
+          "unmetered": 1
+        },
+        "patch": {
+          "calls": 36,
+          "input_tokens": 166601,
+          "model_us": 825355221,
+          "output_tokens": 71304,
+          "total_tokens": 237905,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 61,
+          "input_tokens": 311537,
+          "model_us": 730046011,
+          "output_tokens": 57639,
+          "total_tokens": 369176,
+          "unmetered": 0
+        },
+        "state": {
+          "calls": 1,
+          "input_tokens": 2680,
+          "model_us": 3060451,
+          "output_tokens": 117,
+          "total_tokens": 2797,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 9,
+        "2": 21,
+        "3": 23,
+        "4": 23,
+        "5": 24,
+        "6": 26
+      },
+      "cut_planned": 16,
+      "cut_triggered": 14,
+      "ended": {
+        "call_cap": 3,
+        "interrupted_no_receipt": 1,
+        "length": 3
+      },
+      "finals_by_total": {
+        "1": 6,
+        "10": 25,
+        "11": 25,
+        "12": 26,
+        "2": 21,
+        "3": 22,
+        "4": 23,
+        "5": 24,
+        "6": 25,
+        "7": 25,
+        "8": 25,
+        "9": 25
+      },
+      "first": {
+        "apply": 16,
+        "read": 23,
+        "search": 1
+      },
+      "locate_followed_by_call": 20,
+      "median_stage_calls": 2.0,
+      "more_source_after_locate": 13,
+      "n": 32,
+      "pending": 0,
+      "raw_ops": {
+        "apply": 36,
+        "read": 76,
+        "retry": 8,
+        "search": 5,
+        "status": 15,
+        "verify": 6
+      },
+      "system_chars": 0
+    },
+    "no-compact": {
+      "actions": {
+        "end": {
+          "calls": 2,
+          "input_tokens": 9930,
+          "model_us": 126239808,
+          "output_tokens": 12288,
+          "total_tokens": 22218,
+          "unmetered": 0
+        },
+        "patch": {
+          "calls": 38,
+          "input_tokens": 181029,
+          "model_us": 895158099,
+          "output_tokens": 78732,
+          "total_tokens": 259761,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 58,
+          "input_tokens": 305794,
+          "model_us": 679298409,
+          "output_tokens": 53432,
+          "total_tokens": 359226,
+          "unmetered": 0
+        },
+        "state": {
+          "calls": 1,
+          "input_tokens": 2680,
+          "model_us": 3060451,
+          "output_tokens": 117,
+          "total_tokens": 2797,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 9,
+        "2": 21,
+        "3": 25,
+        "4": 25,
+        "5": 26,
+        "6": 28
+      },
+      "cut_planned": 16,
+      "cut_triggered": 15,
+      "ended": {
+        "call_cap": 2,
+        "length": 2
+      },
+      "finals_by_total": {
+        "1": 6,
+        "10": 28,
+        "11": 28,
+        "12": 29,
+        "2": 21,
+        "3": 23,
+        "4": 24,
+        "5": 25,
+        "6": 27,
+        "7": 27,
+        "8": 27,
+        "9": 27
+      },
+      "first": {
+        "apply": 16,
+        "read": 22,
+        "search": 1
+      },
+      "locate_followed_by_call": 19,
+      "median_stage_calls": 2.0,
+      "more_source_after_locate": 12,
+      "n": 32,
+      "pending": 0,
+      "raw_ops": {
+        "apply": 38,
+        "read": 73,
+        "retry": 9,
+        "search": 4,
+        "status": 16,
+        "verify": 14
+      },
+      "system_chars": 0
+    },
+    "no-opening": {
+      "actions": {
+        "end": {
+          "calls": 2,
+          "input_tokens": 10186,
+          "model_us": 127839235,
+          "output_tokens": 12288,
+          "total_tokens": 22474,
+          "unmetered": 0
+        },
+        "patch": {
+          "calls": 39,
+          "input_tokens": 168273,
+          "model_us": 881535549,
+          "output_tokens": 76591,
+          "total_tokens": 244864,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 78,
+          "input_tokens": 307429,
+          "model_us": 566262052,
+          "output_tokens": 40742,
+          "total_tokens": 348171,
+          "unmetered": 0
+        },
+        "state": {
+          "calls": 1,
+          "input_tokens": 2680,
+          "model_us": 3060451,
+          "output_tokens": 117,
+          "total_tokens": 2797,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 4,
+        "2": 15,
+        "3": 22,
+        "4": 25,
+        "5": 25,
+        "6": 27
+      },
+      "cut_planned": 16,
+      "cut_triggered": 16,
+      "ended": {
+        "call_cap": 2,
+        "length": 2,
+        "tool_cap": 1
+      },
+      "finals_by_total": {
+        "1": 3,
+        "10": 27,
+        "11": 27,
+        "12": 28,
+        "2": 15,
+        "3": 19,
+        "4": 22,
+        "5": 23,
+        "6": 26,
+        "7": 27,
+        "8": 27,
+        "9": 27
+      },
+      "first": {
+        "apply": 9,
+        "read": 22,
+        "search": 8
+      },
+      "locate_followed_by_call": 0,
+      "median_stage_calls": 3.0,
+      "more_source_after_locate": 0,
+      "n": 32,
+      "pending": 0,
+      "raw_ops": {
+        "apply": 39,
+        "read": 64,
+        "retry": 10,
+        "search": 15,
+        "status": 17,
+        "verify": 14
+      },
+      "system_chars": 0
+    },
+    "no-recheck": {
+      "actions": {
+        "end": {
+          "calls": 4,
+          "input_tokens": 16722,
+          "model_us": 208725600,
+          "output_tokens": 18432,
+          "total_tokens": 35154,
+          "unmetered": 1
+        },
+        "patch": {
+          "calls": 36,
+          "input_tokens": 166601,
+          "model_us": 825355221,
+          "output_tokens": 71304,
+          "total_tokens": 237905,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 61,
+          "input_tokens": 311537,
+          "model_us": 730046011,
+          "output_tokens": 57639,
+          "total_tokens": 369176,
+          "unmetered": 0
+        },
+        "state": {
+          "calls": 1,
+          "input_tokens": 2680,
+          "model_us": 3060451,
+          "output_tokens": 117,
+          "total_tokens": 2797,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 9,
+        "2": 21,
+        "3": 23,
+        "4": 23,
+        "5": 24,
+        "6": 26
+      },
+      "cut_planned": 16,
+      "cut_triggered": 14,
+      "ended": {
+        "call_cap": 3,
+        "interrupted_no_receipt": 1,
+        "length": 3
+      },
+      "finals_by_total": {
+        "1": 6,
+        "10": 25,
+        "11": 25,
+        "12": 26,
+        "2": 21,
+        "3": 22,
+        "4": 23,
+        "5": 24,
+        "6": 25,
+        "7": 25,
+        "8": 25,
+        "9": 25
+      },
+      "first": {
+        "apply": 16,
+        "read": 23,
+        "search": 1
+      },
+      "locate_followed_by_call": 20,
+      "median_stage_calls": 2.0,
+      "more_source_after_locate": 13,
+      "n": 32,
+      "pending": 0,
+      "raw_ops": {
+        "apply": 36,
+        "read": 76,
+        "retry": 8,
+        "search": 5,
+        "status": 15,
+        "verify": 6
+      },
+      "system_chars": 0
+    },
+    "no-refresh": {
+      "actions": {
+        "end": {
+          "calls": 2,
+          "input_tokens": 9930,
+          "model_us": 126239808,
+          "output_tokens": 12288,
+          "total_tokens": 22218,
+          "unmetered": 0
+        },
+        "patch": {
+          "calls": 38,
+          "input_tokens": 176540,
+          "model_us": 853171598,
+          "output_tokens": 74946,
+          "total_tokens": 251486,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 66,
+          "input_tokens": 325206,
+          "model_us": 706004779,
+          "output_tokens": 53898,
+          "total_tokens": 379104,
+          "unmetered": 0
+        },
+        "state": {
+          "calls": 1,
+          "input_tokens": 2680,
+          "model_us": 3060451,
+          "output_tokens": 117,
+          "total_tokens": 2797,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 7,
+        "2": 19,
+        "3": 24,
+        "4": 24,
+        "5": 26,
+        "6": 27
+      },
+      "cut_planned": 16,
+      "cut_triggered": 14,
+      "ended": {
+        "call_cap": 3,
+        "length": 2
+      },
+      "finals_by_total": {
+        "1": 6,
+        "10": 27,
+        "11": 27,
+        "12": 28,
+        "2": 19,
+        "3": 21,
+        "4": 23,
+        "5": 24,
+        "6": 27,
+        "7": 27,
+        "8": 27,
+        "9": 27
+      },
+      "first": {
+        "apply": 14,
+        "read": 21,
+        "search": 4
+      },
+      "locate_followed_by_call": 16,
+      "median_stage_calls": 2.0,
+      "more_source_after_locate": 11,
+      "n": 32,
+      "pending": 0,
+      "raw_ops": {
+        "apply": 38,
+        "read": 74,
+        "retry": 8,
+        "search": 8,
+        "status": 15,
+        "verify": 14
+      },
+      "system_chars": 0
+    },
+    "no-repair": {
+      "actions": {
+        "end": {
+          "calls": 2,
+          "input_tokens": 9930,
+          "model_us": 126239808,
+          "output_tokens": 12288,
+          "total_tokens": 22218,
+          "unmetered": 0
+        },
+        "patch": {
+          "calls": 38,
+          "input_tokens": 181029,
+          "model_us": 895158099,
+          "output_tokens": 78732,
+          "total_tokens": 259761,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 58,
+          "input_tokens": 305794,
+          "model_us": 679298409,
+          "output_tokens": 53432,
+          "total_tokens": 359226,
+          "unmetered": 0
+        },
+        "state": {
+          "calls": 1,
+          "input_tokens": 2680,
+          "model_us": 3060451,
+          "output_tokens": 117,
+          "total_tokens": 2797,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 9,
+        "2": 21,
+        "3": 25,
+        "4": 25,
+        "5": 26,
+        "6": 28
+      },
+      "cut_planned": 16,
+      "cut_triggered": 15,
+      "ended": {
+        "call_cap": 2,
+        "length": 2
+      },
+      "finals_by_total": {
+        "1": 6,
+        "10": 28,
+        "11": 28,
+        "12": 29,
+        "2": 21,
+        "3": 23,
+        "4": 24,
+        "5": 25,
+        "6": 27,
+        "7": 27,
+        "8": 27,
+        "9": 27
+      },
+      "first": {
+        "apply": 16,
+        "read": 22,
+        "search": 1
+      },
+      "locate_followed_by_call": 19,
+      "median_stage_calls": 2.0,
+      "more_source_after_locate": 12,
+      "n": 32,
+      "pending": 0,
+      "raw_ops": {
+        "apply": 38,
+        "read": 73,
+        "retry": 9,
+        "search": 4,
+        "status": 16,
+        "verify": 14
+      },
+      "system_chars": 0
+    },
+    "no-resume": {
+      "actions": {
+        "end": {
+          "calls": 2,
+          "input_tokens": 9930,
+          "model_us": 126239808,
+          "output_tokens": 12288,
+          "total_tokens": 22218,
+          "unmetered": 0
+        },
+        "patch": {
+          "calls": 39,
+          "input_tokens": 185923,
+          "model_us": 901840757,
+          "output_tokens": 79258,
+          "total_tokens": 265181,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 59,
+          "input_tokens": 307288,
+          "model_us": 681851961,
+          "output_tokens": 53532,
+          "total_tokens": 360820,
+          "unmetered": 0
+        },
+        "state": {
+          "calls": 30,
+          "input_tokens": 144737,
+          "model_us": 71467620,
+          "output_tokens": 1798,
+          "total_tokens": 146535,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 5,
+        "2": 12,
+        "3": 15,
+        "4": 20,
+        "5": 25,
+        "6": 28
+      },
+      "cut_planned": 16,
+      "cut_triggered": 15,
+      "ended": {
+        "call_cap": 3,
+        "length": 2
+      },
+      "finals_by_total": {
+        "1": 3,
+        "10": 27,
+        "11": 27,
+        "12": 28,
+        "2": 12,
+        "3": 14,
+        "4": 20,
+        "5": 23,
+        "6": 26,
+        "7": 26,
+        "8": 27,
+        "9": 27
+      },
+      "first": {
+        "apply": 16,
+        "read": 22,
+        "search": 1
+      },
+      "locate_followed_by_call": 19,
+      "median_stage_calls": 3.0,
+      "more_source_after_locate": 12,
+      "n": 32,
+      "pending": 1,
+      "raw_ops": {
+        "apply": 39,
+        "read": 74,
+        "retry": 9,
+        "search": 4,
+        "status": 15,
+        "verify": 14
+      },
+      "system_chars": 0
+    },
+    "no-review": {
+      "actions": {
+        "end": {
+          "calls": 2,
+          "input_tokens": 9930,
+          "model_us": 126239808,
+          "output_tokens": 12288,
+          "total_tokens": 22218,
+          "unmetered": 0
+        },
+        "patch": {
+          "calls": 38,
+          "input_tokens": 181029,
+          "model_us": 895158099,
+          "output_tokens": 78732,
+          "total_tokens": 259761,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 58,
+          "input_tokens": 305794,
+          "model_us": 679298409,
+          "output_tokens": 53432,
+          "total_tokens": 359226,
+          "unmetered": 0
+        },
+        "state": {
+          "calls": 1,
+          "input_tokens": 2680,
+          "model_us": 3060451,
+          "output_tokens": 117,
+          "total_tokens": 2797,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 9,
+        "2": 21,
+        "3": 25,
+        "4": 25,
+        "5": 26,
+        "6": 28
+      },
+      "cut_planned": 16,
+      "cut_triggered": 15,
+      "ended": {
+        "call_cap": 2,
+        "length": 2
+      },
+      "finals_by_total": {
+        "1": 6,
+        "10": 28,
+        "11": 28,
+        "12": 29,
+        "2": 21,
+        "3": 23,
+        "4": 24,
+        "5": 25,
+        "6": 27,
+        "7": 27,
+        "8": 27,
+        "9": 27
+      },
+      "first": {
+        "apply": 16,
+        "read": 22,
+        "search": 1
+      },
+      "locate_followed_by_call": 19,
+      "median_stage_calls": 2.0,
+      "more_source_after_locate": 12,
+      "n": 32,
+      "pending": 0,
+      "raw_ops": {
+        "apply": 38,
+        "read": 73,
+        "retry": 9,
+        "search": 4,
+        "status": 16,
+        "verify": 14
+      },
+      "system_chars": 0
+    },
+    "plain": {
+      "actions": {
+        "end": {
+          "calls": 5,
+          "input_tokens": 23539,
+          "model_us": 286035334,
+          "output_tokens": 24576,
+          "total_tokens": 48115,
+          "unmetered": 1
+        },
+        "patch": {
+          "calls": 35,
+          "input_tokens": 144574,
+          "model_us": 798527060,
+          "output_tokens": 68984,
+          "total_tokens": 213558,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 79,
+          "input_tokens": 316332,
+          "model_us": 695131743,
+          "output_tokens": 50825,
+          "total_tokens": 367157,
+          "unmetered": 0
+        },
+        "state": {
+          "calls": 29,
+          "input_tokens": 149540,
+          "model_us": 72908217,
+          "output_tokens": 2689,
+          "total_tokens": 152229,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 3,
+        "2": 10,
+        "3": 13,
+        "4": 18,
+        "5": 20,
+        "6": 22
+      },
+      "cut_planned": 16,
+      "cut_triggered": 14,
+      "ended": {
+        "call_cap": 6,
+        "interrupted_no_receipt": 1,
+        "length": 4
+      },
+      "finals_by_total": {
+        "1": 2,
+        "10": 22,
+        "11": 22,
+        "12": 22,
+        "2": 9,
+        "3": 12,
+        "4": 18,
+        "5": 18,
+        "6": 21,
+        "7": 22,
+        "8": 22,
+        "9": 22
+      },
+      "first": {
+        "apply": 9,
+        "read": 26,
+        "search": 5
+      },
+      "locate_followed_by_call": 0,
+      "median_stage_calls": 4.0,
+      "more_source_after_locate": 0,
+      "n": 32,
+      "pending": 3,
+      "raw_ops": {
+        "apply": 35,
+        "read": 67,
+        "retry": 8,
+        "search": 12,
+        "status": 15,
+        "verify": 6
+      },
+      "system_chars": 0
+    },
+    "zcode": {
+      "actions": {
+        "end": {
+          "calls": 1,
+          "input_tokens": 7898,
+          "model_us": 64228793,
+          "output_tokens": 6144,
+          "total_tokens": 14042,
+          "unmetered": 0
+        },
+        "patch": {
+          "calls": 39,
+          "input_tokens": 194663,
+          "model_us": 676993193,
+          "output_tokens": 60652,
+          "total_tokens": 255315,
+          "unmetered": 0
+        },
+        "source": {
+          "calls": 92,
+          "input_tokens": 426925,
+          "model_us": 626630923,
+          "output_tokens": 43066,
+          "total_tokens": 469991,
+          "unmetered": 0
+        },
+        "state": {
+          "calls": 29,
+          "input_tokens": 170759,
+          "model_us": 144190237,
+          "output_tokens": 8277,
+          "total_tokens": 179036,
+          "unmetered": 0
+        }
+      },
+      "all_stages_by_limit": {
+        "1": 1,
+        "2": 6,
+        "3": 10,
+        "4": 16,
+        "5": 20,
+        "6": 23
+      },
+      "cut_planned": 16,
+      "cut_triggered": 14,
+      "ended": {
+        "call_cap": 7,
+        "length": 1
+      },
+      "finals_by_total": {
+        "1": 1,
+        "10": 23,
+        "11": 23,
+        "12": 23,
+        "2": 6,
+        "3": 10,
+        "4": 15,
+        "5": 19,
+        "6": 20,
+        "7": 20,
+        "8": 20,
+        "9": 22
+      },
+      "first": {
+        "apply": 6,
+        "read": 23,
+        "search": 11
+      },
+      "locate_followed_by_call": 0,
+      "median_stage_calls": 4.0,
+      "more_source_after_locate": 0,
+      "n": 32,
+      "pending": 2,
+      "raw_ops": {
+        "apply": 39,
+        "read": 70,
+        "retry": 7,
+        "search": 22,
+        "status": 15,
+        "verify": 7
+      },
+      "system_chars": 927682
+    }
+  },
+  "repeated_starts": {
+    "b33-a7ab13a-codex": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": true,
+      "same_work": true,
+      "source": "b07-a7ab13a-codex"
+    },
+    "b33-a7ab13a-deepseek": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b07-a7ab13a-deepseek"
+    },
+    "b33-a7ab13a-fixed": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b07-a7ab13a-fixed"
+    },
+    "b33-a7ab13a-independent": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b07-a7ab13a-independent"
+    },
+    "b33-a7ab13a-minimal": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b07-a7ab13a-minimal"
+    },
+    "b33-a7ab13a-no-compact": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b07-a7ab13a-no-compact"
+    },
+    "b33-a7ab13a-no-opening": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": true,
+      "same_work": true,
+      "source": "b07-a7ab13a-no-opening"
+    },
+    "b33-a7ab13a-no-recheck": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b07-a7ab13a-no-recheck"
+    },
+    "b33-a7ab13a-no-refresh": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b07-a7ab13a-no-refresh"
+    },
+    "b33-a7ab13a-no-repair": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b07-a7ab13a-no-repair"
+    },
+    "b33-a7ab13a-no-resume": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b07-a7ab13a-no-resume"
+    },
+    "b33-a7ab13a-no-review": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b07-a7ab13a-no-review"
+    },
+    "b33-a7ab13a-plain": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": true,
+      "same_work": true,
+      "source": "b07-a7ab13a-plain"
+    },
+    "b33-a7ab13a-zcode": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": true,
+      "same_work": true,
+      "source": "b07-a7ab13a-zcode"
+    },
+    "b34-e31ee01-codex": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": true,
+      "same_work": true,
+      "source": "b03-e31ee01-codex"
+    },
+    "b34-e31ee01-deepseek": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": true,
+      "same_work": true,
+      "source": "b03-e31ee01-deepseek"
+    },
+    "b34-e31ee01-fixed": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b03-e31ee01-fixed"
+    },
+    "b34-e31ee01-independent": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b03-e31ee01-independent"
+    },
+    "b34-e31ee01-minimal": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b03-e31ee01-minimal"
+    },
+    "b34-e31ee01-no-compact": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b03-e31ee01-no-compact"
+    },
+    "b34-e31ee01-no-opening": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": true,
+      "same_work": true,
+      "source": "b03-e31ee01-no-opening"
+    },
+    "b34-e31ee01-no-recheck": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b03-e31ee01-no-recheck"
+    },
+    "b34-e31ee01-no-refresh": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b03-e31ee01-no-refresh"
+    },
+    "b34-e31ee01-no-repair": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b03-e31ee01-no-repair"
+    },
+    "b34-e31ee01-no-resume": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b03-e31ee01-no-resume"
+    },
+    "b34-e31ee01-no-review": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b03-e31ee01-no-review"
+    },
+    "b34-e31ee01-plain": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": true,
+      "same_work": true,
+      "source": "b03-e31ee01-plain"
+    },
+    "b34-e31ee01-zcode": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": true,
+      "same_work": true,
+      "source": "b03-e31ee01-zcode"
+    },
+    "b35-bea6028-codex": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": true,
+      "same_work": true,
+      "source": "b06-bea6028-codex"
+    },
+    "b35-bea6028-deepseek": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": true,
+      "same_work": true,
+      "source": "b06-bea6028-deepseek"
+    },
+    "b35-bea6028-fixed": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": true,
+      "same_work": true,
+      "source": "b06-bea6028-fixed"
+    },
+    "b35-bea6028-independent": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": true,
+      "same_work": true,
+      "source": "b06-bea6028-independent"
+    },
+    "b35-bea6028-minimal": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": true,
+      "same_work": true,
+      "source": "b06-bea6028-minimal"
+    },
+    "b35-bea6028-no-compact": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": true,
+      "same_work": true,
+      "source": "b06-bea6028-no-compact"
+    },
+    "b35-bea6028-no-opening": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": true,
+      "same_work": true,
+      "source": "b06-bea6028-no-opening"
+    },
+    "b35-bea6028-no-recheck": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": true,
+      "same_work": true,
+      "source": "b06-bea6028-no-recheck"
+    },
+    "b35-bea6028-no-refresh": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": true,
+      "same_work": true,
+      "source": "b06-bea6028-no-refresh"
+    },
+    "b35-bea6028-no-repair": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": true,
+      "same_work": true,
+      "source": "b06-bea6028-no-repair"
+    },
+    "b35-bea6028-no-resume": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": true,
+      "same_work": true,
+      "source": "b06-bea6028-no-resume"
+    },
+    "b35-bea6028-no-review": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": true,
+      "same_work": true,
+      "source": "b06-bea6028-no-review"
+    },
+    "b35-bea6028-plain": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": true,
+      "same_work": true,
+      "source": "b06-bea6028-plain"
+    },
+    "b35-bea6028-zcode": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": true,
+      "same_work": true,
+      "source": "b06-bea6028-zcode"
+    },
+    "b36-4e126a7-codex": {
+      "identical_copy": true,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": true,
+      "same_work": true,
+      "source": "b01-4e126a7-codex"
+    },
+    "b36-4e126a7-deepseek": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": true,
+      "same_work": true,
+      "source": "b01-4e126a7-deepseek"
+    },
+    "b36-4e126a7-fixed": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b01-4e126a7-fixed"
+    },
+    "b36-4e126a7-independent": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b01-4e126a7-independent"
+    },
+    "b36-4e126a7-minimal": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b01-4e126a7-minimal"
+    },
+    "b36-4e126a7-no-compact": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b01-4e126a7-no-compact"
+    },
+    "b36-4e126a7-no-opening": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": true,
+      "same_work": true,
+      "source": "b01-4e126a7-no-opening"
+    },
+    "b36-4e126a7-no-recheck": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b01-4e126a7-no-recheck"
+    },
+    "b36-4e126a7-no-refresh": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b01-4e126a7-no-refresh"
+    },
+    "b36-4e126a7-no-repair": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b01-4e126a7-no-repair"
+    },
+    "b36-4e126a7-no-resume": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b01-4e126a7-no-resume"
+    },
+    "b36-4e126a7-no-review": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b01-4e126a7-no-review"
+    },
+    "b36-4e126a7-plain": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": true,
+      "same_work": true,
+      "source": "b01-4e126a7-plain"
+    },
+    "b36-4e126a7-zcode": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": true,
+      "same_work": true,
+      "source": "b01-4e126a7-zcode"
+    },
+    "b37-2e7ffcc-codex": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b05-2e7ffcc-codex"
+    },
+    "b37-2e7ffcc-deepseek": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b05-2e7ffcc-deepseek"
+    },
+    "b37-2e7ffcc-fixed": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b05-2e7ffcc-fixed"
+    },
+    "b37-2e7ffcc-independent": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b05-2e7ffcc-independent"
+    },
+    "b37-2e7ffcc-minimal": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b05-2e7ffcc-minimal"
+    },
+    "b37-2e7ffcc-no-compact": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b05-2e7ffcc-no-compact"
+    },
+    "b37-2e7ffcc-no-opening": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b05-2e7ffcc-no-opening"
+    },
+    "b37-2e7ffcc-no-recheck": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b05-2e7ffcc-no-recheck"
+    },
+    "b37-2e7ffcc-no-refresh": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b05-2e7ffcc-no-refresh"
+    },
+    "b37-2e7ffcc-no-repair": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b05-2e7ffcc-no-repair"
+    },
+    "b37-2e7ffcc-no-resume": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b05-2e7ffcc-no-resume"
+    },
+    "b37-2e7ffcc-no-review": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b05-2e7ffcc-no-review"
+    },
+    "b37-2e7ffcc-plain": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b05-2e7ffcc-plain"
+    },
+    "b37-2e7ffcc-zcode": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b05-2e7ffcc-zcode"
+    },
+    "b38-73413b9-codex": {
+      "identical_copy": true,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": true,
+      "same_work": true,
+      "source": "b11-73413b9-codex"
+    },
+    "b38-73413b9-deepseek": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b11-73413b9-deepseek"
+    },
+    "b38-73413b9-fixed": {
+      "identical_copy": true,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": true,
+      "same_work": true,
+      "source": "b11-73413b9-fixed"
+    },
+    "b38-73413b9-independent": {
+      "identical_copy": true,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": true,
+      "same_work": true,
+      "source": "b11-73413b9-independent"
+    },
+    "b38-73413b9-minimal": {
+      "identical_copy": true,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": true,
+      "same_work": true,
+      "source": "b11-73413b9-minimal"
+    },
+    "b38-73413b9-no-compact": {
+      "identical_copy": true,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": true,
+      "same_work": true,
+      "source": "b11-73413b9-no-compact"
+    },
+    "b38-73413b9-no-opening": {
+      "identical_copy": true,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": true,
+      "same_work": true,
+      "source": "b11-73413b9-no-opening"
+    },
+    "b38-73413b9-no-recheck": {
+      "identical_copy": true,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": true,
+      "same_work": true,
+      "source": "b11-73413b9-no-recheck"
+    },
+    "b38-73413b9-no-refresh": {
+      "identical_copy": true,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": true,
+      "same_work": true,
+      "source": "b11-73413b9-no-refresh"
+    },
+    "b38-73413b9-no-repair": {
+      "identical_copy": true,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": true,
+      "same_work": true,
+      "source": "b11-73413b9-no-repair"
+    },
+    "b38-73413b9-no-resume": {
+      "identical_copy": true,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": true,
+      "same_work": true,
+      "source": "b11-73413b9-no-resume"
+    },
+    "b38-73413b9-no-review": {
+      "identical_copy": true,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": true,
+      "same_work": true,
+      "source": "b11-73413b9-no-review"
+    },
+    "b38-73413b9-plain": {
+      "identical_copy": true,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": true,
+      "same_work": true,
+      "source": "b11-73413b9-plain"
+    },
+    "b38-73413b9-zcode": {
+      "identical_copy": true,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": true,
+      "same_work": true,
+      "source": "b11-73413b9-zcode"
+    },
+    "b39-228409f-codex": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b04-228409f-codex"
+    },
+    "b39-228409f-deepseek": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b04-228409f-deepseek"
+    },
+    "b39-228409f-fixed": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b04-228409f-fixed"
+    },
+    "b39-228409f-independent": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b04-228409f-independent"
+    },
+    "b39-228409f-minimal": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b04-228409f-minimal"
+    },
+    "b39-228409f-no-compact": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b04-228409f-no-compact"
+    },
+    "b39-228409f-no-opening": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b04-228409f-no-opening"
+    },
+    "b39-228409f-no-recheck": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b04-228409f-no-recheck"
+    },
+    "b39-228409f-no-refresh": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b04-228409f-no-refresh"
+    },
+    "b39-228409f-no-repair": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b04-228409f-no-repair"
+    },
+    "b39-228409f-no-resume": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b04-228409f-no-resume"
+    },
+    "b39-228409f-no-review": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b04-228409f-no-review"
+    },
+    "b39-228409f-plain": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b04-228409f-plain"
+    },
+    "b39-228409f-zcode": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b04-228409f-zcode"
+    },
+    "b40-f64d990-codex": {
+      "identical_copy": true,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b16-f64d990-codex"
+    },
+    "b40-f64d990-deepseek": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": true,
+      "same_work": true,
+      "source": "b16-f64d990-deepseek"
+    },
+    "b40-f64d990-fixed": {
+      "identical_copy": true,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b16-f64d990-fixed"
+    },
+    "b40-f64d990-independent": {
+      "identical_copy": true,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b16-f64d990-independent"
+    },
+    "b40-f64d990-minimal": {
+      "identical_copy": true,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b16-f64d990-minimal"
+    },
+    "b40-f64d990-no-compact": {
+      "identical_copy": true,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b16-f64d990-no-compact"
+    },
+    "b40-f64d990-no-opening": {
+      "identical_copy": true,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b16-f64d990-no-opening"
+    },
+    "b40-f64d990-no-recheck": {
+      "identical_copy": true,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b16-f64d990-no-recheck"
+    },
+    "b40-f64d990-no-refresh": {
+      "identical_copy": true,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b16-f64d990-no-refresh"
+    },
+    "b40-f64d990-no-repair": {
+      "identical_copy": true,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b16-f64d990-no-repair"
+    },
+    "b40-f64d990-no-resume": {
+      "identical_copy": true,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b16-f64d990-no-resume"
+    },
+    "b40-f64d990-no-review": {
+      "identical_copy": true,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b16-f64d990-no-review"
+    },
+    "b40-f64d990-plain": {
+      "identical_copy": true,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b16-f64d990-plain"
+    },
+    "b40-f64d990-zcode": {
+      "identical_copy": false,
+      "identical_question": true,
+      "same_context": true,
+      "same_first_proposal": false,
+      "same_work": true,
+      "source": "b16-f64d990-zcode"
+    }
+  }
+}

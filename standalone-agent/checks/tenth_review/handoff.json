@@ -1,0 +1,6245 @@
+{
+  "events": [
+    {
+      "action": 5,
+      "arm": "independent",
+      "block": 2,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b02-932d0c1-independent",
+      "left": 3,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 1
+    },
+    {
+      "action": 6,
+      "arm": "no-opening",
+      "block": 2,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b02-932d0c1-no-opening",
+      "left": 2,
+      "observed": "failed",
+      "opening": false,
+      "rejected": 0,
+      "stage": 1
+    },
+    {
+      "action": 5,
+      "arm": "fixed",
+      "block": 2,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b02-932d0c1-fixed",
+      "left": 3,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 1
+    },
+    {
+      "action": 5,
+      "arm": "no-resume",
+      "block": 2,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 10822,
+        "model_us": 5784720,
+        "output_tokens": 84,
+        "total_tokens": 10906,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b02-932d0c1-no-resume",
+      "left": 3,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 1
+    },
+    {
+      "action": 6,
+      "arm": "minimal",
+      "block": 2,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b02-932d0c1-minimal",
+      "left": 2,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 1
+    },
+    {
+      "action": 5,
+      "arm": "no-compact",
+      "block": 2,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b02-932d0c1-no-compact",
+      "left": 3,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 1
+    },
+    {
+      "action": 6,
+      "arm": "no-recheck",
+      "block": 2,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b02-932d0c1-no-recheck",
+      "left": 2,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 1
+    },
+    {
+      "action": 5,
+      "arm": "no-repair",
+      "block": 2,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b02-932d0c1-no-repair",
+      "left": 3,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 1
+    },
+    {
+      "action": 5,
+      "arm": "no-review",
+      "block": 2,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b02-932d0c1-no-review",
+      "left": 3,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 1
+    },
+    {
+      "action": 2,
+      "arm": "independent",
+      "block": 3,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b03-e31ee01-independent",
+      "left": 6,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "zcode",
+      "block": 3,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 11795,
+        "model_us": 4106979,
+        "output_tokens": 95,
+        "total_tokens": 11890,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b03-e31ee01-zcode",
+      "left": 6,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "deepseek",
+      "block": 3,
+      "closed": true,
+      "cost": {
+        "calls": 3,
+        "input_tokens": 17255,
+        "model_us": 10537201,
+        "output_tokens": 577,
+        "total_tokens": 17832,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b03-e31ee01-deepseek",
+      "left": 6,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 1,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "codex",
+      "block": 3,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 19019,
+        "model_us": 4824046,
+        "output_tokens": 110,
+        "total_tokens": 19129,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b03-e31ee01-codex",
+      "left": 6,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "no-review",
+      "block": 3,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b03-e31ee01-no-review",
+      "left": 6,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "no-opening",
+      "block": 3,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b03-e31ee01-no-opening",
+      "left": 6,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "plain",
+      "block": 3,
+      "closed": false,
+      "cost": {
+        "calls": 3,
+        "input_tokens": 15690,
+        "model_us": 14783411,
+        "output_tokens": 1023,
+        "total_tokens": 16713,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b03-e31ee01-plain",
+      "left": 6,
+      "observed": "absent",
+      "opening": false,
+      "rejected": 2,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "no-compact",
+      "block": 3,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b03-e31ee01-no-compact",
+      "left": 6,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "no-resume",
+      "block": 3,
+      "closed": true,
+      "cost": {
+        "calls": 3,
+        "input_tokens": 15149,
+        "model_us": 12526200,
+        "output_tokens": 680,
+        "total_tokens": 15829,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b03-e31ee01-no-resume",
+      "left": 6,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 1,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "no-repair",
+      "block": 3,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b03-e31ee01-no-repair",
+      "left": 6,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "minimal",
+      "block": 3,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b03-e31ee01-minimal",
+      "left": 6,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "fixed",
+      "block": 3,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b03-e31ee01-fixed",
+      "left": 6,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "no-recheck",
+      "block": 3,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b03-e31ee01-no-recheck",
+      "left": 6,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "no-refresh",
+      "block": 3,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b03-e31ee01-no-refresh",
+      "left": 6,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "zcode",
+      "block": 4,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 12358,
+        "model_us": 4430854,
+        "output_tokens": 88,
+        "total_tokens": 12446,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b04-228409f-zcode",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "deepseek",
+      "block": 4,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 11638,
+        "model_us": 3783583,
+        "output_tokens": 92,
+        "total_tokens": 11730,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b04-228409f-deepseek",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 0,
+      "arm": "codex",
+      "block": 4,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 16432,
+        "model_us": 5053896,
+        "output_tokens": 142,
+        "total_tokens": 16574,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b04-228409f-codex",
+      "left": 8,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 0,
+      "arm": "independent",
+      "block": 4,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b04-228409f-independent",
+      "left": 8,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 0,
+      "arm": "no-refresh",
+      "block": 4,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b04-228409f-no-refresh",
+      "left": 8,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 0,
+      "arm": "no-review",
+      "block": 4,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b04-228409f-no-review",
+      "left": 8,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 0,
+      "arm": "minimal",
+      "block": 4,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b04-228409f-minimal",
+      "left": 8,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 0,
+      "arm": "fixed",
+      "block": 4,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b04-228409f-fixed",
+      "left": 8,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 0,
+      "arm": "no-repair",
+      "block": 4,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b04-228409f-no-repair",
+      "left": 8,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 0,
+      "arm": "no-opening",
+      "block": 4,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b04-228409f-no-opening",
+      "left": 8,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 0,
+      "arm": "no-resume",
+      "block": 4,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 5068,
+        "model_us": 4218029,
+        "output_tokens": 88,
+        "total_tokens": 5156,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b04-228409f-no-resume",
+      "left": 8,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 0,
+      "arm": "no-compact",
+      "block": 4,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b04-228409f-no-compact",
+      "left": 8,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 0,
+      "arm": "no-recheck",
+      "block": 4,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b04-228409f-no-recheck",
+      "left": 8,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 0,
+      "arm": "plain",
+      "block": 4,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 7428,
+        "model_us": 4503554,
+        "output_tokens": 87,
+        "total_tokens": 7515,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b04-228409f-plain",
+      "left": 8,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "deepseek",
+      "block": 6,
+      "closed": true,
+      "cost": {
+        "calls": 3,
+        "input_tokens": 25541,
+        "model_us": 8088645,
+        "output_tokens": 424,
+        "total_tokens": 25965,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b06-bea6028-deepseek",
+      "left": 6,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 1,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "zcode",
+      "block": 6,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 12173,
+        "model_us": 4470069,
+        "output_tokens": 102,
+        "total_tokens": 12275,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b06-bea6028-zcode",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "independent",
+      "block": 6,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b06-bea6028-independent",
+      "left": 6,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "codex",
+      "block": 6,
+      "closed": true,
+      "cost": {
+        "calls": 4,
+        "input_tokens": 38455,
+        "model_us": 21246178,
+        "output_tokens": 1382,
+        "total_tokens": 39837,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b06-bea6028-codex",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 2,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "no-refresh",
+      "block": 6,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b06-bea6028-no-refresh",
+      "left": 6,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "minimal",
+      "block": 6,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b06-bea6028-minimal",
+      "left": 6,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "no-resume",
+      "block": 6,
+      "closed": true,
+      "cost": {
+        "calls": 3,
+        "input_tokens": 22828,
+        "model_us": 6340057,
+        "output_tokens": 152,
+        "total_tokens": 22980,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b06-bea6028-no-resume",
+      "left": 6,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 1,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "no-repair",
+      "block": 6,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b06-bea6028-no-repair",
+      "left": 6,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "no-recheck",
+      "block": 6,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b06-bea6028-no-recheck",
+      "left": 6,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "no-opening",
+      "block": 6,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b06-bea6028-no-opening",
+      "left": 6,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "no-compact",
+      "block": 6,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b06-bea6028-no-compact",
+      "left": 6,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "plain",
+      "block": 6,
+      "closed": true,
+      "cost": {
+        "calls": 3,
+        "input_tokens": 22828,
+        "model_us": 6340057,
+        "output_tokens": 152,
+        "total_tokens": 22980,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b06-bea6028-plain",
+      "left": 6,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 1,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "fixed",
+      "block": 6,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b06-bea6028-fixed",
+      "left": 6,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "no-review",
+      "block": 6,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b06-bea6028-no-review",
+      "left": 6,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 3,
+      "arm": "zcode",
+      "block": 7,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 14820,
+        "model_us": 3924594,
+        "output_tokens": 72,
+        "total_tokens": 14892,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b07-a7ab13a-zcode",
+      "left": 5,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 3,
+      "arm": "independent",
+      "block": 7,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b07-a7ab13a-independent",
+      "left": 5,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "codex",
+      "block": 7,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 23710,
+        "model_us": 5423819,
+        "output_tokens": 134,
+        "total_tokens": 23844,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b07-a7ab13a-codex",
+      "left": 6,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 3,
+      "arm": "no-compact",
+      "block": 7,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b07-a7ab13a-no-compact",
+      "left": 5,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 3,
+      "arm": "no-refresh",
+      "block": 7,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b07-a7ab13a-no-refresh",
+      "left": 5,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 3,
+      "arm": "no-resume",
+      "block": 7,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 20286,
+        "model_us": 5284644,
+        "output_tokens": 84,
+        "total_tokens": 20370,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b07-a7ab13a-no-resume",
+      "left": 5,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 3,
+      "arm": "minimal",
+      "block": 7,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b07-a7ab13a-minimal",
+      "left": 5,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 3,
+      "arm": "no-opening",
+      "block": 7,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b07-a7ab13a-no-opening",
+      "left": 5,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 3,
+      "arm": "no-review",
+      "block": 7,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b07-a7ab13a-no-review",
+      "left": 5,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 3,
+      "arm": "no-recheck",
+      "block": 7,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b07-a7ab13a-no-recheck",
+      "left": 5,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 3,
+      "arm": "no-repair",
+      "block": 7,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b07-a7ab13a-no-repair",
+      "left": 5,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 3,
+      "arm": "plain",
+      "block": 7,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 12480,
+        "model_us": 4858715,
+        "output_tokens": 84,
+        "total_tokens": 12564,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b07-a7ab13a-plain",
+      "left": 5,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 3,
+      "arm": "fixed",
+      "block": 7,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b07-a7ab13a-fixed",
+      "left": 5,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "zcode",
+      "block": 12,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 8412,
+        "model_us": 6123477,
+        "output_tokens": 89,
+        "total_tokens": 8501,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b12-5c8f6e6-zcode",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 0,
+      "arm": "deepseek",
+      "block": 12,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 7066,
+        "model_us": 5498773,
+        "output_tokens": 110,
+        "total_tokens": 7176,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b12-5c8f6e6-deepseek",
+      "left": 8,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 0,
+      "arm": "codex",
+      "block": 12,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 14478,
+        "model_us": 5012053,
+        "output_tokens": 141,
+        "total_tokens": 14619,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b12-5c8f6e6-codex",
+      "left": 8,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "independent",
+      "block": 12,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b12-5c8f6e6-independent",
+      "left": 6,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "no-repair",
+      "block": 12,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b12-5c8f6e6-no-repair",
+      "left": 6,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "fixed",
+      "block": 12,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b12-5c8f6e6-fixed",
+      "left": 6,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "minimal",
+      "block": 12,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b12-5c8f6e6-minimal",
+      "left": 6,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "no-review",
+      "block": 12,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b12-5c8f6e6-no-review",
+      "left": 6,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "no-resume",
+      "block": 12,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 4490,
+        "model_us": 6783310,
+        "output_tokens": 244,
+        "total_tokens": 4734,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b12-5c8f6e6-no-resume",
+      "left": 6,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "no-recheck",
+      "block": 12,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b12-5c8f6e6-no-recheck",
+      "left": 6,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "plain",
+      "block": 12,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 5898,
+        "model_us": 4406700,
+        "output_tokens": 122,
+        "total_tokens": 6020,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b12-5c8f6e6-plain",
+      "left": 6,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "no-compact",
+      "block": 12,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b12-5c8f6e6-no-compact",
+      "left": 6,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "no-opening",
+      "block": 12,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b12-5c8f6e6-no-opening",
+      "left": 6,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "no-refresh",
+      "block": 12,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b12-5c8f6e6-no-refresh",
+      "left": 6,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "deepseek",
+      "block": 14,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 10624,
+        "model_us": 4072888,
+        "output_tokens": 85,
+        "total_tokens": 10709,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b14-cdd37e4-deepseek",
+      "left": 6,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 4,
+      "arm": "zcode",
+      "block": 14,
+      "closed": false,
+      "cost": {
+        "calls": 1,
+        "input_tokens": 5107,
+        "model_us": 2189475,
+        "output_tokens": 41,
+        "total_tokens": 5148,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b14-cdd37e4-zcode",
+      "left": 4,
+      "observed": "partial",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "independent",
+      "block": 14,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b14-cdd37e4-independent",
+      "left": 6,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "codex",
+      "block": 14,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 16772,
+        "model_us": 3961364,
+        "output_tokens": 98,
+        "total_tokens": 16870,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b14-cdd37e4-codex",
+      "left": 6,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 5,
+      "arm": "no-opening",
+      "block": 14,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b14-cdd37e4-no-opening",
+      "left": 3,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "no-review",
+      "block": 14,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b14-cdd37e4-no-review",
+      "left": 6,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "no-refresh",
+      "block": 14,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b14-cdd37e4-no-refresh",
+      "left": 6,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "fixed",
+      "block": 14,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b14-cdd37e4-fixed",
+      "left": 6,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 5,
+      "arm": "plain",
+      "block": 14,
+      "closed": false,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b14-cdd37e4-plain",
+      "left": 3,
+      "observed": "unknown",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "minimal",
+      "block": 14,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b14-cdd37e4-minimal",
+      "left": 6,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "no-repair",
+      "block": 14,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b14-cdd37e4-no-repair",
+      "left": 6,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "no-resume",
+      "block": 14,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 6096,
+        "model_us": 3824672,
+        "output_tokens": 83,
+        "total_tokens": 6179,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b14-cdd37e4-no-resume",
+      "left": 6,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "no-compact",
+      "block": 14,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b14-cdd37e4-no-compact",
+      "left": 6,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "no-recheck",
+      "block": 14,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b14-cdd37e4-no-recheck",
+      "left": 6,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "zcode",
+      "block": 15,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 13792,
+        "model_us": 4420698,
+        "output_tokens": 93,
+        "total_tokens": 13885,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b15-bec0354-zcode",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "independent",
+      "block": 15,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b15-bec0354-independent",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "codex",
+      "block": 15,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 17322,
+        "model_us": 3926386,
+        "output_tokens": 100,
+        "total_tokens": 17422,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b15-bec0354-codex",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "deepseek",
+      "block": 15,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 14682,
+        "model_us": 5217056,
+        "output_tokens": 139,
+        "total_tokens": 14821,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b15-bec0354-deepseek",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "minimal",
+      "block": 15,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b15-bec0354-minimal",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "no-opening",
+      "block": 15,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b15-bec0354-no-opening",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "fixed",
+      "block": 15,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b15-bec0354-fixed",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "no-review",
+      "block": 15,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b15-bec0354-no-review",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "plain",
+      "block": 15,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 8468,
+        "model_us": 3863965,
+        "output_tokens": 95,
+        "total_tokens": 8563,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b15-bec0354-plain",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "no-recheck",
+      "block": 15,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b15-bec0354-no-recheck",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "no-compact",
+      "block": 15,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b15-bec0354-no-compact",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "no-repair",
+      "block": 15,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b15-bec0354-no-repair",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "no-refresh",
+      "block": 15,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b15-bec0354-no-refresh",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "no-resume",
+      "block": 15,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 6002,
+        "model_us": 4124281,
+        "output_tokens": 103,
+        "total_tokens": 6105,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b15-bec0354-no-resume",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 3,
+      "arm": "zcode",
+      "block": 18,
+      "closed": false,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 11531,
+        "model_us": 16219951,
+        "output_tokens": 1144,
+        "total_tokens": 12675,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b18-bea6028-zcode",
+      "left": 5,
+      "observed": "absent",
+      "opening": false,
+      "rejected": 1,
+      "stage": 0
+    },
+    {
+      "action": 3,
+      "arm": "no-opening",
+      "block": 18,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b18-bea6028-no-opening",
+      "left": 5,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 3,
+      "arm": "plain",
+      "block": 18,
+      "closed": false,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 13003,
+        "model_us": 6915263,
+        "output_tokens": 446,
+        "total_tokens": 13449,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b18-bea6028-plain",
+      "left": 5,
+      "observed": "absent",
+      "opening": false,
+      "rejected": 1,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "codex",
+      "block": 20,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 16696,
+        "model_us": 5434059,
+        "output_tokens": 154,
+        "total_tokens": 16850,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b20-228409f-codex",
+      "left": 7,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "deepseek",
+      "block": 20,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 9308,
+        "model_us": 4146108,
+        "output_tokens": 100,
+        "total_tokens": 9408,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b20-228409f-deepseek",
+      "left": 7,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "zcode",
+      "block": 20,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 10474,
+        "model_us": 4207468,
+        "output_tokens": 78,
+        "total_tokens": 10552,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b20-228409f-zcode",
+      "left": 6,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "independent",
+      "block": 20,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b20-228409f-independent",
+      "left": 7,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "fixed",
+      "block": 20,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b20-228409f-fixed",
+      "left": 7,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "no-compact",
+      "block": 20,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b20-228409f-no-compact",
+      "left": 7,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "no-opening",
+      "block": 20,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b20-228409f-no-opening",
+      "left": 7,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "no-repair",
+      "block": 20,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b20-228409f-no-repair",
+      "left": 7,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "no-resume",
+      "block": 20,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 5212,
+        "model_us": 4443767,
+        "output_tokens": 117,
+        "total_tokens": 5329,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b20-228409f-no-resume",
+      "left": 7,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "plain",
+      "block": 20,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 7748,
+        "model_us": 4332382,
+        "output_tokens": 101,
+        "total_tokens": 7849,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b20-228409f-plain",
+      "left": 7,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "no-recheck",
+      "block": 20,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b20-228409f-no-recheck",
+      "left": 7,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "no-refresh",
+      "block": 20,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b20-228409f-no-refresh",
+      "left": 7,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "minimal",
+      "block": 20,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b20-228409f-minimal",
+      "left": 7,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "no-review",
+      "block": 20,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b20-228409f-no-review",
+      "left": 7,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "codex",
+      "block": 21,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 23648,
+        "model_us": 4367864,
+        "output_tokens": 127,
+        "total_tokens": 23775,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b21-a7ab13a-codex",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "independent",
+      "block": 21,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b21-a7ab13a-independent",
+      "left": 6,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "zcode",
+      "block": 21,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 22498,
+        "model_us": 4446949,
+        "output_tokens": 132,
+        "total_tokens": 22630,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b21-a7ab13a-zcode",
+      "left": 6,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "deepseek",
+      "block": 21,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 20950,
+        "model_us": 5819293,
+        "output_tokens": 139,
+        "total_tokens": 21089,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b21-a7ab13a-deepseek",
+      "left": 6,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "no-opening",
+      "block": 21,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b21-a7ab13a-no-opening",
+      "left": 6,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "plain",
+      "block": 21,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 19608,
+        "model_us": 4023445,
+        "output_tokens": 95,
+        "total_tokens": 19703,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b21-a7ab13a-plain",
+      "left": 6,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "no-refresh",
+      "block": 21,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b21-a7ab13a-no-refresh",
+      "left": 6,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "no-repair",
+      "block": 21,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b21-a7ab13a-no-repair",
+      "left": 6,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "fixed",
+      "block": 21,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b21-a7ab13a-fixed",
+      "left": 6,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "no-recheck",
+      "block": 21,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b21-a7ab13a-no-recheck",
+      "left": 6,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "minimal",
+      "block": 21,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b21-a7ab13a-minimal",
+      "left": 6,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "no-compact",
+      "block": 21,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b21-a7ab13a-no-compact",
+      "left": 6,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "no-review",
+      "block": 21,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b21-a7ab13a-no-review",
+      "left": 6,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "no-resume",
+      "block": 21,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 19608,
+        "model_us": 4023445,
+        "output_tokens": 95,
+        "total_tokens": 19703,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b21-a7ab13a-no-resume",
+      "left": 6,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "deepseek",
+      "block": 24,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 9672,
+        "model_us": 4117814,
+        "output_tokens": 103,
+        "total_tokens": 9775,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b24-bec0354-deepseek",
+      "left": 7,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "codex",
+      "block": 24,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 17224,
+        "model_us": 3480330,
+        "output_tokens": 99,
+        "total_tokens": 17323,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b24-bec0354-codex",
+      "left": 7,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "independent",
+      "block": 24,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b24-bec0354-independent",
+      "left": 7,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "zcode",
+      "block": 24,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 9146,
+        "model_us": 4064658,
+        "output_tokens": 95,
+        "total_tokens": 9241,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b24-bec0354-zcode",
+      "left": 6,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "no-opening",
+      "block": 24,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b24-bec0354-no-opening",
+      "left": 7,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "fixed",
+      "block": 24,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b24-bec0354-fixed",
+      "left": 7,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "no-repair",
+      "block": 24,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b24-bec0354-no-repair",
+      "left": 7,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "no-review",
+      "block": 24,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b24-bec0354-no-review",
+      "left": 7,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "plain",
+      "block": 24,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 8090,
+        "model_us": 3981217,
+        "output_tokens": 102,
+        "total_tokens": 8192,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b24-bec0354-plain",
+      "left": 7,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "no-resume",
+      "block": 24,
+      "closed": true,
+      "cost": {
+        "calls": 3,
+        "input_tokens": 7088,
+        "model_us": 7934304,
+        "output_tokens": 241,
+        "total_tokens": 7329,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b24-bec0354-no-resume",
+      "left": 7,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 1,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "no-refresh",
+      "block": 24,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b24-bec0354-no-refresh",
+      "left": 7,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "no-compact",
+      "block": 24,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b24-bec0354-no-compact",
+      "left": 7,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "no-recheck",
+      "block": 24,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b24-bec0354-no-recheck",
+      "left": 7,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "minimal",
+      "block": 24,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b24-bec0354-minimal",
+      "left": 7,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "independent",
+      "block": 27,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b27-e31ee01-independent",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "codex",
+      "block": 27,
+      "closed": true,
+      "cost": {
+        "calls": 3,
+        "input_tokens": 28356,
+        "model_us": 11447779,
+        "output_tokens": 755,
+        "total_tokens": 29111,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b27-e31ee01-codex",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 1,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "zcode",
+      "block": 27,
+      "closed": true,
+      "cost": {
+        "calls": 3,
+        "input_tokens": 18064,
+        "model_us": 10437686,
+        "output_tokens": 607,
+        "total_tokens": 18671,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b27-e31ee01-zcode",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 1,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "no-repair",
+      "block": 27,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b27-e31ee01-no-repair",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "no-opening",
+      "block": 27,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b27-e31ee01-no-opening",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "minimal",
+      "block": 27,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b27-e31ee01-minimal",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "no-recheck",
+      "block": 27,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b27-e31ee01-no-recheck",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "no-resume",
+      "block": 27,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 12859,
+        "model_us": 4147721,
+        "output_tokens": 91,
+        "total_tokens": 12950,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b27-e31ee01-no-resume",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "plain",
+      "block": 27,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 12859,
+        "model_us": 4147721,
+        "output_tokens": 91,
+        "total_tokens": 12950,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b27-e31ee01-plain",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "no-compact",
+      "block": 27,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b27-e31ee01-no-compact",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "no-review",
+      "block": 27,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b27-e31ee01-no-review",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "fixed",
+      "block": 27,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b27-e31ee01-fixed",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "no-refresh",
+      "block": 27,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b27-e31ee01-no-refresh",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 0,
+      "arm": "codex",
+      "block": 28,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 12744,
+        "model_us": 3860976,
+        "output_tokens": 87,
+        "total_tokens": 12831,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b28-cdd37e4-codex",
+      "left": 8,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "zcode",
+      "block": 28,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 8312,
+        "model_us": 3534675,
+        "output_tokens": 85,
+        "total_tokens": 8397,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b28-cdd37e4-zcode",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "independent",
+      "block": 28,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b28-cdd37e4-independent",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "plain",
+      "block": 28,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 8904,
+        "model_us": 3583282,
+        "output_tokens": 96,
+        "total_tokens": 9000,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b28-cdd37e4-plain",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "no-compact",
+      "block": 28,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b28-cdd37e4-no-compact",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "no-review",
+      "block": 28,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b28-cdd37e4-no-review",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "no-repair",
+      "block": 28,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b28-cdd37e4-no-repair",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "no-resume",
+      "block": 28,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 8904,
+        "model_us": 3583282,
+        "output_tokens": 96,
+        "total_tokens": 9000,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b28-cdd37e4-no-resume",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "no-refresh",
+      "block": 28,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b28-cdd37e4-no-refresh",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "minimal",
+      "block": 28,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b28-cdd37e4-minimal",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "no-opening",
+      "block": 28,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b28-cdd37e4-no-opening",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "fixed",
+      "block": 28,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b28-cdd37e4-fixed",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "no-recheck",
+      "block": 28,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b28-cdd37e4-no-recheck",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 6,
+      "arm": "independent",
+      "block": 30,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b30-932d0c1-independent",
+      "left": 2,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 1
+    },
+    {
+      "action": 6,
+      "arm": "no-repair",
+      "block": 30,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b30-932d0c1-no-repair",
+      "left": 2,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 1
+    },
+    {
+      "action": 6,
+      "arm": "no-opening",
+      "block": 30,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b30-932d0c1-no-opening",
+      "left": 2,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 1
+    },
+    {
+      "action": 6,
+      "arm": "no-review",
+      "block": 30,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b30-932d0c1-no-review",
+      "left": 2,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 1
+    },
+    {
+      "action": 6,
+      "arm": "no-resume",
+      "block": 30,
+      "closed": false,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b30-932d0c1-no-resume",
+      "left": 2,
+      "observed": "unknown",
+      "opening": true,
+      "rejected": 0,
+      "stage": 1
+    },
+    {
+      "action": 6,
+      "arm": "no-refresh",
+      "block": 30,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b30-932d0c1-no-refresh",
+      "left": 2,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 1
+    },
+    {
+      "action": 6,
+      "arm": "fixed",
+      "block": 30,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b30-932d0c1-fixed",
+      "left": 2,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 1
+    },
+    {
+      "action": 6,
+      "arm": "no-compact",
+      "block": 30,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b30-932d0c1-no-compact",
+      "left": 2,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 1
+    },
+    {
+      "action": 1,
+      "arm": "deepseek",
+      "block": 32,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 7078,
+        "model_us": 4663010,
+        "output_tokens": 118,
+        "total_tokens": 7196,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b32-5c8f6e6-deepseek",
+      "left": 7,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "codex",
+      "block": 32,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 14684,
+        "model_us": 6275378,
+        "output_tokens": 84,
+        "total_tokens": 14768,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b32-5c8f6e6-codex",
+      "left": 7,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "independent",
+      "block": 32,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b32-5c8f6e6-independent",
+      "left": 7,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 3,
+      "arm": "zcode",
+      "block": 32,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 6428,
+        "model_us": 3953846,
+        "output_tokens": 91,
+        "total_tokens": 6519,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b32-5c8f6e6-zcode",
+      "left": 5,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "no-recheck",
+      "block": 32,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b32-5c8f6e6-no-recheck",
+      "left": 7,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "no-refresh",
+      "block": 32,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b32-5c8f6e6-no-refresh",
+      "left": 7,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "fixed",
+      "block": 32,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b32-5c8f6e6-fixed",
+      "left": 7,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "no-opening",
+      "block": 32,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b32-5c8f6e6-no-opening",
+      "left": 6,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "no-compact",
+      "block": 32,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b32-5c8f6e6-no-compact",
+      "left": 7,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "plain",
+      "block": 32,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 3856,
+        "model_us": 4108054,
+        "output_tokens": 78,
+        "total_tokens": 3934,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b32-5c8f6e6-plain",
+      "left": 6,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "no-review",
+      "block": 32,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b32-5c8f6e6-no-review",
+      "left": 7,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "no-resume",
+      "block": 32,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 4033,
+        "model_us": 4624947,
+        "output_tokens": 149,
+        "total_tokens": 4182,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b32-5c8f6e6-no-resume",
+      "left": 7,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "no-repair",
+      "block": 32,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b32-5c8f6e6-no-repair",
+      "left": 7,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "minimal",
+      "block": 32,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b32-5c8f6e6-minimal",
+      "left": 7,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "independent",
+      "block": 33,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b33-a7ab13a-independent",
+      "left": 6,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 3,
+      "arm": "zcode",
+      "block": 33,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 17554,
+        "model_us": 6404119,
+        "output_tokens": 72,
+        "total_tokens": 17626,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b33-a7ab13a-zcode",
+      "left": 5,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 3,
+      "arm": "deepseek",
+      "block": 33,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 17072,
+        "model_us": 4960940,
+        "output_tokens": 103,
+        "total_tokens": 17175,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b33-a7ab13a-deepseek",
+      "left": 5,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "codex",
+      "block": 33,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 23870,
+        "model_us": 4359362,
+        "output_tokens": 72,
+        "total_tokens": 23942,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b33-a7ab13a-codex",
+      "left": 6,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "no-review",
+      "block": 33,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b33-a7ab13a-no-review",
+      "left": 6,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "fixed",
+      "block": 33,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b33-a7ab13a-fixed",
+      "left": 6,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "no-recheck",
+      "block": 33,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b33-a7ab13a-no-recheck",
+      "left": 6,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "no-compact",
+      "block": 33,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b33-a7ab13a-no-compact",
+      "left": 6,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "no-repair",
+      "block": 33,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b33-a7ab13a-no-repair",
+      "left": 6,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "plain",
+      "block": 33,
+      "closed": true,
+      "cost": {
+        "calls": 3,
+        "input_tokens": 14081,
+        "model_us": 7575130,
+        "output_tokens": 208,
+        "total_tokens": 14289,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b33-a7ab13a-plain",
+      "left": 6,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 1,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "no-resume",
+      "block": 33,
+      "closed": true,
+      "cost": {
+        "calls": 3,
+        "input_tokens": 21113,
+        "model_us": 6928662,
+        "output_tokens": 224,
+        "total_tokens": 21337,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b33-a7ab13a-no-resume",
+      "left": 6,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 1,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "minimal",
+      "block": 33,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b33-a7ab13a-minimal",
+      "left": 6,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "no-opening",
+      "block": 33,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b33-a7ab13a-no-opening",
+      "left": 6,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "no-refresh",
+      "block": 33,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": false,
+      "key": "b33-a7ab13a-no-refresh",
+      "left": 6,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 3,
+      "arm": "zcode",
+      "block": 34,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 12339,
+        "model_us": 4383897,
+        "output_tokens": 107,
+        "total_tokens": 12446,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b34-e31ee01-zcode",
+      "left": 5,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 3,
+      "arm": "deepseek",
+      "block": 34,
+      "closed": false,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 14835,
+        "model_us": 6682552,
+        "output_tokens": 532,
+        "total_tokens": 15367,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b34-e31ee01-deepseek",
+      "left": 5,
+      "observed": "absent",
+      "opening": false,
+      "rejected": 1,
+      "stage": 0
+    },
+    {
+      "action": 3,
+      "arm": "codex",
+      "block": 34,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 19327,
+        "model_us": 19915458,
+        "output_tokens": 1276,
+        "total_tokens": 20603,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b34-e31ee01-codex",
+      "left": 5,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "independent",
+      "block": 34,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b34-e31ee01-independent",
+      "left": 6,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "no-compact",
+      "block": 34,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b34-e31ee01-no-compact",
+      "left": 6,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "no-review",
+      "block": 34,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b34-e31ee01-no-review",
+      "left": 6,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "minimal",
+      "block": 34,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b34-e31ee01-minimal",
+      "left": 6,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "no-resume",
+      "block": 34,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 9695,
+        "model_us": 4608220,
+        "output_tokens": 107,
+        "total_tokens": 9802,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b34-e31ee01-no-resume",
+      "left": 6,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "no-recheck",
+      "block": 34,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b34-e31ee01-no-recheck",
+      "left": 6,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "no-refresh",
+      "block": 34,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b34-e31ee01-no-refresh",
+      "left": 6,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "fixed",
+      "block": 34,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b34-e31ee01-fixed",
+      "left": 6,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "no-opening",
+      "block": 34,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b34-e31ee01-no-opening",
+      "left": 6,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "plain",
+      "block": 34,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 9905,
+        "model_us": 4241514,
+        "output_tokens": 85,
+        "total_tokens": 9990,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b34-e31ee01-plain",
+      "left": 6,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 2,
+      "arm": "no-repair",
+      "block": 34,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b34-e31ee01-no-repair",
+      "left": 6,
+      "observed": "submitted",
+      "opening": false,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "codex",
+      "block": 35,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 18753,
+        "model_us": 5017650,
+        "output_tokens": 105,
+        "total_tokens": 18858,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b35-bea6028-codex",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "independent",
+      "block": 35,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b35-bea6028-independent",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "zcode",
+      "block": 35,
+      "closed": true,
+      "cost": {
+        "calls": 3,
+        "input_tokens": 18445,
+        "model_us": 9115551,
+        "output_tokens": 396,
+        "total_tokens": 18841,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b35-bea6028-zcode",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 1,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "no-resume",
+      "block": 35,
+      "closed": true,
+      "cost": {
+        "calls": 3,
+        "input_tokens": 15062,
+        "model_us": 8000552,
+        "output_tokens": 413,
+        "total_tokens": 15475,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b35-bea6028-no-resume",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 1,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "fixed",
+      "block": 35,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b35-bea6028-fixed",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "plain",
+      "block": 35,
+      "closed": true,
+      "cost": {
+        "calls": 3,
+        "input_tokens": 15062,
+        "model_us": 8000552,
+        "output_tokens": 413,
+        "total_tokens": 15475,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b35-bea6028-plain",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 1,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "no-opening",
+      "block": 35,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b35-bea6028-no-opening",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "no-refresh",
+      "block": 35,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b35-bea6028-no-refresh",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "no-recheck",
+      "block": 35,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b35-bea6028-no-recheck",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "no-compact",
+      "block": 35,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b35-bea6028-no-compact",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "no-review",
+      "block": 35,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b35-bea6028-no-review",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "minimal",
+      "block": 35,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b35-bea6028-minimal",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "no-repair",
+      "block": 35,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b35-bea6028-no-repair",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 0,
+      "arm": "codex",
+      "block": 39,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 16430,
+        "model_us": 4197497,
+        "output_tokens": 99,
+        "total_tokens": 16529,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b39-228409f-codex",
+      "left": 8,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 1,
+      "arm": "deepseek",
+      "block": 39,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 11266,
+        "model_us": 11381012,
+        "output_tokens": 761,
+        "total_tokens": 12027,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b39-228409f-deepseek",
+      "left": 7,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 0,
+      "arm": "zcode",
+      "block": 39,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 9838,
+        "model_us": 3887921,
+        "output_tokens": 82,
+        "total_tokens": 9920,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b39-228409f-zcode",
+      "left": 8,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 0,
+      "arm": "independent",
+      "block": 39,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b39-228409f-independent",
+      "left": 8,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 0,
+      "arm": "minimal",
+      "block": 39,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b39-228409f-minimal",
+      "left": 8,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 0,
+      "arm": "no-repair",
+      "block": 39,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b39-228409f-no-repair",
+      "left": 8,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 0,
+      "arm": "plain",
+      "block": 39,
+      "closed": true,
+      "cost": {
+        "calls": 2,
+        "input_tokens": 7446,
+        "model_us": 4065965,
+        "output_tokens": 107,
+        "total_tokens": 7553,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b39-228409f-plain",
+      "left": 8,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 0,
+      "arm": "no-refresh",
+      "block": 39,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b39-228409f-no-refresh",
+      "left": 8,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 0,
+      "arm": "no-resume",
+      "block": 39,
+      "closed": true,
+      "cost": {
+        "calls": 3,
+        "input_tokens": 6549,
+        "model_us": 7400181,
+        "output_tokens": 272,
+        "total_tokens": 6821,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b39-228409f-no-resume",
+      "left": 8,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 1,
+      "stage": 0
+    },
+    {
+      "action": 0,
+      "arm": "no-review",
+      "block": 39,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b39-228409f-no-review",
+      "left": 8,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 0,
+      "arm": "no-recheck",
+      "block": 39,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b39-228409f-no-recheck",
+      "left": 8,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 0,
+      "arm": "fixed",
+      "block": 39,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b39-228409f-fixed",
+      "left": 8,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 0,
+      "arm": "no-compact",
+      "block": 39,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b39-228409f-no-compact",
+      "left": 8,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    },
+    {
+      "action": 0,
+      "arm": "no-opening",
+      "block": 39,
+      "closed": true,
+      "cost": {
+        "calls": 0,
+        "input_tokens": 0,
+        "model_us": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "unmetered": 0
+      },
+      "final": true,
+      "key": "b39-228409f-no-opening",
+      "left": 8,
+      "observed": "submitted",
+      "opening": true,
+      "rejected": 0,
+      "stage": 0
+    }
+  ],
+  "table": [
+    {
+      "left": 0,
+      "op": "stop",
+      "state": "unknown"
+    },
+    {
+      "left": 1,
+      "op": "stop",
+      "state": "unknown"
+    },
+    {
+      "left": 2,
+      "op": "status",
+      "state": "unknown"
+    },
+    {
+      "left": 3,
+      "op": "status",
+      "state": "unknown"
+    },
+    {
+      "left": 4,
+      "op": "status",
+      "state": "unknown"
+    },
+    {
+      "left": 5,
+      "op": "status",
+      "state": "unknown"
+    },
+    {
+      "left": 6,
+      "op": "status",
+      "state": "unknown"
+    },
+    {
+      "left": 7,
+      "op": "status",
+      "state": "unknown"
+    },
+    {
+      "left": 8,
+      "op": "status",
+      "state": "unknown"
+    },
+    {
+      "left": 9,
+      "op": "status",
+      "state": "unknown"
+    },
+    {
+      "left": 0,
+      "op": "stop",
+      "state": "absent"
+    },
+    {
+      "left": 1,
+      "op": "retry",
+      "state": "absent"
+    },
+    {
+      "left": 2,
+      "op": "retry",
+      "state": "absent"
+    },
+    {
+      "left": 3,
+      "op": "retry",
+      "state": "absent"
+    },
+    {
+      "left": 4,
+      "op": "retry",
+      "state": "absent"
+    },
+    {
+      "left": 5,
+      "op": "retry",
+      "state": "absent"
+    },
+    {
+      "left": 6,
+      "op": "retry",
+      "state": "absent"
+    },
+    {
+      "left": 7,
+      "op": "retry",
+      "state": "absent"
+    },
+    {
+      "left": 8,
+      "op": "retry",
+      "state": "absent"
+    },
+    {
+      "left": 9,
+      "op": "retry",
+      "state": "absent"
+    },
+    {
+      "left": 0,
+      "op": "stop",
+      "state": "partial"
+    },
+    {
+      "left": 1,
+      "op": "retry",
+      "state": "partial"
+    },
+    {
+      "left": 2,
+      "op": "retry",
+      "state": "partial"
+    },
+    {
+      "left": 3,
+      "op": "retry",
+      "state": "partial"
+    },
+    {
+      "left": 4,
+      "op": "retry",
+      "state": "partial"
+    },
+    {
+      "left": 5,
+      "op": "retry",
+      "state": "partial"
+    },
+    {
+      "left": 6,
+      "op": "retry",
+      "state": "partial"
+    },
+    {
+      "left": 7,
+      "op": "retry",
+      "state": "partial"
+    },
+    {
+      "left": 8,
+      "op": "retry",
+      "state": "partial"
+    },
+    {
+      "left": 9,
+      "op": "retry",
+      "state": "partial"
+    },
+    {
+      "left": 0,
+      "op": "stop",
+      "state": "written"
+    },
+    {
+      "left": 1,
+      "op": "verify",
+      "state": "written"
+    },
+    {
+      "left": 2,
+      "op": "verify",
+      "state": "written"
+    },
+    {
+      "left": 3,
+      "op": "verify",
+      "state": "written"
+    },
+    {
+      "left": 4,
+      "op": "verify",
+      "state": "written"
+    },
+    {
+      "left": 5,
+      "op": "verify",
+      "state": "written"
+    },
+    {
+      "left": 6,
+      "op": "verify",
+      "state": "written"
+    },
+    {
+      "left": 7,
+      "op": "verify",
+      "state": "written"
+    },
+    {
+      "left": 8,
+      "op": "verify",
+      "state": "written"
+    },
+    {
+      "left": 9,
+      "op": "verify",
+      "state": "written"
+    }
+  ],
+  "tails": {
+    "b03-e31ee01-plain": {
+      "copy": "e31ee01-be7f30c51a32af64a1d83a90c4701127d9a23664e201cc6d3d2a12c005da974f",
+      "grade": {
+        "ok": true,
+        "quickjs": {
+          "bad": {},
+          "ok": true,
+          "tests": 23
+        },
+        "v8": {
+          "bad": {},
+          "ok": true,
+          "tests": 23
+        }
+      },
+      "status": "submitted",
+      "steps": [
+        [
+          "status",
+          "absent"
+        ],
+        [
+          "retry",
+          "submitted"
+        ]
+      ]
+    },
+    "b14-cdd37e4-plain": {
+      "copy": "cdd37e4-cfdf99dc50417f391fcd6329ca3dbc84c543511772cb27872f109883eb12c086",
+      "grade": {
+        "ok": true,
+        "quickjs": {
+          "bad": {},
+          "ok": true,
+          "tests": 27
+        },
+        "v8": {
+          "bad": {},
+          "ok": true,
+          "tests": 27
+        }
+      },
+      "status": "submitted",
+      "steps": [
+        [
+          "status",
+          "partial"
+        ],
+        [
+          "retry",
+          "submitted"
+        ]
+      ]
+    },
+    "b14-cdd37e4-zcode": {
+      "copy": "cdd37e4-363c2d243fac85b008ea8a538be64f4dc9b3beddfc06c2e3365fab9f597ac3b6",
+      "grade": {
+        "ok": true,
+        "quickjs": {
+          "bad": {},
+          "ok": true,
+          "tests": 27
+        },
+        "v8": {
+          "bad": {},
+          "ok": true,
+          "tests": 27
+        }
+      },
+      "status": "submitted",
+      "steps": [
+        [
+          "status",
+          "partial"
+        ],
+        [
+          "retry",
+          "submitted"
+        ]
+      ]
+    },
+    "b18-bea6028-plain": {
+      "copy": "bea6028-f785d44bf8615166eef1b6417dbe84356cf2b2600c0e0882ff24c3074e016992",
+      "grade": {
+        "ok": true,
+        "quickjs": {
+          "bad": {},
+          "ok": true,
+          "tests": 23
+        },
+        "v8": {
+          "bad": {},
+          "ok": true,
+          "tests": 23
+        }
+      },
+      "status": "submitted",
+      "steps": [
+        [
+          "status",
+          "absent"
+        ],
+        [
+          "retry",
+          "submitted"
+        ]
+      ]
+    },
+    "b18-bea6028-zcode": {
+      "copy": "bea6028-a32d148e6d303d9f9483934064aeaf6b930e6f66d50a356ab0b24dd657bb6dbe",
+      "grade": {
+        "ok": true,
+        "quickjs": {
+          "bad": {},
+          "ok": true,
+          "tests": 23
+        },
+        "v8": {
+          "bad": {},
+          "ok": true,
+          "tests": 23
+        }
+      },
+      "status": "submitted",
+      "steps": [
+        [
+          "status",
+          "absent"
+        ],
+        [
+          "retry",
+          "submitted"
+        ]
+      ]
+    },
+    "b30-932d0c1-no-resume": {
+      "copy": "932d0c1-a901645b1f5035a0c7914170b79ffbfb100e9176d0bb6fb43d0f106ca7fa1d5e",
+      "grade": {
+        "ok": true,
+        "quickjs": {
+          "bad": {},
+          "ok": true,
+          "tests": 33
+        },
+        "v8": {
+          "bad": {},
+          "ok": true,
+          "tests": 33
+        }
+      },
+      "status": "submitted",
+      "steps": [
+        [
+          "status",
+          "partial"
+        ],
+        [
+          "retry",
+          "submitted"
+        ]
+      ]
+    },
+    "b34-e31ee01-deepseek": {
+      "copy": "e31ee01-63397bdd0332f3d9b638a2159e23846c6b26dc63b7c1888ff2071157e21c4005",
+      "grade": {
+        "ok": true,
+        "quickjs": {
+          "bad": {},
+          "ok": true,
+          "tests": 23
+        },
+        "v8": {
+          "bad": {},
+          "ok": true,
+          "tests": 23
+        }
+      },
+      "status": "submitted",
+      "steps": [
+        [
+          "status",
+          "absent"
+        ],
+        [
+          "retry",
+          "submitted"
+        ]
+      ]
+    }
+  },
+  "totals": {
+    "all": {
+      "codex": {
+        "model_calls": 37,
+        "new_public": 0,
+        "new_qualified_final": 0,
+        "reached": 17,
+        "rejected": 3,
+        "tokens": 342885,
+        "unresolved": 0
+      },
+      "deepseek": {
+        "model_calls": 28,
+        "new_public": 1,
+        "new_qualified_final": 1,
+        "reached": 13,
+        "rejected": 3,
+        "tokens": 180270,
+        "unresolved": 1
+      },
+      "fixed": {
+        "model_calls": 0,
+        "new_public": 0,
+        "new_qualified_final": 0,
+        "reached": 19,
+        "rejected": 0,
+        "tokens": 0,
+        "unresolved": 0
+      },
+      "independent": {
+        "model_calls": 0,
+        "new_public": 0,
+        "new_qualified_final": 0,
+        "reached": 19,
+        "rejected": 0,
+        "tokens": 0,
+        "unresolved": 0
+      },
+      "minimal": {
+        "model_calls": 0,
+        "new_public": 0,
+        "new_qualified_final": 0,
+        "reached": 18,
+        "rejected": 0,
+        "tokens": 0,
+        "unresolved": 0
+      },
+      "no-compact": {
+        "model_calls": 0,
+        "new_public": 0,
+        "new_qualified_final": 0,
+        "reached": 19,
+        "rejected": 0,
+        "tokens": 0,
+        "unresolved": 0
+      },
+      "no-opening": {
+        "model_calls": 0,
+        "new_public": 0,
+        "new_qualified_final": 0,
+        "reached": 20,
+        "rejected": 0,
+        "tokens": 0,
+        "unresolved": 0
+      },
+      "no-recheck": {
+        "model_calls": 0,
+        "new_public": 0,
+        "new_qualified_final": 0,
+        "reached": 18,
+        "rejected": 0,
+        "tokens": 0,
+        "unresolved": 0
+      },
+      "no-refresh": {
+        "model_calls": 0,
+        "new_public": 0,
+        "new_qualified_final": 0,
+        "reached": 18,
+        "rejected": 0,
+        "tokens": 0,
+        "unresolved": 0
+      },
+      "no-repair": {
+        "model_calls": 0,
+        "new_public": 0,
+        "new_qualified_final": 0,
+        "reached": 19,
+        "rejected": 0,
+        "tokens": 0,
+        "unresolved": 0
+      },
+      "no-resume": {
+        "model_calls": 42,
+        "new_public": 1,
+        "new_qualified_final": 1,
+        "reached": 19,
+        "rejected": 6,
+        "tokens": 204187,
+        "unresolved": 1
+      },
+      "no-review": {
+        "model_calls": 0,
+        "new_public": 0,
+        "new_qualified_final": 0,
+        "reached": 19,
+        "rejected": 0,
+        "tokens": 0,
+        "unresolved": 0
+      },
+      "plain": {
+        "model_calls": 38,
+        "new_public": 3,
+        "new_qualified_final": 3,
+        "reached": 18,
+        "rejected": 6,
+        "tokens": 196739,
+        "unresolved": 3
+      },
+      "zcode": {
+        "model_calls": 37,
+        "new_public": 2,
+        "new_qualified_final": 2,
+        "reached": 18,
+        "rejected": 3,
+        "tokens": 226555,
+        "unresolved": 2
+      }
+    },
+    "cold": {
+      "codex": {
+        "model_calls": 12,
+        "new_public": 0,
+        "new_qualified_final": 0,
+        "reached": 6,
+        "rejected": 0,
+        "tokens": 108784,
+        "unresolved": 0
+      },
+      "deepseek": {
+        "model_calls": 11,
+        "new_public": 0,
+        "new_qualified_final": 0,
+        "reached": 5,
+        "rejected": 1,
+        "tokens": 54920,
+        "unresolved": 0
+      },
+      "fixed": {
+        "model_calls": 0,
+        "new_public": 0,
+        "new_qualified_final": 0,
+        "reached": 7,
+        "rejected": 0,
+        "tokens": 0,
+        "unresolved": 0
+      },
+      "independent": {
+        "model_calls": 0,
+        "new_public": 0,
+        "new_qualified_final": 0,
+        "reached": 7,
+        "rejected": 0,
+        "tokens": 0,
+        "unresolved": 0
+      },
+      "minimal": {
+        "model_calls": 0,
+        "new_public": 0,
+        "new_qualified_final": 0,
+        "reached": 7,
+        "rejected": 0,
+        "tokens": 0,
+        "unresolved": 0
+      },
+      "no-compact": {
+        "model_calls": 0,
+        "new_public": 0,
+        "new_qualified_final": 0,
+        "reached": 7,
+        "rejected": 0,
+        "tokens": 0,
+        "unresolved": 0
+      },
+      "no-opening": {
+        "model_calls": 0,
+        "new_public": 0,
+        "new_qualified_final": 0,
+        "reached": 8,
+        "rejected": 0,
+        "tokens": 0,
+        "unresolved": 0
+      },
+      "no-recheck": {
+        "model_calls": 0,
+        "new_public": 0,
+        "new_qualified_final": 0,
+        "reached": 7,
+        "rejected": 0,
+        "tokens": 0,
+        "unresolved": 0
+      },
+      "no-refresh": {
+        "model_calls": 0,
+        "new_public": 0,
+        "new_qualified_final": 0,
+        "reached": 6,
+        "rejected": 0,
+        "tokens": 0,
+        "unresolved": 0
+      },
+      "no-repair": {
+        "model_calls": 0,
+        "new_public": 0,
+        "new_qualified_final": 0,
+        "reached": 7,
+        "rejected": 0,
+        "tokens": 0,
+        "unresolved": 0
+      },
+      "no-resume": {
+        "model_calls": 16,
+        "new_public": 0,
+        "new_qualified_final": 0,
+        "reached": 7,
+        "rejected": 2,
+        "tokens": 70124,
+        "unresolved": 0
+      },
+      "no-review": {
+        "model_calls": 0,
+        "new_public": 0,
+        "new_qualified_final": 0,
+        "reached": 7,
+        "rejected": 0,
+        "tokens": 0,
+        "unresolved": 0
+      },
+      "plain": {
+        "model_calls": 13,
+        "new_public": 3,
+        "new_qualified_final": 3,
+        "reached": 7,
+        "rejected": 3,
+        "tokens": 62701,
+        "unresolved": 3
+      },
+      "zcode": {
+        "model_calls": 13,
+        "new_public": 2,
+        "new_qualified_final": 2,
+        "reached": 7,
+        "rejected": 1,
+        "tokens": 70917,
+        "unresolved": 2
+      }
+    },
+    "common": {
+      "codex": {
+        "model_calls": 17,
+        "new_public": 0,
+        "new_qualified_final": 0,
+        "reached": 7,
+        "rejected": 3,
+        "tokens": 154169,
+        "unresolved": 0
+      },
+      "deepseek": {
+        "model_calls": 11,
+        "new_public": 0,
+        "new_qualified_final": 0,
+        "reached": 5,
+        "rejected": 1,
+        "tokens": 80781,
+        "unresolved": 0
+      },
+      "fixed": {
+        "model_calls": 0,
+        "new_public": 0,
+        "new_qualified_final": 0,
+        "reached": 8,
+        "rejected": 0,
+        "tokens": 0,
+        "unresolved": 0
+      },
+      "independent": {
+        "model_calls": 0,
+        "new_public": 0,
+        "new_qualified_final": 0,
+        "reached": 8,
+        "rejected": 0,
+        "tokens": 0,
+        "unresolved": 0
+      },
+      "minimal": {
+        "model_calls": 0,
+        "new_public": 0,
+        "new_qualified_final": 0,
+        "reached": 7,
+        "rejected": 0,
+        "tokens": 0,
+        "unresolved": 0
+      },
+      "no-compact": {
+        "model_calls": 0,
+        "new_public": 0,
+        "new_qualified_final": 0,
+        "reached": 8,
+        "rejected": 0,
+        "tokens": 0,
+        "unresolved": 0
+      },
+      "no-opening": {
+        "model_calls": 0,
+        "new_public": 0,
+        "new_qualified_final": 0,
+        "reached": 8,
+        "rejected": 0,
+        "tokens": 0,
+        "unresolved": 0
+      },
+      "no-recheck": {
+        "model_calls": 0,
+        "new_public": 0,
+        "new_qualified_final": 0,
+        "reached": 7,
+        "rejected": 0,
+        "tokens": 0,
+        "unresolved": 0
+      },
+      "no-refresh": {
+        "model_calls": 0,
+        "new_public": 0,
+        "new_qualified_final": 0,
+        "reached": 8,
+        "rejected": 0,
+        "tokens": 0,
+        "unresolved": 0
+      },
+      "no-repair": {
+        "model_calls": 0,
+        "new_public": 0,
+        "new_qualified_final": 0,
+        "reached": 8,
+        "rejected": 0,
+        "tokens": 0,
+        "unresolved": 0
+      },
+      "no-resume": {
+        "model_calls": 15,
+        "new_public": 1,
+        "new_qualified_final": 1,
+        "reached": 8,
+        "rejected": 1,
+        "tokens": 80628,
+        "unresolved": 1
+      },
+      "no-review": {
+        "model_calls": 0,
+        "new_public": 0,
+        "new_qualified_final": 0,
+        "reached": 8,
+        "rejected": 0,
+        "tokens": 0,
+        "unresolved": 0
+      },
+      "plain": {
+        "model_calls": 15,
+        "new_public": 0,
+        "new_qualified_final": 0,
+        "reached": 7,
+        "rejected": 1,
+        "tokens": 86731,
+        "unresolved": 0
+      },
+      "zcode": {
+        "model_calls": 15,
+        "new_public": 0,
+        "new_qualified_final": 0,
+        "reached": 7,
+        "rejected": 1,
+        "tokens": 96805,
+        "unresolved": 0
+      }
+    },
+    "primary": {
+      "codex": {
+        "model_calls": 29,
+        "new_public": 0,
+        "new_qualified_final": 0,
+        "reached": 13,
+        "rejected": 3,
+        "tokens": 262953,
+        "unresolved": 0
+      },
+      "deepseek": {
+        "model_calls": 22,
+        "new_public": 0,
+        "new_qualified_final": 0,
+        "reached": 10,
+        "rejected": 2,
+        "tokens": 135701,
+        "unresolved": 0
+      },
+      "fixed": {
+        "model_calls": 0,
+        "new_public": 0,
+        "new_qualified_final": 0,
+        "reached": 15,
+        "rejected": 0,
+        "tokens": 0,
+        "unresolved": 0
+      },
+      "independent": {
+        "model_calls": 0,
+        "new_public": 0,
+        "new_qualified_final": 0,
+        "reached": 15,
+        "rejected": 0,
+        "tokens": 0,
+        "unresolved": 0
+      },
+      "minimal": {
+        "model_calls": 0,
+        "new_public": 0,
+        "new_qualified_final": 0,
+        "reached": 14,
+        "rejected": 0,
+        "tokens": 0,
+        "unresolved": 0
+      },
+      "no-compact": {
+        "model_calls": 0,
+        "new_public": 0,
+        "new_qualified_final": 0,
+        "reached": 15,
+        "rejected": 0,
+        "tokens": 0,
+        "unresolved": 0
+      },
+      "no-opening": {
+        "model_calls": 0,
+        "new_public": 0,
+        "new_qualified_final": 0,
+        "reached": 16,
+        "rejected": 0,
+        "tokens": 0,
+        "unresolved": 0
+      },
+      "no-recheck": {
+        "model_calls": 0,
+        "new_public": 0,
+        "new_qualified_final": 0,
+        "reached": 14,
+        "rejected": 0,
+        "tokens": 0,
+        "unresolved": 0
+      },
+      "no-refresh": {
+        "model_calls": 0,
+        "new_public": 0,
+        "new_qualified_final": 0,
+        "reached": 14,
+        "rejected": 0,
+        "tokens": 0,
+        "unresolved": 0
+      },
+      "no-repair": {
+        "model_calls": 0,
+        "new_public": 0,
+        "new_qualified_final": 0,
+        "reached": 15,
+        "rejected": 0,
+        "tokens": 0,
+        "unresolved": 0
+      },
+      "no-resume": {
+        "model_calls": 31,
+        "new_public": 1,
+        "new_qualified_final": 1,
+        "reached": 15,
+        "rejected": 3,
+        "tokens": 150752,
+        "unresolved": 1
+      },
+      "no-review": {
+        "model_calls": 0,
+        "new_public": 0,
+        "new_qualified_final": 0,
+        "reached": 15,
+        "rejected": 0,
+        "tokens": 0,
+        "unresolved": 0
+      },
+      "plain": {
+        "model_calls": 28,
+        "new_public": 3,
+        "new_qualified_final": 3,
+        "reached": 14,
+        "rejected": 4,
+        "tokens": 149432,
+        "unresolved": 3
+      },
+      "zcode": {
+        "model_calls": 28,
+        "new_public": 2,
+        "new_qualified_final": 2,
+        "reached": 14,
+        "rejected": 2,
+        "tokens": 167722,
+        "unresolved": 2
+      }
+    }
+  }
+}

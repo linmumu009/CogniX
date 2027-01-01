@@ -2,6 +2,7 @@
 
 ## 独立智能体 · 2027-01-01
 
+- 封存第十阶段[双引擎配对评分](standalone-agent/checks/tenth_review/paired.json)和[第二稿对照](standalone-agent/checks/tenth_review/second_review.json)。主实验合格交付分别为 29、22、21、23。对第二稿只附加现场字段顺序，保留原档，64 条重放和 78 次提案摘要全部匹配。记录全体交付的[事后边界检查](standalone-agent/checks/tenth_review/BOUNDARY.md)，每题另取 24 个新输入。
 - 封存[失败首稿的 64 条后续轨迹](standalone-agent/checks/tenth_review/second_receipts.json)。同一桌面模型在 8 个起点各重做两轮，78 笔提案请求均报告用量，共 291,948 token。与四方对照合计登记 930 笔，已报告 5,843,953 token。
 - 封存第十阶段[四方与开关的原始回执](standalone-agent/checks/tenth/receipts.jsonl)、[改动文件](standalone-agent/checks/tenth/patches.jsonl)与[核账记录](standalone-agent/checks/tenth_review/account.json)。560 条路径、700 段委托共 852 笔登记，850 笔报告 5,552,005 token。第 21 组回执缺失和第 33 组传输错误均未重发。按剩余额度固定[失败稿补测清单](standalone-agent/checks/tenth_review/second_seal.json)。
 - 登记[第十阶段修改失败后的补测](standalone-agent/checks/tenth_review/SECOND-EDIT.md)。用两份真实失败稿、六份只缺一项编辑的对照分别考察再修、回读和丢弃旧窗口，模型用量受原总预算约束。补记第 33 组传输错误的整组排除检查。

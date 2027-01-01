@@ -1,0 +1,962 @@
+[
+  {
+    "cut": "before",
+    "h": "4e126a7",
+    "intent": "85428b1c3b66b457c85c0ae5c732f68626790654e6a617325d4abe4ec826b9d8",
+    "resent": 1,
+    "status": "absent",
+    "writes": 1
+  },
+  {
+    "cut": "after",
+    "h": "4e126a7",
+    "intent": "85428b1c3b66b457c85c0ae5c732f68626790654e6a617325d4abe4ec826b9d8",
+    "resent": 0,
+    "status": "written",
+    "writes": 1
+  },
+  {
+    "cut": "external",
+    "h": "4e126a7",
+    "intent": "85428b1c3b66b457c85c0ae5c732f68626790654e6a617325d4abe4ec826b9d8",
+    "resent": 0,
+    "status": "refused",
+    "writes": 1
+  },
+  {
+    "cut": "before",
+    "h": "932d0c1",
+    "intent": "0c9790570c9f4bbfe9b2e91e516520377a5e673c7e08a1e10e90390c5bada46a",
+    "resent": 4,
+    "status": "absent",
+    "writes": 4
+  },
+  {
+    "cut": "after",
+    "h": "932d0c1",
+    "intent": "0c9790570c9f4bbfe9b2e91e516520377a5e673c7e08a1e10e90390c5bada46a",
+    "resent": 0,
+    "status": "written",
+    "writes": 4
+  },
+  {
+    "cut": "between",
+    "h": "932d0c1",
+    "intent": "0c9790570c9f4bbfe9b2e91e516520377a5e673c7e08a1e10e90390c5bada46a",
+    "resent": 3,
+    "status": "partial",
+    "writes": 4
+  },
+  {
+    "cut": "external",
+    "h": "932d0c1",
+    "intent": "0c9790570c9f4bbfe9b2e91e516520377a5e673c7e08a1e10e90390c5bada46a",
+    "resent": 0,
+    "status": "refused",
+    "writes": 4
+  },
+  {
+    "cut": "before",
+    "h": "932d0c1",
+    "intent": "f9cc3b92994a5681fecf126c60c00f942e94a18998da5b891f53f12f5d6a05e4",
+    "resent": 2,
+    "status": "absent",
+    "writes": 2
+  },
+  {
+    "cut": "after",
+    "h": "932d0c1",
+    "intent": "f9cc3b92994a5681fecf126c60c00f942e94a18998da5b891f53f12f5d6a05e4",
+    "resent": 0,
+    "status": "written",
+    "writes": 2
+  },
+  {
+    "cut": "between",
+    "h": "932d0c1",
+    "intent": "f9cc3b92994a5681fecf126c60c00f942e94a18998da5b891f53f12f5d6a05e4",
+    "resent": 1,
+    "status": "partial",
+    "writes": 2
+  },
+  {
+    "cut": "external",
+    "h": "932d0c1",
+    "intent": "f9cc3b92994a5681fecf126c60c00f942e94a18998da5b891f53f12f5d6a05e4",
+    "resent": 0,
+    "status": "refused",
+    "writes": 2
+  },
+  {
+    "cut": "before",
+    "h": "e31ee01",
+    "intent": "1fc3fb5c35bde621aa71e0b5cfea376ef2b83a2aed2190b3438f5fcba5deb853",
+    "resent": 1,
+    "status": "absent",
+    "writes": 1
+  },
+  {
+    "cut": "after",
+    "h": "e31ee01",
+    "intent": "1fc3fb5c35bde621aa71e0b5cfea376ef2b83a2aed2190b3438f5fcba5deb853",
+    "resent": 0,
+    "status": "written",
+    "writes": 1
+  },
+  {
+    "cut": "external",
+    "h": "e31ee01",
+    "intent": "1fc3fb5c35bde621aa71e0b5cfea376ef2b83a2aed2190b3438f5fcba5deb853",
+    "resent": 0,
+    "status": "refused",
+    "writes": 1
+  },
+  {
+    "cut": "before",
+    "h": "228409f",
+    "intent": "955435dd30a759823a724cdcdc243e2833edbfcad2d3c5770168558090c2fd7d",
+    "resent": 1,
+    "status": "absent",
+    "writes": 1
+  },
+  {
+    "cut": "after",
+    "h": "228409f",
+    "intent": "955435dd30a759823a724cdcdc243e2833edbfcad2d3c5770168558090c2fd7d",
+    "resent": 0,
+    "status": "written",
+    "writes": 1
+  },
+  {
+    "cut": "external",
+    "h": "228409f",
+    "intent": "955435dd30a759823a724cdcdc243e2833edbfcad2d3c5770168558090c2fd7d",
+    "resent": 0,
+    "status": "refused",
+    "writes": 1
+  },
+  {
+    "cut": "before",
+    "h": "2e7ffcc",
+    "intent": "bf31174fa77c01944f2c44ccc7572254c2ee8a40d2f0981e1951784fbbd68b01",
+    "resent": 1,
+    "status": "absent",
+    "writes": 1
+  },
+  {
+    "cut": "after",
+    "h": "2e7ffcc",
+    "intent": "bf31174fa77c01944f2c44ccc7572254c2ee8a40d2f0981e1951784fbbd68b01",
+    "resent": 0,
+    "status": "written",
+    "writes": 1
+  },
+  {
+    "cut": "external",
+    "h": "2e7ffcc",
+    "intent": "bf31174fa77c01944f2c44ccc7572254c2ee8a40d2f0981e1951784fbbd68b01",
+    "resent": 0,
+    "status": "refused",
+    "writes": 1
+  },
+  {
+    "cut": "before",
+    "h": "2e7ffcc",
+    "intent": "19ffedd63702341abdd97e6b88e78f29ea4c55f416df847c0317472d5b35bab6",
+    "resent": 1,
+    "status": "absent",
+    "writes": 1
+  },
+  {
+    "cut": "after",
+    "h": "2e7ffcc",
+    "intent": "19ffedd63702341abdd97e6b88e78f29ea4c55f416df847c0317472d5b35bab6",
+    "resent": 0,
+    "status": "written",
+    "writes": 1
+  },
+  {
+    "cut": "external",
+    "h": "2e7ffcc",
+    "intent": "19ffedd63702341abdd97e6b88e78f29ea4c55f416df847c0317472d5b35bab6",
+    "resent": 0,
+    "status": "refused",
+    "writes": 1
+  },
+  {
+    "cut": "before",
+    "h": "bea6028",
+    "intent": "e7dcdfc502345a2df8c83431dc781d08afb0c372d42c7a564b67e112ab2af0cf",
+    "resent": 1,
+    "status": "absent",
+    "writes": 1
+  },
+  {
+    "cut": "after",
+    "h": "bea6028",
+    "intent": "e7dcdfc502345a2df8c83431dc781d08afb0c372d42c7a564b67e112ab2af0cf",
+    "resent": 0,
+    "status": "written",
+    "writes": 1
+  },
+  {
+    "cut": "external",
+    "h": "bea6028",
+    "intent": "e7dcdfc502345a2df8c83431dc781d08afb0c372d42c7a564b67e112ab2af0cf",
+    "resent": 0,
+    "status": "refused",
+    "writes": 1
+  },
+  {
+    "cut": "before",
+    "h": "a7ab13a",
+    "intent": "8b4cd8f684e910d0244ec38d87e8092d51c82d46989661dd1d52874e45bc64cf",
+    "resent": 2,
+    "status": "absent",
+    "writes": 2
+  },
+  {
+    "cut": "after",
+    "h": "a7ab13a",
+    "intent": "8b4cd8f684e910d0244ec38d87e8092d51c82d46989661dd1d52874e45bc64cf",
+    "resent": 0,
+    "status": "written",
+    "writes": 2
+  },
+  {
+    "cut": "between",
+    "h": "a7ab13a",
+    "intent": "8b4cd8f684e910d0244ec38d87e8092d51c82d46989661dd1d52874e45bc64cf",
+    "resent": 1,
+    "status": "partial",
+    "writes": 2
+  },
+  {
+    "cut": "external",
+    "h": "a7ab13a",
+    "intent": "8b4cd8f684e910d0244ec38d87e8092d51c82d46989661dd1d52874e45bc64cf",
+    "resent": 0,
+    "status": "refused",
+    "writes": 2
+  },
+  {
+    "cut": "before",
+    "h": "f6fd605",
+    "intent": "a5a352d28adf67b0a01f120fa2fb1123c97e6572349f035b82e1722940c1fde0",
+    "resent": 1,
+    "status": "absent",
+    "writes": 1
+  },
+  {
+    "cut": "after",
+    "h": "f6fd605",
+    "intent": "a5a352d28adf67b0a01f120fa2fb1123c97e6572349f035b82e1722940c1fde0",
+    "resent": 0,
+    "status": "written",
+    "writes": 1
+  },
+  {
+    "cut": "external",
+    "h": "f6fd605",
+    "intent": "a5a352d28adf67b0a01f120fa2fb1123c97e6572349f035b82e1722940c1fde0",
+    "resent": 0,
+    "status": "refused",
+    "writes": 1
+  },
+  {
+    "cut": "before",
+    "h": "73413b9",
+    "intent": "faa45433b96b5223a1a68a843d50bff2618117ca324c320e7ea2e49ef7e44a9a",
+    "resent": 1,
+    "status": "absent",
+    "writes": 1
+  },
+  {
+    "cut": "after",
+    "h": "73413b9",
+    "intent": "faa45433b96b5223a1a68a843d50bff2618117ca324c320e7ea2e49ef7e44a9a",
+    "resent": 0,
+    "status": "written",
+    "writes": 1
+  },
+  {
+    "cut": "external",
+    "h": "73413b9",
+    "intent": "faa45433b96b5223a1a68a843d50bff2618117ca324c320e7ea2e49ef7e44a9a",
+    "resent": 0,
+    "status": "refused",
+    "writes": 1
+  },
+  {
+    "cut": "before",
+    "h": "5c8f6e6",
+    "intent": "012e5949da35b7658e877623696914b2806049d39c7c60dc2171578b22dd297f",
+    "resent": 1,
+    "status": "absent",
+    "writes": 1
+  },
+  {
+    "cut": "after",
+    "h": "5c8f6e6",
+    "intent": "012e5949da35b7658e877623696914b2806049d39c7c60dc2171578b22dd297f",
+    "resent": 0,
+    "status": "written",
+    "writes": 1
+  },
+  {
+    "cut": "external",
+    "h": "5c8f6e6",
+    "intent": "012e5949da35b7658e877623696914b2806049d39c7c60dc2171578b22dd297f",
+    "resent": 0,
+    "status": "refused",
+    "writes": 1
+  },
+  {
+    "cut": "before",
+    "h": "5c8f6e6",
+    "intent": "2ab8e0d1dda035de437e649caf7f200602dd465587b34bf750fa425980022ed9",
+    "resent": 1,
+    "status": "absent",
+    "writes": 1
+  },
+  {
+    "cut": "after",
+    "h": "5c8f6e6",
+    "intent": "2ab8e0d1dda035de437e649caf7f200602dd465587b34bf750fa425980022ed9",
+    "resent": 0,
+    "status": "written",
+    "writes": 1
+  },
+  {
+    "cut": "external",
+    "h": "5c8f6e6",
+    "intent": "2ab8e0d1dda035de437e649caf7f200602dd465587b34bf750fa425980022ed9",
+    "resent": 0,
+    "status": "refused",
+    "writes": 1
+  },
+  {
+    "cut": "before",
+    "h": "6522f86",
+    "intent": "adc600dc7d1d08c720e253a6ecb6fb38c6914d69d79e0eb36034f311ee8dcaf3",
+    "resent": 1,
+    "status": "absent",
+    "writes": 1
+  },
+  {
+    "cut": "after",
+    "h": "6522f86",
+    "intent": "adc600dc7d1d08c720e253a6ecb6fb38c6914d69d79e0eb36034f311ee8dcaf3",
+    "resent": 0,
+    "status": "written",
+    "writes": 1
+  },
+  {
+    "cut": "external",
+    "h": "6522f86",
+    "intent": "adc600dc7d1d08c720e253a6ecb6fb38c6914d69d79e0eb36034f311ee8dcaf3",
+    "resent": 0,
+    "status": "refused",
+    "writes": 1
+  },
+  {
+    "cut": "before",
+    "h": "cdd37e4",
+    "intent": "d6cfed1c0aaac58b529fc95232c8fa8fc96df33f5d8e2a44fe283c9949935abb",
+    "resent": 3,
+    "status": "absent",
+    "writes": 3
+  },
+  {
+    "cut": "after",
+    "h": "cdd37e4",
+    "intent": "d6cfed1c0aaac58b529fc95232c8fa8fc96df33f5d8e2a44fe283c9949935abb",
+    "resent": 0,
+    "status": "written",
+    "writes": 3
+  },
+  {
+    "cut": "between",
+    "h": "cdd37e4",
+    "intent": "d6cfed1c0aaac58b529fc95232c8fa8fc96df33f5d8e2a44fe283c9949935abb",
+    "resent": 2,
+    "status": "partial",
+    "writes": 3
+  },
+  {
+    "cut": "external",
+    "h": "cdd37e4",
+    "intent": "d6cfed1c0aaac58b529fc95232c8fa8fc96df33f5d8e2a44fe283c9949935abb",
+    "resent": 0,
+    "status": "refused",
+    "writes": 3
+  },
+  {
+    "cut": "before",
+    "h": "bec0354",
+    "intent": "0582dd2204630c691ac12233580dce825a1556f70c278537b5bbfc9228c7c76c",
+    "resent": 1,
+    "status": "absent",
+    "writes": 1
+  },
+  {
+    "cut": "after",
+    "h": "bec0354",
+    "intent": "0582dd2204630c691ac12233580dce825a1556f70c278537b5bbfc9228c7c76c",
+    "resent": 0,
+    "status": "written",
+    "writes": 1
+  },
+  {
+    "cut": "external",
+    "h": "bec0354",
+    "intent": "0582dd2204630c691ac12233580dce825a1556f70c278537b5bbfc9228c7c76c",
+    "resent": 0,
+    "status": "refused",
+    "writes": 1
+  },
+  {
+    "cut": "before",
+    "h": "f64d990",
+    "intent": "95b2dbcdc392b06837a66f2bc9a4d2bbbd36a1818f05f971f9e6d813ab8f908f",
+    "resent": 1,
+    "status": "absent",
+    "writes": 1
+  },
+  {
+    "cut": "after",
+    "h": "f64d990",
+    "intent": "95b2dbcdc392b06837a66f2bc9a4d2bbbd36a1818f05f971f9e6d813ab8f908f",
+    "resent": 0,
+    "status": "written",
+    "writes": 1
+  },
+  {
+    "cut": "external",
+    "h": "f64d990",
+    "intent": "95b2dbcdc392b06837a66f2bc9a4d2bbbd36a1818f05f971f9e6d813ab8f908f",
+    "resent": 0,
+    "status": "refused",
+    "writes": 1
+  },
+  {
+    "cut": "before",
+    "h": "5f3ca13",
+    "intent": "fc762bb56ff58c6f64ca8d69e96edd5a809eafc8715b1219a10d9882343a2248",
+    "resent": 1,
+    "status": "absent",
+    "writes": 1
+  },
+  {
+    "cut": "after",
+    "h": "5f3ca13",
+    "intent": "fc762bb56ff58c6f64ca8d69e96edd5a809eafc8715b1219a10d9882343a2248",
+    "resent": 0,
+    "status": "written",
+    "writes": 1
+  },
+  {
+    "cut": "external",
+    "h": "5f3ca13",
+    "intent": "fc762bb56ff58c6f64ca8d69e96edd5a809eafc8715b1219a10d9882343a2248",
+    "resent": 0,
+    "status": "refused",
+    "writes": 1
+  },
+  {
+    "cut": "before",
+    "h": "228409f",
+    "intent": "42c4c2a2ada22cce174a3c952bed36186ad86887f8f1de62459abfaa95aaaa06",
+    "resent": 1,
+    "status": "absent",
+    "writes": 1
+  },
+  {
+    "cut": "after",
+    "h": "228409f",
+    "intent": "42c4c2a2ada22cce174a3c952bed36186ad86887f8f1de62459abfaa95aaaa06",
+    "resent": 0,
+    "status": "written",
+    "writes": 1
+  },
+  {
+    "cut": "external",
+    "h": "228409f",
+    "intent": "42c4c2a2ada22cce174a3c952bed36186ad86887f8f1de62459abfaa95aaaa06",
+    "resent": 0,
+    "status": "refused",
+    "writes": 1
+  },
+  {
+    "cut": "before",
+    "h": "a7ab13a",
+    "intent": "059d96df14b2f00f006a008891318792ff74d89cd3d3c92ec77b6b242731f999",
+    "resent": 2,
+    "status": "absent",
+    "writes": 2
+  },
+  {
+    "cut": "after",
+    "h": "a7ab13a",
+    "intent": "059d96df14b2f00f006a008891318792ff74d89cd3d3c92ec77b6b242731f999",
+    "resent": 0,
+    "status": "written",
+    "writes": 2
+  },
+  {
+    "cut": "between",
+    "h": "a7ab13a",
+    "intent": "059d96df14b2f00f006a008891318792ff74d89cd3d3c92ec77b6b242731f999",
+    "resent": 1,
+    "status": "partial",
+    "writes": 2
+  },
+  {
+    "cut": "external",
+    "h": "a7ab13a",
+    "intent": "059d96df14b2f00f006a008891318792ff74d89cd3d3c92ec77b6b242731f999",
+    "resent": 0,
+    "status": "refused",
+    "writes": 2
+  },
+  {
+    "cut": "before",
+    "h": "a7ab13a",
+    "intent": "a72697fd323d1ef5e67b8695520c209852a41254e65ac2919141a5868f2ae794",
+    "resent": 2,
+    "status": "absent",
+    "writes": 2
+  },
+  {
+    "cut": "after",
+    "h": "a7ab13a",
+    "intent": "a72697fd323d1ef5e67b8695520c209852a41254e65ac2919141a5868f2ae794",
+    "resent": 0,
+    "status": "written",
+    "writes": 2
+  },
+  {
+    "cut": "between",
+    "h": "a7ab13a",
+    "intent": "a72697fd323d1ef5e67b8695520c209852a41254e65ac2919141a5868f2ae794",
+    "resent": 1,
+    "status": "partial",
+    "writes": 2
+  },
+  {
+    "cut": "external",
+    "h": "a7ab13a",
+    "intent": "a72697fd323d1ef5e67b8695520c209852a41254e65ac2919141a5868f2ae794",
+    "resent": 0,
+    "status": "refused",
+    "writes": 2
+  },
+  {
+    "cut": "before",
+    "h": "2e7ffcc",
+    "intent": "dbef20ccb1124e703b3d4aa31fed050d8c129c8bed233144e91c22a150103f6e",
+    "resent": 1,
+    "status": "absent",
+    "writes": 1
+  },
+  {
+    "cut": "after",
+    "h": "2e7ffcc",
+    "intent": "dbef20ccb1124e703b3d4aa31fed050d8c129c8bed233144e91c22a150103f6e",
+    "resent": 0,
+    "status": "written",
+    "writes": 1
+  },
+  {
+    "cut": "external",
+    "h": "2e7ffcc",
+    "intent": "dbef20ccb1124e703b3d4aa31fed050d8c129c8bed233144e91c22a150103f6e",
+    "resent": 0,
+    "status": "refused",
+    "writes": 1
+  },
+  {
+    "cut": "before",
+    "h": "bec0354",
+    "intent": "f7f236b3173ac81852810cebb6c28310e28808683022a91331e181aeae9c37c9",
+    "resent": 1,
+    "status": "absent",
+    "writes": 1
+  },
+  {
+    "cut": "after",
+    "h": "bec0354",
+    "intent": "f7f236b3173ac81852810cebb6c28310e28808683022a91331e181aeae9c37c9",
+    "resent": 0,
+    "status": "written",
+    "writes": 1
+  },
+  {
+    "cut": "external",
+    "h": "bec0354",
+    "intent": "f7f236b3173ac81852810cebb6c28310e28808683022a91331e181aeae9c37c9",
+    "resent": 0,
+    "status": "refused",
+    "writes": 1
+  },
+  {
+    "cut": "before",
+    "h": "9c8692a",
+    "intent": "cb5215b2286f27719ec901b7ad6fe64948d9af0faa13115271f4721e6c0ca68c",
+    "resent": 1,
+    "status": "absent",
+    "writes": 1
+  },
+  {
+    "cut": "after",
+    "h": "9c8692a",
+    "intent": "cb5215b2286f27719ec901b7ad6fe64948d9af0faa13115271f4721e6c0ca68c",
+    "resent": 0,
+    "status": "written",
+    "writes": 1
+  },
+  {
+    "cut": "external",
+    "h": "9c8692a",
+    "intent": "cb5215b2286f27719ec901b7ad6fe64948d9af0faa13115271f4721e6c0ca68c",
+    "resent": 0,
+    "status": "refused",
+    "writes": 1
+  },
+  {
+    "cut": "before",
+    "h": "f6fd605",
+    "intent": "64f666ff755026215ccc376880877e90b599f64c42f6bb8f9a3c421a10a275a7",
+    "resent": 1,
+    "status": "absent",
+    "writes": 1
+  },
+  {
+    "cut": "after",
+    "h": "f6fd605",
+    "intent": "64f666ff755026215ccc376880877e90b599f64c42f6bb8f9a3c421a10a275a7",
+    "resent": 0,
+    "status": "written",
+    "writes": 1
+  },
+  {
+    "cut": "external",
+    "h": "f6fd605",
+    "intent": "64f666ff755026215ccc376880877e90b599f64c42f6bb8f9a3c421a10a275a7",
+    "resent": 0,
+    "status": "refused",
+    "writes": 1
+  },
+  {
+    "cut": "before",
+    "h": "e31ee01",
+    "intent": "39525c2a6cdd10bc60dc6c9e3b48c440376814b94df76f3a5f2bf4101e1f06c7",
+    "resent": 1,
+    "status": "absent",
+    "writes": 1
+  },
+  {
+    "cut": "after",
+    "h": "e31ee01",
+    "intent": "39525c2a6cdd10bc60dc6c9e3b48c440376814b94df76f3a5f2bf4101e1f06c7",
+    "resent": 0,
+    "status": "written",
+    "writes": 1
+  },
+  {
+    "cut": "external",
+    "h": "e31ee01",
+    "intent": "39525c2a6cdd10bc60dc6c9e3b48c440376814b94df76f3a5f2bf4101e1f06c7",
+    "resent": 0,
+    "status": "refused",
+    "writes": 1
+  },
+  {
+    "cut": "before",
+    "h": "cdd37e4",
+    "intent": "4e40573f1785058f2c1e444a6ceec918de86842f3009c7d2fa6d7bd13bbd875d",
+    "resent": 3,
+    "status": "absent",
+    "writes": 3
+  },
+  {
+    "cut": "after",
+    "h": "cdd37e4",
+    "intent": "4e40573f1785058f2c1e444a6ceec918de86842f3009c7d2fa6d7bd13bbd875d",
+    "resent": 0,
+    "status": "written",
+    "writes": 3
+  },
+  {
+    "cut": "between",
+    "h": "cdd37e4",
+    "intent": "4e40573f1785058f2c1e444a6ceec918de86842f3009c7d2fa6d7bd13bbd875d",
+    "resent": 2,
+    "status": "partial",
+    "writes": 3
+  },
+  {
+    "cut": "external",
+    "h": "cdd37e4",
+    "intent": "4e40573f1785058f2c1e444a6ceec918de86842f3009c7d2fa6d7bd13bbd875d",
+    "resent": 0,
+    "status": "refused",
+    "writes": 3
+  },
+  {
+    "cut": "before",
+    "h": "4e126a7",
+    "intent": "69ace971ee3a23670866e88c19809371423609cabbaa1d3af8389203633c6c69",
+    "resent": 1,
+    "status": "absent",
+    "writes": 1
+  },
+  {
+    "cut": "after",
+    "h": "4e126a7",
+    "intent": "69ace971ee3a23670866e88c19809371423609cabbaa1d3af8389203633c6c69",
+    "resent": 0,
+    "status": "written",
+    "writes": 1
+  },
+  {
+    "cut": "external",
+    "h": "4e126a7",
+    "intent": "69ace971ee3a23670866e88c19809371423609cabbaa1d3af8389203633c6c69",
+    "resent": 0,
+    "status": "refused",
+    "writes": 1
+  },
+  {
+    "cut": "before",
+    "h": "932d0c1",
+    "intent": "3781ce8ac0026e8b8965397e0f00606affb8aa4e723a363db95872b81d0322e9",
+    "resent": 6,
+    "status": "absent",
+    "writes": 6
+  },
+  {
+    "cut": "after",
+    "h": "932d0c1",
+    "intent": "3781ce8ac0026e8b8965397e0f00606affb8aa4e723a363db95872b81d0322e9",
+    "resent": 0,
+    "status": "written",
+    "writes": 6
+  },
+  {
+    "cut": "between",
+    "h": "932d0c1",
+    "intent": "3781ce8ac0026e8b8965397e0f00606affb8aa4e723a363db95872b81d0322e9",
+    "resent": 5,
+    "status": "partial",
+    "writes": 6
+  },
+  {
+    "cut": "external",
+    "h": "932d0c1",
+    "intent": "3781ce8ac0026e8b8965397e0f00606affb8aa4e723a363db95872b81d0322e9",
+    "resent": 0,
+    "status": "refused",
+    "writes": 6
+  },
+  {
+    "cut": "before",
+    "h": "6522f86",
+    "intent": "9e724f5cfb57962cb6e9d316bd21f973c392c522c1059401eebf624b244e823b",
+    "resent": 1,
+    "status": "absent",
+    "writes": 1
+  },
+  {
+    "cut": "after",
+    "h": "6522f86",
+    "intent": "9e724f5cfb57962cb6e9d316bd21f973c392c522c1059401eebf624b244e823b",
+    "resent": 0,
+    "status": "written",
+    "writes": 1
+  },
+  {
+    "cut": "external",
+    "h": "6522f86",
+    "intent": "9e724f5cfb57962cb6e9d316bd21f973c392c522c1059401eebf624b244e823b",
+    "resent": 0,
+    "status": "refused",
+    "writes": 1
+  },
+  {
+    "cut": "before",
+    "h": "5c8f6e6",
+    "intent": "c11f7c0476919275176875b6af237faefc86fa744021ea69ce396d40b87c6ca2",
+    "resent": 1,
+    "status": "absent",
+    "writes": 1
+  },
+  {
+    "cut": "after",
+    "h": "5c8f6e6",
+    "intent": "c11f7c0476919275176875b6af237faefc86fa744021ea69ce396d40b87c6ca2",
+    "resent": 0,
+    "status": "written",
+    "writes": 1
+  },
+  {
+    "cut": "external",
+    "h": "5c8f6e6",
+    "intent": "c11f7c0476919275176875b6af237faefc86fa744021ea69ce396d40b87c6ca2",
+    "resent": 0,
+    "status": "refused",
+    "writes": 1
+  },
+  {
+    "cut": "before",
+    "h": "a7ab13a",
+    "intent": "d445a70d11727528752e89b10cada77c335e309e3afff9eb54844e7176d5736d",
+    "resent": 2,
+    "status": "absent",
+    "writes": 2
+  },
+  {
+    "cut": "after",
+    "h": "a7ab13a",
+    "intent": "d445a70d11727528752e89b10cada77c335e309e3afff9eb54844e7176d5736d",
+    "resent": 0,
+    "status": "written",
+    "writes": 2
+  },
+  {
+    "cut": "between",
+    "h": "a7ab13a",
+    "intent": "d445a70d11727528752e89b10cada77c335e309e3afff9eb54844e7176d5736d",
+    "resent": 1,
+    "status": "partial",
+    "writes": 2
+  },
+  {
+    "cut": "external",
+    "h": "a7ab13a",
+    "intent": "d445a70d11727528752e89b10cada77c335e309e3afff9eb54844e7176d5736d",
+    "resent": 0,
+    "status": "refused",
+    "writes": 2
+  },
+  {
+    "cut": "before",
+    "h": "e31ee01",
+    "intent": "4504cc0a74180cf09cb1cc6e5311a7f7f0f2d4d3e611a1493634c65966292ad9",
+    "resent": 1,
+    "status": "absent",
+    "writes": 1
+  },
+  {
+    "cut": "after",
+    "h": "e31ee01",
+    "intent": "4504cc0a74180cf09cb1cc6e5311a7f7f0f2d4d3e611a1493634c65966292ad9",
+    "resent": 0,
+    "status": "written",
+    "writes": 1
+  },
+  {
+    "cut": "external",
+    "h": "e31ee01",
+    "intent": "4504cc0a74180cf09cb1cc6e5311a7f7f0f2d4d3e611a1493634c65966292ad9",
+    "resent": 0,
+    "status": "refused",
+    "writes": 1
+  },
+  {
+    "cut": "before",
+    "h": "bea6028",
+    "intent": "513d051cbf73d67f0e2501a3333bd688faf587051d948c9c9dd335a11a7f7b30",
+    "resent": 1,
+    "status": "absent",
+    "writes": 1
+  },
+  {
+    "cut": "after",
+    "h": "bea6028",
+    "intent": "513d051cbf73d67f0e2501a3333bd688faf587051d948c9c9dd335a11a7f7b30",
+    "resent": 0,
+    "status": "written",
+    "writes": 1
+  },
+  {
+    "cut": "external",
+    "h": "bea6028",
+    "intent": "513d051cbf73d67f0e2501a3333bd688faf587051d948c9c9dd335a11a7f7b30",
+    "resent": 0,
+    "status": "refused",
+    "writes": 1
+  },
+  {
+    "cut": "before",
+    "h": "4e126a7",
+    "intent": "f61208ada40af25a8d71343fb07e05f2b1ee2068fde178d0e658b7d3f7a5838a",
+    "resent": 1,
+    "status": "absent",
+    "writes": 1
+  },
+  {
+    "cut": "after",
+    "h": "4e126a7",
+    "intent": "f61208ada40af25a8d71343fb07e05f2b1ee2068fde178d0e658b7d3f7a5838a",
+    "resent": 0,
+    "status": "written",
+    "writes": 1
+  },
+  {
+    "cut": "external",
+    "h": "4e126a7",
+    "intent": "f61208ada40af25a8d71343fb07e05f2b1ee2068fde178d0e658b7d3f7a5838a",
+    "resent": 0,
+    "status": "refused",
+    "writes": 1
+  },
+  {
+    "cut": "before",
+    "h": "2e7ffcc",
+    "intent": "2454490fc801e43f98d10f0ae4eb82a8ce16af11642831f35ce1c785e6b7a256",
+    "resent": 1,
+    "status": "absent",
+    "writes": 1
+  },
+  {
+    "cut": "after",
+    "h": "2e7ffcc",
+    "intent": "2454490fc801e43f98d10f0ae4eb82a8ce16af11642831f35ce1c785e6b7a256",
+    "resent": 0,
+    "status": "written",
+    "writes": 1
+  },
+  {
+    "cut": "external",
+    "h": "2e7ffcc",
+    "intent": "2454490fc801e43f98d10f0ae4eb82a8ce16af11642831f35ce1c785e6b7a256",
+    "resent": 0,
+    "status": "refused",
+    "writes": 1
+  },
+  {
+    "cut": "before",
+    "h": "228409f",
+    "intent": "d327dd091b655c62a512afa4f0973bea1cbd3c567eefe88b512a9254285358ae",
+    "resent": 1,
+    "status": "absent",
+    "writes": 1
+  },
+  {
+    "cut": "after",
+    "h": "228409f",
+    "intent": "d327dd091b655c62a512afa4f0973bea1cbd3c567eefe88b512a9254285358ae",
+    "resent": 0,
+    "status": "written",
+    "writes": 1
+  },
+  {
+    "cut": "external",
+    "h": "228409f",
+    "intent": "d327dd091b655c62a512afa4f0973bea1cbd3c567eefe88b512a9254285358ae",
+    "resent": 0,
+    "status": "refused",
+    "writes": 1
+  }
+]

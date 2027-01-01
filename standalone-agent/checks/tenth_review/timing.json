@@ -1,0 +1,968 @@
+[
+  {
+    "first": "parallel",
+    "jobs": "36dc4dcf296ae612534efad116abe6724a9db6f5e5cb3acee49e10c3dddccda8",
+    "key": "b01-4e126a7-independent",
+    "observations": 12,
+    "stage": 0,
+    "test": 0,
+    "us": {
+      "parallel": [
+        189477,
+        216015,
+        195030
+      ],
+      "serial": [
+        448545,
+        501203,
+        401500
+      ]
+    },
+    "version": "bdc910ce26f345e383041cf9c1db30e45c1d783336b5d68ec18e1c98af2569de"
+  },
+  {
+    "first": "serial",
+    "jobs": "a71f45d97f21d7d6231b993bc007d8472aade1ad2b757317c722ff22282e7b1e",
+    "key": "b02-932d0c1-independent",
+    "observations": 12,
+    "stage": 0,
+    "test": 0,
+    "us": {
+      "parallel": [
+        190079,
+        213530,
+        220380
+      ],
+      "serial": [
+        405269,
+        399950,
+        389039
+      ]
+    },
+    "version": "4110aaee1961cebfeda7fc1b64710a43f7c96c2c7f6cbbb738d2d6d24b7d37c3"
+  },
+  {
+    "first": "parallel",
+    "jobs": "780ba704021eba8ca7164ac5d1e734e4f66281e9a302c26049a7df749745a87b",
+    "key": "b02-932d0c1-independent",
+    "observations": 12,
+    "stage": 1,
+    "test": 1,
+    "us": {
+      "parallel": [
+        265478,
+        215603,
+        193965
+      ],
+      "serial": [
+        506605,
+        430540,
+        461334
+      ]
+    },
+    "version": "e69808ffdb0e0703324f5de8ea2f1c7abe5df0876d68d01f089d12620ea084b7"
+  },
+  {
+    "first": "serial",
+    "jobs": "42cdcbbb92ef40e805cf951510723c3a81370b28cf2df37e6262158c9189ca98",
+    "key": "b03-e31ee01-independent",
+    "observations": 12,
+    "stage": 0,
+    "test": 0,
+    "us": {
+      "parallel": [
+        199970,
+        201466,
+        182693
+      ],
+      "serial": [
+        438314,
+        447855,
+        410808
+      ]
+    },
+    "version": "f37c2245ce2da1f91e9a4e53669b3502d67c0f8258e8c80f0628534381c6f2d8"
+  },
+  {
+    "first": "parallel",
+    "jobs": "bcc8e7d87b71d5a2858414848e568830ca13c556a421bb43e2e16fab6569ebc4",
+    "key": "b04-228409f-independent",
+    "observations": 12,
+    "stage": 0,
+    "test": 0,
+    "us": {
+      "parallel": [
+        199025,
+        226806,
+        190910
+      ],
+      "serial": [
+        388594,
+        502357,
+        403132
+      ]
+    },
+    "version": "40b8cd176199a6d0ffc0be1885af9057ba34bb0cd98a407cd746bc50e2580387"
+  },
+  {
+    "first": "serial",
+    "jobs": "06c0f83cab9857af3e443f5533825e3d1ef0293c02c37a2b039c9132fee1dbb0",
+    "key": "b05-2e7ffcc-independent",
+    "observations": 12,
+    "stage": 0,
+    "test": 0,
+    "us": {
+      "parallel": [
+        204075,
+        192193,
+        205505
+      ],
+      "serial": [
+        382363,
+        360734,
+        427366
+      ]
+    },
+    "version": "f034ae6769a883e8532fd34ac8dadd2e8cb0e0712111845dbd5fd487724d7954"
+  },
+  {
+    "first": "parallel",
+    "jobs": "9304b4106820bc6933ad3cef0014bdf1062b549f3fe494398b4f396745514101",
+    "key": "b05-2e7ffcc-independent",
+    "observations": 12,
+    "stage": 1,
+    "test": 1,
+    "us": {
+      "parallel": [
+        221417,
+        260925,
+        212890
+      ],
+      "serial": [
+        432039,
+        466806,
+        395844
+      ]
+    },
+    "version": "47b44b80167b79ced96827f843aa4fdd0c6efb960a748ecf78005d5b7debb83c"
+  },
+  {
+    "first": "serial",
+    "jobs": "66fac0859b4dbe58e15411e204cb476f557723f1d927fbddc191578061d98aaa",
+    "key": "b06-bea6028-independent",
+    "observations": 12,
+    "stage": 0,
+    "test": 0,
+    "us": {
+      "parallel": [
+        202202,
+        231712,
+        235731
+      ],
+      "serial": [
+        416791,
+        408115,
+        408204
+      ]
+    },
+    "version": "758c36a1c7746f3f8871bb1589756aa5eff5d475b6a7c95f2230e515f0708956"
+  },
+  {
+    "first": "parallel",
+    "jobs": "e49a7fb8689263c6971f680a099367503fe88ca1eef9a0dacc80aa0376e0841d",
+    "key": "b07-a7ab13a-independent",
+    "observations": 12,
+    "stage": 0,
+    "test": 0,
+    "us": {
+      "parallel": [
+        228797,
+        206184,
+        199389
+      ],
+      "serial": [
+        451219,
+        491799,
+        493323
+      ]
+    },
+    "version": "49776f6b9e2806b13a4843312f35c527b8d065e48ddf5c15bad08f006b4caf55"
+  },
+  {
+    "first": "serial",
+    "jobs": "e49a7fb8689263c6971f680a099367503fe88ca1eef9a0dacc80aa0376e0841d",
+    "key": "b07-a7ab13a-independent",
+    "observations": 12,
+    "stage": 1,
+    "test": 0,
+    "us": {
+      "parallel": [
+        205071,
+        198290,
+        250864
+      ],
+      "serial": [
+        455907,
+        426854,
+        458171
+      ]
+    },
+    "version": "49776f6b9e2806b13a4843312f35c527b8d065e48ddf5c15bad08f006b4caf55"
+  },
+  {
+    "first": "parallel",
+    "jobs": "36a7d5d3a4206724db883a277a367dbeb9e47e1d5a38bf6e71663bb6b302c135",
+    "key": "b09-f6fd605-independent",
+    "observations": 12,
+    "stage": 0,
+    "test": 0,
+    "us": {
+      "parallel": [
+        233313,
+        191249,
+        215180
+      ],
+      "serial": [
+        460763,
+        452161,
+        443135
+      ]
+    },
+    "version": "d841c2ea960df264dca840c97b5594e3f418cca74110a3642af8888d7de5e0e3"
+  },
+  {
+    "first": "serial",
+    "jobs": "a1d69487128c3a3e537778473945c6f7825dd0e391f89015aedeeb451e0255cb",
+    "key": "b11-73413b9-independent",
+    "observations": 12,
+    "stage": 0,
+    "test": 0,
+    "us": {
+      "parallel": [
+        228341,
+        216680,
+        203265
+      ],
+      "serial": [
+        446044,
+        441238,
+        465455
+      ]
+    },
+    "version": "7c38e95977594f513422843f236564c82db9ab1ecc40509eb02270c41a6ccfc5"
+  },
+  {
+    "first": "parallel",
+    "jobs": "a99d61e39cb747bdefdb85a9beaf1aebc009907339aa52ae2c6af25ca1f2d73d",
+    "key": "b12-5c8f6e6-independent",
+    "observations": 12,
+    "stage": 0,
+    "test": 0,
+    "us": {
+      "parallel": [
+        212785,
+        205975,
+        184104
+      ],
+      "serial": [
+        516701,
+        434556,
+        384791
+      ]
+    },
+    "version": "f76670c8eb5f0faffddf8276e6a533dcd26e32ed8e0c61c043cff90b0910db81"
+  },
+  {
+    "first": "serial",
+    "jobs": "a99d61e39cb747bdefdb85a9beaf1aebc009907339aa52ae2c6af25ca1f2d73d",
+    "key": "b12-5c8f6e6-independent",
+    "observations": 12,
+    "stage": 1,
+    "test": 1,
+    "us": {
+      "parallel": [
+        202029,
+        184682,
+        211593
+      ],
+      "serial": [
+        517905,
+        473951,
+        410190
+      ]
+    },
+    "version": "27ef46128b6acaa090a4683a9a3ab73f3ce93653e4e6fb6663bda286ecefca83"
+  },
+  {
+    "first": "parallel",
+    "jobs": "6a8081afe1dac46da6689e8b1227a231d19d5de49c8733e4f0281f8d83e7bdb3",
+    "key": "b13-6522f86-independent",
+    "observations": 12,
+    "stage": 0,
+    "test": 0,
+    "us": {
+      "parallel": [
+        224433,
+        205724,
+        192585
+      ],
+      "serial": [
+        456087,
+        472681,
+        440744
+      ]
+    },
+    "version": "ca5c435e207c747f66f4b37702fb520d20b456fd92a3e5ba18366b16b7c3859e"
+  },
+  {
+    "first": "serial",
+    "jobs": "a40ecc70bc5756a5c3010ab31b46b80baa9b355fefe26b3602b2eb89d59ee83f",
+    "key": "b14-cdd37e4-independent",
+    "observations": 12,
+    "stage": 0,
+    "test": 0,
+    "us": {
+      "parallel": [
+        233371,
+        189681,
+        199800
+      ],
+      "serial": [
+        427285,
+        411089,
+        411132
+      ]
+    },
+    "version": "fdbb192ebad0ad6036b20f35bf25d9cf52df103c17b109dc53d74dff3f744eb4"
+  },
+  {
+    "first": "parallel",
+    "jobs": "398c5ff02caedcf15ada3a9cc30986e851b324b40052c9f4aec99c6c1ef5599a",
+    "key": "b15-bec0354-independent",
+    "observations": 12,
+    "stage": 0,
+    "test": 0,
+    "us": {
+      "parallel": [
+        208331,
+        197304,
+        229456
+      ],
+      "serial": [
+        409820,
+        414097,
+        439359
+      ]
+    },
+    "version": "c49443d4dd44448f7350e8193da5fd77c90c72e7a70af5aaddf0c318ba00d826"
+  },
+  {
+    "first": "serial",
+    "jobs": "9b913045d3d24ebf7d1dc208fa0b586436f1c4eec5f0596337e37a582fc333cc",
+    "key": "b16-f64d990-independent",
+    "observations": 12,
+    "stage": 0,
+    "test": 0,
+    "us": {
+      "parallel": [
+        197143,
+        191949,
+        187061
+      ],
+      "serial": [
+        383659,
+        378756,
+        374356
+      ]
+    },
+    "version": "ac52017b77bdb051a645f87c7ca8de06dae3bc75d63fdb87d5f105b304cb8bc6"
+  },
+  {
+    "first": "parallel",
+    "jobs": "eddba782fbd2b7a41426042ef0f411814e4234eb1674583cc9acc6de03c44e6e",
+    "key": "b17-5f3ca13-independent",
+    "observations": 12,
+    "stage": 0,
+    "test": 0,
+    "us": {
+      "parallel": [
+        239992,
+        248948,
+        242704
+      ],
+      "serial": [
+        483155,
+        472328,
+        481820
+      ]
+    },
+    "version": "290caa59211cfeb89bfb8283c66dfabb7028773db8135494c0cc07e96debc8ea"
+  },
+  {
+    "first": "serial",
+    "jobs": "9b913045d3d24ebf7d1dc208fa0b586436f1c4eec5f0596337e37a582fc333cc",
+    "key": "b19-f64d990-independent",
+    "observations": 12,
+    "stage": 0,
+    "test": 0,
+    "us": {
+      "parallel": [
+        218286,
+        204319,
+        215928
+      ],
+      "serial": [
+        413379,
+        446155,
+        394286
+      ]
+    },
+    "version": "ac52017b77bdb051a645f87c7ca8de06dae3bc75d63fdb87d5f105b304cb8bc6"
+  },
+  {
+    "first": "parallel",
+    "jobs": "bcc8e7d87b71d5a2858414848e568830ca13c556a421bb43e2e16fab6569ebc4",
+    "key": "b20-228409f-independent",
+    "observations": 12,
+    "stage": 0,
+    "test": 0,
+    "us": {
+      "parallel": [
+        225415,
+        201537,
+        181864
+      ],
+      "serial": [
+        381815,
+        422105,
+        453431
+      ]
+    },
+    "version": "22c9862e322a0c5460336d90549903a338aa2a8c79c9116bcef4848cf2929fc1"
+  },
+  {
+    "first": "serial",
+    "jobs": "e49a7fb8689263c6971f680a099367503fe88ca1eef9a0dacc80aa0376e0841d",
+    "key": "b21-a7ab13a-independent",
+    "observations": 12,
+    "stage": 0,
+    "test": 0,
+    "us": {
+      "parallel": [
+        244690,
+        209316,
+        197681
+      ],
+      "serial": [
+        461077,
+        492745,
+        452785
+      ]
+    },
+    "version": "3b9d531df7b6faad13f7f278e798d109734bdb9352ac521623b5cf12aa6ce870"
+  },
+  {
+    "first": "parallel",
+    "jobs": "e49a7fb8689263c6971f680a099367503fe88ca1eef9a0dacc80aa0376e0841d",
+    "key": "b21-a7ab13a-independent",
+    "observations": 12,
+    "stage": 1,
+    "test": 1,
+    "us": {
+      "parallel": [
+        251358,
+        240649,
+        225677
+      ],
+      "serial": [
+        480946,
+        495571,
+        474119
+      ]
+    },
+    "version": "3ad646c143ce808a4dd672e4aacd83cd5ac230541d9486c14ff25f2deff6b33b"
+  },
+  {
+    "first": "serial",
+    "jobs": "a1d69487128c3a3e537778473945c6f7825dd0e391f89015aedeeb451e0255cb",
+    "key": "b22-73413b9-independent",
+    "observations": 12,
+    "stage": 0,
+    "test": 0,
+    "us": {
+      "parallel": [
+        206309,
+        186252,
+        194720
+      ],
+      "serial": [
+        431338,
+        447045,
+        508210
+      ]
+    },
+    "version": "7c38e95977594f513422843f236564c82db9ab1ecc40509eb02270c41a6ccfc5"
+  },
+  {
+    "first": "parallel",
+    "jobs": "06c0f83cab9857af3e443f5533825e3d1ef0293c02c37a2b039c9132fee1dbb0",
+    "key": "b23-2e7ffcc-independent",
+    "observations": 12,
+    "stage": 0,
+    "test": 0,
+    "us": {
+      "parallel": [
+        218620,
+        191663,
+        189926
+      ],
+      "serial": [
+        421617,
+        411131,
+        427830
+      ]
+    },
+    "version": "f034ae6769a883e8532fd34ac8dadd2e8cb0e0712111845dbd5fd487724d7954"
+  },
+  {
+    "first": "serial",
+    "jobs": "9304b4106820bc6933ad3cef0014bdf1062b549f3fe494398b4f396745514101",
+    "key": "b23-2e7ffcc-independent",
+    "observations": 12,
+    "stage": 1,
+    "test": 1,
+    "us": {
+      "parallel": [
+        217427,
+        207944,
+        263717
+      ],
+      "serial": [
+        450971,
+        544515,
+        426152
+      ]
+    },
+    "version": "3be1d8a00bd484b1ed74ced1e6d4b0e95c2f3c3a8b000be01c9dfe3c57cec0e1"
+  },
+  {
+    "first": "parallel",
+    "jobs": "398c5ff02caedcf15ada3a9cc30986e851b324b40052c9f4aec99c6c1ef5599a",
+    "key": "b24-bec0354-independent",
+    "observations": 12,
+    "stage": 0,
+    "test": 0,
+    "us": {
+      "parallel": [
+        210729,
+        197973,
+        196409
+      ],
+      "serial": [
+        456397,
+        428500,
+        421336
+      ]
+    },
+    "version": "e22d0f8f68b3b34510e2054053af4ec385c44551c5272b2e28ac41a6ce8b5f51"
+  },
+  {
+    "first": "serial",
+    "jobs": "2ea6213cf874678cc9cb5538b7b934217e61495ba44f435ffd075707c9be55b9",
+    "key": "b25-9c8692a-independent",
+    "observations": 12,
+    "stage": 0,
+    "test": 0,
+    "us": {
+      "parallel": [
+        275684,
+        280561,
+        277935
+      ],
+      "serial": [
+        504540,
+        520635,
+        529771
+      ]
+    },
+    "version": "49a7736cb6bdea2ad69e728376d6775b6eeba698ebe412314ef7e9804cbabb0e"
+  },
+  {
+    "first": "parallel",
+    "jobs": "36a7d5d3a4206724db883a277a367dbeb9e47e1d5a38bf6e71663bb6b302c135",
+    "key": "b26-f6fd605-independent",
+    "observations": 12,
+    "stage": 0,
+    "test": 0,
+    "us": {
+      "parallel": [
+        252379,
+        192398,
+        206555
+      ],
+      "serial": [
+        405645,
+        480783,
+        427471
+      ]
+    },
+    "version": "0446156fdd5d482ff984adf6c93564bbdb860e3379a67f504529599ac629ff78"
+  },
+  {
+    "first": "serial",
+    "jobs": "42cdcbbb92ef40e805cf951510723c3a81370b28cf2df37e6262158c9189ca98",
+    "key": "b27-e31ee01-independent",
+    "observations": 12,
+    "stage": 0,
+    "test": 0,
+    "us": {
+      "parallel": [
+        189724,
+        230841,
+        225899
+      ],
+      "serial": [
+        473005,
+        422544,
+        494185
+      ]
+    },
+    "version": "3a77a0b809015186a87ac54668e4d66f9e01c9cd6a0fdadec54aa6534ea271ea"
+  },
+  {
+    "first": "parallel",
+    "jobs": "a40ecc70bc5756a5c3010ab31b46b80baa9b355fefe26b3602b2eb89d59ee83f",
+    "key": "b28-cdd37e4-independent",
+    "observations": 12,
+    "stage": 0,
+    "test": 0,
+    "us": {
+      "parallel": [
+        206070,
+        229239,
+        235512
+      ],
+      "serial": [
+        470025,
+        471495,
+        414423
+      ]
+    },
+    "version": "363c2d243fac85b008ea8a538be64f4dc9b3beddfc06c2e3365fab9f597ac3b6"
+  },
+  {
+    "first": "serial",
+    "jobs": "1d54426514ab493aa23319eebf2ba7cf9f13315b6a462bdf71ef41e8cd9153b0",
+    "key": "b29-4e126a7-independent",
+    "observations": 12,
+    "stage": 0,
+    "test": 0,
+    "us": {
+      "parallel": [
+        219936,
+        218710,
+        244210
+      ],
+      "serial": [
+        417995,
+        458183,
+        423678
+      ]
+    },
+    "version": "98ce00e98957e9970f579739de087f502d69bfba34857952556e9382b01558d6"
+  },
+  {
+    "first": "parallel",
+    "jobs": "780ba704021eba8ca7164ac5d1e734e4f66281e9a302c26049a7df749745a87b",
+    "key": "b30-932d0c1-independent",
+    "observations": 12,
+    "stage": 1,
+    "test": 1,
+    "us": {
+      "parallel": [
+        230734,
+        221905,
+        232417
+      ],
+      "serial": [
+        427952,
+        449277,
+        431611
+      ]
+    },
+    "version": "a901645b1f5035a0c7914170b79ffbfb100e9176d0bb6fb43d0f106ca7fa1d5e"
+  },
+  {
+    "first": "serial",
+    "jobs": "6a8081afe1dac46da6689e8b1227a231d19d5de49c8733e4f0281f8d83e7bdb3",
+    "key": "b31-6522f86-independent",
+    "observations": 12,
+    "stage": 0,
+    "test": 0,
+    "us": {
+      "parallel": [
+        212111,
+        214844,
+        255449
+      ],
+      "serial": [
+        460379,
+        484730,
+        465352
+      ]
+    },
+    "version": "a13844a1ec29e64ab519d5943430ac0d8a4c48999fedad0a86364221cc0ce9d1"
+  },
+  {
+    "first": "parallel",
+    "jobs": "a99d61e39cb747bdefdb85a9beaf1aebc009907339aa52ae2c6af25ca1f2d73d",
+    "key": "b32-5c8f6e6-independent",
+    "observations": 12,
+    "stage": 0,
+    "test": 0,
+    "us": {
+      "parallel": [
+        240107,
+        200972,
+        238843
+      ],
+      "serial": [
+        456283,
+        476032,
+        420692
+      ]
+    },
+    "version": "f76670c8eb5f0faffddf8276e6a533dcd26e32ed8e0c61c043cff90b0910db81"
+  },
+  {
+    "first": "serial",
+    "jobs": "a99d61e39cb747bdefdb85a9beaf1aebc009907339aa52ae2c6af25ca1f2d73d",
+    "key": "b32-5c8f6e6-independent",
+    "observations": 12,
+    "stage": 1,
+    "test": 1,
+    "us": {
+      "parallel": [
+        220644,
+        219176,
+        193052
+      ],
+      "serial": [
+        437077,
+        422273,
+        449497
+      ]
+    },
+    "version": "75d40f88a4b4c737fb529163af347a5a20ffacf7d1b0a26c186658384b7a0c43"
+  },
+  {
+    "first": "parallel",
+    "jobs": "e49a7fb8689263c6971f680a099367503fe88ca1eef9a0dacc80aa0376e0841d",
+    "key": "b33-a7ab13a-independent",
+    "observations": 12,
+    "stage": 0,
+    "test": 0,
+    "us": {
+      "parallel": [
+        218587,
+        228465,
+        229850
+      ],
+      "serial": [
+        438088,
+        457286,
+        588036
+      ]
+    },
+    "version": "3b9d531df7b6faad13f7f278e798d109734bdb9352ac521623b5cf12aa6ce870"
+  },
+  {
+    "first": "serial",
+    "jobs": "e49a7fb8689263c6971f680a099367503fe88ca1eef9a0dacc80aa0376e0841d",
+    "key": "b33-a7ab13a-independent",
+    "observations": 12,
+    "stage": 1,
+    "test": 1,
+    "us": {
+      "parallel": [
+        208110,
+        240697,
+        242154
+      ],
+      "serial": [
+        538881,
+        486908,
+        446349
+      ]
+    },
+    "version": "4762a1e454c5190fa8def6656ccb226121614ce62119b7e3988076aabc20b7ef"
+  },
+  {
+    "first": "parallel",
+    "jobs": "42cdcbbb92ef40e805cf951510723c3a81370b28cf2df37e6262158c9189ca98",
+    "key": "b34-e31ee01-independent",
+    "observations": 12,
+    "stage": 0,
+    "test": 0,
+    "us": {
+      "parallel": [
+        201838,
+        231413,
+        224350
+      ],
+      "serial": [
+        391460,
+        432943,
+        459705
+      ]
+    },
+    "version": "7b5e895feb06403855e6d46427ba604ef8e444d055a20752825c5e4a82135a5d"
+  },
+  {
+    "first": "serial",
+    "jobs": "190007f02fb003e2a21116d96266f0dab0af5dc69b46d9c8733f836fef6110df",
+    "key": "b35-bea6028-independent",
+    "observations": 12,
+    "stage": 0,
+    "test": 0,
+    "us": {
+      "parallel": [
+        229243,
+        238590,
+        241837
+      ],
+      "serial": [
+        476490,
+        457693,
+        494939
+      ]
+    },
+    "version": "63dccf254836c0830b9b6b739bc1cc7f11a89bdcfcd033f3088a47b6d36743cc"
+  },
+  {
+    "first": "parallel",
+    "jobs": "36dc4dcf296ae612534efad116abe6724a9db6f5e5cb3acee49e10c3dddccda8",
+    "key": "b36-4e126a7-independent",
+    "observations": 12,
+    "stage": 0,
+    "test": 0,
+    "us": {
+      "parallel": [
+        226255,
+        226707,
+        227380
+      ],
+      "serial": [
+        443970,
+        414569,
+        434417
+      ]
+    },
+    "version": "dc8cd5262787e115b93d93c516d402e1d22efce2436670735d024d6c3a53581f"
+  },
+  {
+    "first": "serial",
+    "jobs": "06c0f83cab9857af3e443f5533825e3d1ef0293c02c37a2b039c9132fee1dbb0",
+    "key": "b37-2e7ffcc-independent",
+    "observations": 12,
+    "stage": 0,
+    "test": 0,
+    "us": {
+      "parallel": [
+        243969,
+        248681,
+        275337
+      ],
+      "serial": [
+        449767,
+        477297,
+        528590
+      ]
+    },
+    "version": "f034ae6769a883e8532fd34ac8dadd2e8cb0e0712111845dbd5fd487724d7954"
+  },
+  {
+    "first": "parallel",
+    "jobs": "9304b4106820bc6933ad3cef0014bdf1062b549f3fe494398b4f396745514101",
+    "key": "b37-2e7ffcc-independent",
+    "observations": 12,
+    "stage": 1,
+    "test": 1,
+    "us": {
+      "parallel": [
+        292269,
+        261757,
+        272850
+      ],
+      "serial": [
+        510129,
+        614694,
+        589356
+      ]
+    },
+    "version": "f812b14fc4e57ea059c90c7d703905f5ec9ac043772a6632440f16ac817b18af"
+  },
+  {
+    "first": "serial",
+    "jobs": "a1d69487128c3a3e537778473945c6f7825dd0e391f89015aedeeb451e0255cb",
+    "key": "b38-73413b9-independent",
+    "observations": 12,
+    "stage": 0,
+    "test": 0,
+    "us": {
+      "parallel": [
+        291963,
+        284277,
+        270410
+      ],
+      "serial": [
+        657261,
+        699689,
+        736785
+      ]
+    },
+    "version": "7c38e95977594f513422843f236564c82db9ab1ecc40509eb02270c41a6ccfc5"
+  },
+  {
+    "first": "parallel",
+    "jobs": "bcc8e7d87b71d5a2858414848e568830ca13c556a421bb43e2e16fab6569ebc4",
+    "key": "b39-228409f-independent",
+    "observations": 12,
+    "stage": 0,
+    "test": 0,
+    "us": {
+      "parallel": [
+        291967,
+        316490,
+        274663
+      ],
+      "serial": [
+        713242,
+        716981,
+        791495
+      ]
+    },
+    "version": "9bf5bd7032cc301aa5e9e65a9cfae80599d6a88ff44815f80f5d1c1c1be7c60a"
+  },
+  {
+    "first": "serial",
+    "jobs": "9b913045d3d24ebf7d1dc208fa0b586436f1c4eec5f0596337e37a582fc333cc",
+    "key": "b40-f64d990-independent",
+    "observations": 12,
+    "stage": 0,
+    "test": 0,
+    "us": {
+      "parallel": [
+        281704,
+        294981,
+        268700
+      ],
+      "serial": [
+        549573,
+        552303,
+        525683
+      ]
+    },
+    "version": "ac52017b77bdb051a645f87c7ca8de06dae3bc75d63fdb87d5f105b304cb8bc6"
+  }
+]

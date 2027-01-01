@@ -167,6 +167,45 @@ class ReviewTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             m.audit(rows, cfg)
 
+    def test_proposal_order_restoration_preserves_all_values_and_unknown_keys_are_rejected(self):
+        import json
+        from checks.tenth_review.second_order import keys, arrange, wire_hash
+
+        natural = {
+            "op": "apply",
+            "edits": [{"text": "xyz", "to": 1, "from": 1, "file": 2}],
+            "files": [2],
+        }
+        frozen = json.loads(json.dumps(natural, sort_keys=True))
+        self.assertEqual(digest(natural), digest(frozen))
+        self.assertNotEqual(wire_hash(natural), wire_hash(frozen))
+        order = list(keys(natural))
+        self.assertEqual(wire_hash(arrange(frozen, order)), wire_hash(natural))
+        for invalid in (
+            [],
+            [["op", "files", "files"]],
+            order + [[]],
+            order[:1],
+            order[:1] + [["file", "text", "x", "from"]],
+        ):
+            with self.assertRaises(ValueError):
+                arrange(frozen, invalid)
+
+    def test_boundary_challenge_never_counts_unconfirmed_differences(self):
+        from checks.tenth_review.boundary import cases
+        from checks.tenth_review.boundary_review import compare
+
+        batch = cases()
+        self.assertEqual(len(batch), 16)
+        self.assertEqual(sum(len(v[0]) for v in batch.values()), 384)
+        r = compare(
+            ([{"value": 42}] * 4, {"2": "limit"}),
+            ([{"value": 42}, {"value": 7}, {"value": 2}, {"error": "exception"}], {}),
+        )
+        self.assertEqual(r["different"], [1])
+        self.assertEqual(r["unconfirmed"], [2, 3])
+        self.assertEqual(r["actual"], {"1": {"value": 42}})
+
     def test_full_charge_includes_failed_proposals(self):
         a = dict(
             debit={"turn": 0, "contract": "mock"},

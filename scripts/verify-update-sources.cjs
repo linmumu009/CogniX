@@ -1,6 +1,7 @@
 'use strict';
 
-// Read-only public check. No package bodies, installation, or release writes.
+// Read-only public check. No package bodies by default, no installation or
+// release writes. --ranges compares a 1 KiB tail from each origin.
 // The actual updater below decides what a rate-limited client can discover.
 const assert=require('node:assert/strict');
 const {latestRelease,selectRelease,suffixes,macZipSuffixes}=require('../desktop/client-release.cjs');
@@ -8,7 +9,33 @@ const {releaseAPI,version,compare,retrieve}=require('../desktop/maintenance.cjs'
 const {staticManifest,parseKeys}=require('../desktop/client-manifest.cjs');
 const {openAsset}=require('../desktop/client-transfer.cjs');
 
-async function check(previous,current) {
+async function resumeSample(fetchImpl,asset,mirror) {
+  const {size,browser_download_url:url}=asset;
+  const length=1024;
+  assert.ok(Number.isSafeInteger(size) && size>length);
+  const offset=size-length;
+  const response=await openAsset(fetchImpl,{url},AbortSignal.timeout(15000),offset,{mirror});
+  try {
+    // A server that ignores Range can return a complete package. Never read
+    // it or buffer more than the one sample requested by this check.
+    assert.equal(response.status,206,'Range not honored for '+asset.name);
+    assert.equal(response.headers.get('content-range'),'bytes '+offset+'-'+(size-1)+'/'+size);
+    assert.equal(response.headers.get('content-length'),String(length));
+    assert.equal((response.headers.get('content-encoding') || 'identity').toLowerCase(),'identity');
+    const sample=Buffer.alloc(length);
+    let written=0;
+    for await (const chunk of response.body) {
+      assert.ok(written+chunk.length<=length,'Oversized range');
+      sample.set(chunk,written);
+      written+=chunk.length;
+    }
+    assert.equal(written,length,'Truncated range');
+    return sample;
+  } finally {await response.body.cancel().catch(()=>{});}
+}
+
+async function check(previous,current,flag) {
+  assert.ok(!flag || flag==='--ranges','Use --ranges to verify resumable downloads');
   assert.ok(previous && current && version(previous)===previous && version(current)===current &&
     compare(previous,current)==='older','Pass the previous and current stable versions');
   const github=await retrieve(fetch,releaseAPI);
@@ -50,8 +77,16 @@ async function check(previous,current) {
       assert.equal(head.headers.get('content-length'),String(asset.size));
       assert.equal(head.headers.get('accept-ranges'),'bytes');
       console.log('PASS site HEAD',file,asset.size);
+      if (flag==='--ranges') {
+        const githubTail=await resumeSample(fetch,asset,false);
+        const siteTail=await resumeSample(fetch,asset,true);
+        assert.ok(githubTail.equals(siteTail),'Different bytes at the two sources for '+file);
+        console.log('PASS two-source Range',file,siteTail.length);
+      }
     }
   }
 }
 
-check(...process.argv.slice(2)).catch(error=>{console.error(error.message);process.exitCode=1;});
+module.exports={resumeSample};
+if (require.main===module)
+  check(...process.argv.slice(2)).catch(error=>{console.error(error.message);process.exitCode=1;});

@@ -60,3 +60,4 @@
 - `node --test desktop/client-discovery.test.cjs desktop/client-updates.test.cjs desktop/client-update-ui.test.cjs desktop/client-release-pipeline.test.cjs` 在临时目录验证故障切换、拒绝异常清单、续传、增量校验和界面操作。测试密钥仅在内存中生成。
 - `node scripts/verify-client-updates.cjs --delta --signed` 使用开发环境的 Electron 和 Playwright、隔离用户目录、模拟发布服务及测试密钥。覆盖 API 403、官网签名、重新检查及续传。实际安装由测试替身接管。
 - `node scripts/verify-update-sources.cjs 0.56.0 0.57.0` 是只读线上核对示例。应替换为上一版和当前最新正式版。脚本模拟 REST 403，核对备用查询与 GitHub 元数据，在官网只查响应头。开启签名时还会核对两份清单、Mac ZIP 和差量文件头。此检查不下载完整安装包，实际重启验收仍需执行正式发布流程。
+- 在命令末尾加 `--ranges` 可验证公开文件的断点续传。脚本从 GitHub 和官网分别请求末尾 1 KiB，要求 HTTP 206、正确的区间与长度，并比对两份字节。若服务器返回整个文件，立即取消读取。抽样结果不能代替完整文件的 SHA-256 校验。

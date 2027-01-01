@@ -2,20 +2,33 @@
 
 // node scripts/verify-managed-thread-batch.cjs <library> [<library> ...]
 // Supply one managed version of each agent below. All four must be eligible.
+// With --channels, reuse the full library set for verify-project-thread-pairs
+// and explicitly select the same publisher samples regardless of path order.
 // Use one loopback model per agent and make sure only three get requests.
 const assert=require('node:assert/strict');
 const fs=require('node:fs/promises');
 const path=require('node:path');
 const os=require('node:os');
-const {inventory}=require('./verify-project-thread-pairs.cjs');
+const {inventory,samples}=require('./verify-project-thread-pairs.cjs');
 const {prepareDesktop,readDesktop,expect}=require('./verify-project-thread-desktop.cjs');
 const {startProviderFixture}=require('./provider-fixture.cjs');
 
-async function verify(libraries) {
-  const builds=await inventory(libraries);
+async function verify(libraries,channels=false) {
+  const builds=await inventory(libraries,channels);
+  if (!channels) return checkBatch(builds);
+  for (const index of [0,1]) {
+    // Antigravity has a single sample. Keep it installed and idle in both
+    // checks. Never substitute a stable build for another agent's preview.
+    const selected=builds.map(rows=>rows.filter(({harness,version})=>
+      version===samples[harness][harness==='antigravity'?0:index]));
+    await checkBatch(selected);
+  }
+}
+
+async function checkBatch(builds) {
   const ids=['codex','qwen','claude','antigravity'];
   const agents=ids.map(id=>{
-    const group=builds.find(rows=>rows[0].harness===id);
+    const group=builds.find(rows=>rows[0]?.harness===id);
     assert.equal(group?.length,1,'Provide one build of '+id);
     return group[0];
   });
@@ -133,5 +146,7 @@ async function verify(libraries) {
   }
 }
 
-if (require.main===module) verify(process.argv.slice(2)).catch(error=>{console.error(error);process.exitCode=1;});
+if (require.main===module)
+  verify(process.argv.slice(2).filter(arg=>arg!=='--channels'),process.argv.includes('--channels'))
+    .catch(error=>{console.error(error);process.exitCode=1;});
 module.exports={verify};

@@ -2,6 +2,8 @@
 
 ## 独立智能体 · 2027-01-01
 
+- 封存[180 个起点的交付前复查](standalone-agent/checks/eleven_guard/actions.json)。两种追加策略各在 96 个已见起点和 40 个交叉配置起点各询问一次，其余起点都未追加操作。交叉配置仍沿用同一批模型初稿。
+
 - 固定[最后一次复查的代码和交叉配置](standalone-agent/checks/eleven_guard/seal.json)。[本地入口](standalone-agent/review_choice.py)把待验收的版本保存在临时副本，只用剩余额度复查。新增测试覆盖禁止复用已花额度、新反例阻止发布、无反例时回退和授权范围。
 
 - [补测双引擎结果](standalone-agent/checks/eleven_extra/results.json)显示，在已见题上追查分歧、另获授权的扩展和局部组合合计通过 24/24。撤去一份提案时由 68/96 提高至 71/96，误交由 26 降至 12，仍有一份新组合只改对了部分行为。加入[补测核账](standalone-agent/checks/eleven_review/supplement.py)并登记[最后一步的反例复查](standalone-agent/checks/eleven_guard/PLAN.md)。

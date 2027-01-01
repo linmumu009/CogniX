@@ -51,13 +51,14 @@ async function main() {
     app = await launch();
     win = await app.firstWindow();
     win.on('pageerror', e => errors.push(String(e)));
-    await expect(win.locator('#openProjects')).toBeVisible();
+    await expect(win.locator('#toggleSidebarTools')).toBeVisible();
   }
   async function enter(name) {
+    await require('./sidebar-actions-fixture.cjs').revealSidebarActions(win);
     await win.locator('#openProjects').click();
     await win.locator('#projectPicker').selectOption({label:name});
     await btn('进入项目对话').click();
-    await expect(win.locator('#currentProjectLabel')).toHaveText(name);
+    await expect(win.locator('#composerProject span')).toHaveText(name);
     await expect(win.locator('#projectsDialog')).toHaveCount(0);
   }
   async function openContext(checkEmpty = false) {
@@ -85,6 +86,7 @@ async function main() {
     await btn('发送消息').click();
     await expect(win.locator('.message.assistant .message-content').last()).toHaveText('QA_REPLY_'+n,{timeout:18000});
     // Text can arrive before the bridge exits and the desktop records outputs.
+    await expect(win.locator('#composer')).toHaveAttribute('data-running','false');
     await expect(win.locator('.message.assistant .message-content').last()).not.toHaveClass(/\blive\b/);
   }
   try {
@@ -126,7 +128,7 @@ async function main() {
     await btn('取消').click();
     await send('clean B',5);
     await app.close(); app=null; await open();
-    await expect(win.locator('#currentProjectLabel')).toHaveText('归档组');
+    await expect(win.locator('#composerProject span')).toHaveText('归档组');
     await enter('研究组');
     const snap = win.locator('.message.user').last().getByRole('button',{name:/回答来源/});
     await snap.click(); await expect(win.locator('.attachment-text')).toHaveText('QA_REPLY_1');

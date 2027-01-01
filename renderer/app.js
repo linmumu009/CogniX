@@ -276,8 +276,8 @@ function openProjectSource(chatId,messageId) {
   });
   return true;
 }
-function openProjects(copyDraft) {
-  window.CognixProjects.open({activeId:selected()?.projectId || null,copyDraft,onSelect:enterProject,
+function openProjects(copyDraft,settingsId) {
+  return window.CognixProjects.open({activeId:selected()?.projectId || null,settingsId,copyDraft,onSelect:enterProject,
     onChange:catalog => {state.projectCatalog=catalog; render();},onSource:openProjectSource});
 }
 const savingProjectAnswers = new WeakSet();
@@ -383,9 +383,7 @@ function updateSettings(changes,{sameModel=false,remember=false} = {}) {
   }
 }
 function renderSidebar() {
-  const current = selected(), project = projectFor(current);
-  $('currentProjectLabel').textContent = project ? project.name : uiText('项目与 Space');
-  $('openProjects').title = project ? '管理或切换项目 · '+project.name : uiText('管理或切换项目');
+  const current = selected();
   $('historyHeading').textContent = uiText('对话','Conversations');
   if (current) window.CognixHistory.renderList(current);
 }
@@ -780,6 +778,8 @@ function syncSend() {
   sendButton.disabled = !ready || reservations.has(c.id) || (running ? stopping :
     composingChatId === c.id || jobsFor(c).length > 0 || blockedImage || (!(recalled ?? c.draft).trim() && !files(c).length));
   const mode = running ? 'stop' : 'send';
+  const dictationSend = $('dictationSend');
+  if (dictationSend) dictationSend.disabled = Boolean(running);
   if (sendButton.dataset.mode !== mode) {
     sendButton.dataset.mode = mode;
     sendButton.replaceChildren(CognixIcon(running ? 'stop' : 'arrow-up'));
@@ -1858,6 +1858,7 @@ function turnRoute(c) {
 }
 
 async function send() {
+  if ($('dictationBar')) return;
   const c = selected();
   if (!ready || !c) return;
   const current = activeIn(c.id);

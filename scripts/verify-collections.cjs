@@ -50,7 +50,7 @@ async function verify() {
       app = await _electron.launch({executablePath:exe || path.join(root,'build/electron-45.6.0/electron.exe'),
         args:[...(exe ? [] : [root]),'--user-data-dir='+profile],timeout:30000});
       page = await app.firstWindow();
-      await expect(page.locator('#openProjects')).toBeVisible();
+      await expect(page.locator('#toggleSidebarTools')).toBeVisible();
     }
     await open();
     const ids = await page.evaluate(async () => {
@@ -115,6 +115,7 @@ async function verify() {
       await shot('exact-match');
       await page.keyboard.press('Escape');
     } else await search.press('Escape');
+    await require('./sidebar-actions-fixture.cjs').revealSidebarActions(page);
     await page.locator('#openProjects').click();
     await expect(projects.getByText('A 巡检清单.txt',{exact:true})).toBeVisible();
     await shot('project');
@@ -200,7 +201,8 @@ async function verify() {
       await expect(library.locator('button.library-star[aria-pressed=true]')).toHaveCount(1);
       await page.keyboard.press('Escape');
       await page.locator('#toggleSidebar').click();
-      await page.locator('#openProjects').click();
+      await require('./sidebar-actions-fixture.cjs').revealSidebarActions(page);
+    await page.locator('#openProjects').click();
       await expect(projects.locator('.project-row')).toHaveCount(2);
       assert.ok(await projects.evaluate(node => node.scrollWidth <= node.clientWidth), 'Project dialog overflows horizontally');
       await shot('project-dark');

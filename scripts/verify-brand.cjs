@@ -68,7 +68,7 @@ async function verify() {
     watch(peer);
     await expect(peer.locator('#startup')).toBeHidden();
     const browserOpening = app.waitForEvent('window');
-    await page.locator('#openBrowser').click();
+    await require('./sidebar-actions-fixture.cjs').openBrowser(page);
     const browser = await browserOpening;
     watch(browser);
     await expect(browser.locator('#newPage h1')).toHaveText('新标签页');

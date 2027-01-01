@@ -63,6 +63,7 @@ async function rebrand(app,version) {
   const helpers = path.join(contents,'Frameworks');
   await rename(path.join(contents,'MacOS','Electron'),path.join(contents,'MacOS','CogniX'));
   plist(path.join(contents,'Info.plist'),{CFBundleIdentifier:'com.cognix.workspace',
+    NSMicrophoneUsageDescription:'CogniX uses your microphone for dictation and voice conversations you start.',
     CFBundleExecutable:'CogniX',CFBundleDisplayName:'CogniX',CFBundleName:'CogniX',
     CFBundleVersion:version,CFBundleShortVersionString:version});
   for (const helper of await readdir(helpers)) {

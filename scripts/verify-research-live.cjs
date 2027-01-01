@@ -72,11 +72,11 @@ async function live(mode) {
     app = await _electron.launch({executablePath:exe || path.join(root,'build','electron-45.6.0','electron.exe'),
       args:[...(exe ? [] : [root]),'--user-data-dir='+profile],timeout:30000});
     const win = await app.firstWindow();
-    await win.locator('#openBrowser').waitFor();
+    await win.locator('#openWorkbench').waitFor();
     if (mode === '--page-only') {
       stage = 'open public page';
       await win.waitForFunction(() => document.documentElement.dataset.windowKind === 'main');
-      await win.locator('#openBrowser').click();
+      await require('./sidebar-actions-fixture.cjs').openBrowser(win);
       for (let i=0;i<80;i++) {
         if (await app.evaluate(({BrowserWindow}) => BrowserWindow.getAllWindows().some(w => w.isVisible() && w.webContents.getURL().endsWith('/browser-shell.html')))) break;
         await wait(120);
@@ -91,7 +91,7 @@ async function live(mode) {
       return 0;
     }
     stage = 'configure research';
-    await win.locator('#researchOptions').click();
+    await win.locator('#pickFiles').click();await win.locator('#researchOptions').click();
     await win.locator('#researchMode').selectOption('report');
     await win.locator('#applyResearch').click();
     await win.locator('#prompt').fill('Use live web search to verify the four reserved top-level DNS names listed in RFC 2606 section 2. Compare the RFC with IANA’s register. Give all four names and cite official RFC Editor and IANA page URLs as Markdown links. Use only web search for this public factual question.');

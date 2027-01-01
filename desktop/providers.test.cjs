@@ -93,6 +93,47 @@ async function gateway(t, handler) {
 const sample = {id:'gateway', name:'测试', protocol:'openai-responses',
   baseUrl:'https://example.test', models:[{id:'local-v1', name:'本地模型'}]};
 
+test('dictation uses only the explicitly saved route and never adds a chat model',async t => {
+  const {store,file}=await setup(t);
+  const provider=await store.save({...sample,models:[],apiKey:testKey});
+  const selection={providerId:provider.id,providerRevision:provider.revision,model:'whisper-custom'};
+  assert.equal(await store.dictation(),null);
+  const saved=await store.setDictation(selection);
+  assert.deepEqual(await new ProviderStore(file,keychain).dictation(),saved);
+  assert.equal(JSON.stringify(saved).includes(testKey),false);
+  assert.deepEqual((await store.list())[0].models,[]);
+  await assert.rejects(store.resolve(provider.id,selection.model),/目录/);
+  await assert.rejects(store.resolve(provider.id,'other',{dictation:true}),/听写连接/);
+  assert.equal((await store.resolve(provider.id,selection.model,{dictation:true})).apiKey,testKey);
+  await assert.rejects(store.setDictation({...selection,model:'../bad'}),/无效/);
+  await assert.rejects(store.setDictation({...selection,providerRevision:'stale'}),/变化/);
+  assert.deepEqual(await store.dictation(),saved);
+  await store.save({...sample,name:'renamed'},provider.id);
+  assert.equal((await store.dictation()).model,selection.model);
+  await store.save({...sample,apiKey:'different-key'},provider.id);
+  assert.equal(await store.dictation(),null);
+  await assert.rejects(store.resolve(provider.id,selection.model,{dictation:true}),/听写连接/);
+});
+
+test('dictation rejects non-audio protocols, follows one secondary route and can be cleared',async t => {
+  const {store}=await setup(t);
+  const source=await store.save({...sample,protocol:'anthropic-messages',routes:[{protocol:'openai-chat',baseUrl:'https://example.test/v1'}]});
+  const [,route]=await store.list();
+  const pick=row=>store.setDictation({providerId:row.id,providerRevision:row.revision,model:'voice/v1'});
+  await assert.rejects(pick(source),/听写连接/);
+  await pick(route);
+  assert.equal((await store.resolve(route.id,'voice/v1',{dictation:true})).protocol,'openai-chat');
+  const second=await store.save({...sample,id:'other'});
+  await pick(second);
+  assert.equal((await store.dictation()).providerId,second.id);
+  await assert.rejects(store.resolve(route.id,'voice/v1',{dictation:true}),/听写连接/);
+  await store.setDictation(null);
+  assert.equal(await store.dictation(),null);
+  await pick(second);
+  await store.remove(second.id);
+  assert.equal(await store.dictation(),null);
+});
+
 test('DeepSeek preset and switch to Codex use the documented Responses endpoint without replacing saved URLs',async t=>{
   const {store}=await setup(t);
   const {endpoints}=providerTemplates.find(item=>item.id==='deepseek');

@@ -55,6 +55,7 @@ async function verify() {
         apiKey,models:[{id:model,name:model}]});
     },{apiKey:gateway.apiKey,model:gateway.model,baseUrl:gateway.baseUrl});
     await app.close();app=null;await start();
+    await require('./sidebar-actions-fixture.cjs').revealSidebarActions(win);
     await win.locator('#openProjects').click();
     await win.locator('#projectPicker').selectOption({label:'隐私验收'});await button(win,'进入项目对话').click();
     await chooseChatModel(win,'private-test');

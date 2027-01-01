@@ -99,7 +99,7 @@ async function verify() {
     await chooseChatPreset(win,'work');
     await expect(win.locator('#projectsDialog')).toBeVisible();
     await win.locator('#projectPicker').selectOption({label:'导航测试项目'});
-    await button('进入项目对话').click();await expect(win.locator('#currentProjectLabel')).toHaveText('导航测试项目');
+    await button('进入项目对话').click();await expect(win.locator('#composerProject span')).toHaveText('导航测试项目');
     assert.equal(await win.evaluate(() => selected().scene),'work');
 
     await command('桌面设置');

@@ -353,6 +353,97 @@ function providerCopy(source, taken, harness) {
     claude:routes.some(route => route.protocol === 'anthropic-messages') ? structuredClone(source.claude) : undefined};
 }
 
+async function dictationSettings(editor,addProvider) {
+  const form = element('section','connection-form');
+  const status = element('p','settings-feedback');
+  status.setAttribute('role','status');
+  form.append(element('h3','',uiText('听写模型','Dictation model')),status);
+  editor.replaceChildren(form);
+  try {
+    const [rows,saved] = await Promise.all([api.providers.list(),api.media.dictation()]);
+    if (!form.isConnected) return;
+    const connections = rows.filter(row => row.kind === 'api' && ['openai-chat','openai-responses'].includes(row.protocol));
+    const service = element('select','modal-input');
+    service.id = 'dictationProvider';
+    service.add(new Option(uiText('选择 API 供应商','Choose an API provider'),''));
+    for (const row of connections) service.add(new Option(row.name+' · '+row.id,row.id));
+    service.value = saved?.providerId || '';
+    const model = element('input','modal-input');
+    model.id = 'dictationModel';
+    model.value = saved?.model || '';
+    model.placeholder = uiText('例如 whisper-1','For example, whisper-1');
+    model.autocomplete = 'off';
+    model.spellcheck = false;
+    const list = element('datalist');
+    list.id = 'dictationModels';
+    model.setAttribute('list',list.id);
+    const destination = element('p','modal-note');
+    destination.style.overflowWrap = 'anywhere';
+    const help = element('p','modal-note',uiText(
+      '选择支持 /audio/transcriptions 的 OpenAI 兼容 API，填写供应商提供的转写模型 ID。无需加入聊天模型列表。',
+      'Choose an OpenAI-compatible API with /audio/transcriptions and enter its transcription model ID. It need not be in your chat model list.'));
+    const field = (title,input) => {
+      const label = element('label','connection-field');
+      label.append(element('span','',title),input);
+      return label;
+    };
+    const controls = element('div','connection-section');
+    const add = button(uiText('＋ 添加供应商'),'login-btn',addProvider);
+    const actions = element('div','connection-test-actions');
+    const save = button(uiText('保存听写设置','Save dictation settings'),'dialog-btn primary',() => update(false));
+    save.id = 'saveDictation';
+    const clear = button(uiText('清除配置','Clear configuration'),'dialog-btn',() => update(true));
+    clear.id = 'clearDictation';
+    clear.hidden = !saved;
+    const selectedRoute = () => connections.find(row => row.id === service.value);
+    const validate = () => {
+      save.disabled = !selectedRoute() || !model.value.trim();
+      status.textContent = '';
+    };
+    function refresh() {
+      const row = selectedRoute();
+      model.disabled = !row;
+      destination.textContent = row ? uiText('结束并转写时，录音会发送到 ','Finishing sends the recording to ')+row.baseUrl :
+        uiText('请先选择或添加支持录音转写的 API 供应商。','Select or add an API provider that supports transcription.');
+      const suggestions = (row?.models || []).filter(m => /whisper|transcrib|speech-to-text|asr/i.test(m.id)).map(m => m.id);
+      list.replaceChildren(...[...new Set([...suggestions,'whisper-1','gpt-4o-mini-transcribe','gpt-4o-transcribe'])].map(id => new Option(id,id)));
+      validate();
+    }
+    async function update(reset) {
+      const row = selectedRoute();
+      save.disabled = clear.disabled = service.disabled = model.disabled = true;
+      try {
+        const value = await api.media.setDictation(reset ? null : {
+          providerId:row.id,providerRevision:row.revision,model:model.value.trim(),
+        });
+        clear.hidden = !value;
+        service.value = value?.providerId || '';
+        model.value = value?.model || '';
+        refresh();
+        status.dataset.state = 'success';
+        status.textContent = value ? uiText('听写设置已保存。点发送键旁的麦克风开始录音。','Saved. Click the microphone beside Send to record.') :
+          uiText('已清除听写配置。','Dictation configuration cleared.');
+      } catch (error) {
+        status.dataset.state = 'error';
+        status.textContent = providerError(error);
+      } finally {
+        clear.disabled = false;
+        service.disabled = !connections.length;
+        model.disabled = !selectedRoute();
+        save.disabled = model.disabled || !model.value.trim();
+      }
+    }
+    service.disabled = !connections.length;
+    service.onchange = refresh;
+    model.oninput = validate;
+    actions.append(save,clear);
+    if (!connections.length) actions.append(add);
+    controls.append(help,field(uiText('供应商','Provider'),service),field(uiText('转写模型 ID','Transcription model ID'),model),list,destination,actions);
+    form.insertBefore(controls,status);
+    refresh();
+  } catch (error) {status.textContent = providerError(error);}
+}
+
 function renderProviderSettings(body,{selectedId,onUse,agentSwitch,temporary=false,harness} = {}) {
   const layout = element('div', 'connection-settings');
   layout.addEventListener('input',() => {layout.dataset.edited = '';},{once:true});
@@ -382,6 +473,7 @@ function renderProviderSettings(body,{selectedId,onUse,agentSwitch,temporary=fal
         !CognixModelCapabilities.cliCapabilities('qwen',availability.get('qwen')?.version).qwenV1) &&
         {id:'qwen:subscription',name:'Qwen Plus / Pro'};
       const accountEntries = [chatgpt,qwen].filter(Boolean);
+      const dictation = !temporary && !agentSwitch && api?.media?.dictation && {id:'media:dictation',name:uiText('听写模型','Dictation model')};
       const panels = new Map();
       const copies = new Map();
       let activeId, activeAccount;
@@ -398,6 +490,10 @@ function renderProviderSettings(body,{selectedId,onUse,agentSwitch,temporary=fal
         activeId = id;
         activeAccount = accountId;
         markActive();
+        if (dictation && row === dictation) {
+          void dictationSettings(editor,() => select(null));
+          return;
+        }
         if (chatgpt && row === chatgpt) {
           editor.replaceChildren();
           CognixChatGPT.mount(editor,{onUse,accountId});
@@ -479,6 +575,13 @@ function renderProviderSettings(body,{selectedId,onUse,agentSwitch,temporary=fal
         add.dataset.id = '';
         add.dataset.method = 'api';
         nav.append(add);
+        if (dictation) {
+          const item = button('', 'connection-nav-item', () => select(dictation));
+          item.dataset.id = dictation.id;
+          item.dataset.method = 'dictation';
+          item.append(CognixIcon('microphone'),element('span','connection-nav-label',dictation.name));
+          nav.append(item);
+        }
         markActive();
         if (focused !== undefined) [...nav.children].find(item => item.dataset.id === focused)?.focus({preventScroll:true});
       }
@@ -486,7 +589,7 @@ function renderProviderSettings(body,{selectedId,onUse,agentSwitch,temporary=fal
       chooseProvider = () => {
         const accountId = selectedId?.startsWith('chatgpt:') && selectedId !== chatgpt?.id ? selectedId : undefined;
         const owner = chatConnection(selectedId)?.ownerId || selectedId;
-        const initial = selectedId === '' ? null : [...accountEntries,...apiRows()].find(row => row.id === owner) ||
+        const initial = selectedId === '' ? null : dictation && selectedId === dictation.id ? dictation : [...accountEntries,...apiRows()].find(row => row.id === owner) ||
           (selectedId?.startsWith('chatgpt:') ? chatgpt : apiRows()[0] || accountEntries[0]);
         select(initial,'',accountId);
       };

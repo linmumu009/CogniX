@@ -131,7 +131,7 @@ async function verify() {
     await expect(page.locator('#firstConnection')).toBeVisible();
     await expect(page.locator('#pickHarness')).toBeEnabled();
     await expect(page.locator('#send')).toBeDisabled();
-    await fits(page,['#prompt','#pickHarness','#pickModel','#openMedia','#send'],'#composer');
+    await fits(page,['#prompt','#pickHarness','#pickModel','#dictate','#send'],'#composer');
     await page.locator('#prompt').blur();
     await shot(app,page,'light-empty');
     await page.locator('#pickHarness').focus();
@@ -152,9 +152,11 @@ async function verify() {
     });
     assert.ok(outline.visible && outline.screenPixels >= 2,'keyboard focus indicator is visible');
     await page.keyboard.press('Enter');
-    await page.keyboard.press('ArrowDown');
-    await page.keyboard.press('ArrowDown');
-    await expect(page.locator('.harness-options button').filter({hasText:'Qwen Code'})).toBeFocused();
+    const enabled = page.locator('.harness-options button:enabled');
+    const qwenIndex = (await enabled.allTextContents()).findIndex(label => label.includes('Qwen Code'));
+    assert.ok(qwenIndex > 0);
+    for (let i=0;i<qwenIndex;i++) await page.keyboard.press('ArrowDown');
+    await expect(enabled.nth(qwenIndex)).toBeFocused();
     await page.keyboard.press('Enter');
     await page.locator('#modal .switch-native').press('Enter');
     await expect(page.locator('#currentHarness')).toHaveText('Qwen Code');
@@ -166,7 +168,7 @@ async function verify() {
     await page.locator('#modelInput').press('Enter');
     await expect(page.locator('#currentModel')).toContainText('layout-check');
     await resize(app,page,720,545);
-    await fits(page,['#prompt','#pickHarness','#pickModel','#researchOptions','#openMedia','#send'],'#composer');
+    await fits(page,['#prompt','#pickHarness','#pickModel','#dictate','#send'],'#composer');
     await fits(page,['#desktopSettings']);
     assert.ok(await page.locator('#currentHarness').evaluate(el => el.scrollWidth <= el.clientWidth),
       'long model name should not displace the harness label');
@@ -182,13 +184,14 @@ async function verify() {
       ['#researchOptions','#researchMode','research-mode'],
       ['#openMedia','#openMediaDictation','voice-menu'],
     ]) {
+      if (trigger !== '#pickFiles') await page.locator('#pickFiles').click();
       await page.locator(trigger).focus();
       await page.keyboard.press('Enter');
-      await anchored(page,trigger);
+      await anchored(page,'#pickFiles');
       await expect(page.locator(inside).first()).toBeVisible();
       await shot(app,page,preview);
       await page.keyboard.press('Escape');
-      await expect(page.locator(trigger)).toBeFocused();
+      await expect(page.locator('#pickFiles')).toBeFocused();
     }
 
     const connectionName = '本地测试供应商 · 团队开发环境';
@@ -268,7 +271,7 @@ async function verify() {
     await expect(compact.locator('html')).toHaveAttribute('data-font-size','13.5');
     const zoomedWidth = 360 * 10.5 / 13.5;
     await expect.poll(async () => Math.abs(await compact.evaluate(() => innerWidth) - zoomedWidth)).toBeLessThanOrEqual(2);
-    await fits(compact,['#prompt','#pickFiles','#pickHarness','#pickModel','#openMedia','#send'],'#composer');
+    await fits(compact,['#prompt','#pickFiles','#pickHarness','#pickModel','#dictate','#send'],'#composer');
     await shot(app,compact,'mini-130');
     await compact.locator('#pickHarness').click();
     await page.evaluate(() => window.cognix.desktop.update({menuDensity:'comfortable'}));

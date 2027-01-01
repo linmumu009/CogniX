@@ -35,7 +35,7 @@ async function verify() {
   const chat = () => win.evaluate(async () => {
     const state = await window.cognix.loadState();return state.chats.find(c=>c.id === state.selected);
   });
-  async function studio() {await win.locator('#openMedia').click();await win.locator('#openMediaImages').click();}
+  async function studio() {await win.locator('#pickFiles').click();await win.locator('#openMedia').click();await win.locator('#openMediaImages').click();}
   const results = () => win.locator('.media-image-result');
   const submit = () => win.locator('#imageSubmit').click();
   async function close() {if (app) {await app.close();app=null;}}

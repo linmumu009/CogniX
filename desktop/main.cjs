@@ -382,7 +382,7 @@ function installHandlers() {
   // Keep the window flush handshake and read-only snapshot reads available.
   const mutations = new Set(['state:commit','run:reserve','run:queue','projects:change',
     'whiteboard:save','artifact:site-address','artifact:comments','library:save','library:change','study:save','study:update',
-    'providers:save','providers:ensure-protocol','providers:update-model','providers:remove','workbench:terminal','workbench:git','workbench:review',
+    'providers:save','providers:set-dictation','providers:ensure-protocol','providers:update-model','providers:remove','workbench:terminal','workbench:git','workbench:review',
     'extensions:change','presets:save','presets:remove','schedules:save','schedules:state','schedules:manual','schedules:webhook-change',
     'remote:host','remote:pair','remote:peer','remote:sync','remote:job','collaboration:host','collaboration:preview','collaboration:publish','collaboration:join','collaboration:forget',
     'vault:view','browser:open','history:nativeList','history:nativeRead','native-cleanup:list','native-cleanup:apply']);
@@ -459,16 +459,27 @@ function installHandlers() {
     if (action==='import') return remoteClient.importHistory(peerId,input?.id);
     throw new Error('未知的聊天同步操作。');
   });
-  withWindow('media:mic',async (entry,purpose,token) => {
+  withWindow('media:mic',async (entry,purpose,token,quick) => {
     if (windows.exiting || privacy.busy || entry.closing || !entry.win.isVisible()) return false;
     return media.requestMic(entry.id,purpose,token,async () => {
+      const route = purpose === 'dictation' && quick === true ? await providers.dictation() : null;
+      if (quick && !route) return false;
+      const allowed = () => !windows.exiting && !privacy.busy && !entry.closing &&
+        !entry.win.isDestroyed() && entry.win.isVisible();
+      if (!allowed()) return false;
+      const key = route && JSON.stringify([route.providerId,route.providerRevision,route.model]);
+      if (key && entry.dictationConsent === key) return true;
       const answer = await dialog.showMessageBox(entry.win,{
         type:'question',title:shellText('CogniX · 麦克风','CogniX · Microphone'),
         message:shellText('允许 CogniX 在本次操作中使用麦克风？','Allow CogniX to use the microphone for this action?'),
-        detail:shellText('停止或关闭窗口后会释放麦克风。内置浏览器的网页没有这项权限。',
+        ...(route && {checkboxLabel:shellText('本窗口后续使用此听写模型时不再询问','Remember this dictation model for this window'),checkboxChecked:false}),
+        detail:route ? shellText('点停止或发送后，录音会发送至 ','Stop or Send submits the audio to ')+
+          route.baseUrl+' · '+route.model : shellText('停止或关闭窗口后会释放麦克风。内置浏览器的网页没有这项权限。',
           'Stopping or closing the window releases the microphone. Web pages in the built-in browser have separate permissions.'),
-        buttons:[shellText('允许这一次','Allow once'),shellText('取消','Cancel')],defaultId:1,cancelId:1});
-      return answer.response === 0 && !windows.exiting && !entry.win.isDestroyed() && entry.win.isVisible();
+        buttons:[route ? shellText('允许','Allow') : shellText('允许这一次','Allow once'),shellText('取消','Cancel')],defaultId:1,cancelId:1});
+      if (answer.response !== 0 || !allowed()) return false;
+      if (key && answer.checkboxChecked) entry.dictationConsent = key;
+      return true;
     });
   });
   withWindow('media:release',(entry,token) => media.releaseMic(entry.id,token));
@@ -803,6 +814,12 @@ function installHandlers() {
     return require('./whiteboard.cjs').whiteboard(projects, id, update);
   });
   catalogChange('projects:change','projects', op => projects.change(op));
+  handle('providers:dictation',() => providers.dictation());
+  catalogChange('providers:set-dictation','providers',async selection => {
+    const result = await providers.setDictation(selection);
+    for (const entry of windows.all()) delete entry.dictationConsent;
+    return result;
+  });
   handle('providers:info', () => ({templates:providerTemplates, protocols, compatibility:supportedProtocols}));
   const compatibleHarnesses = row => Object.keys(supportedProtocols).filter(id => supportsConnection(id,row));
   handle('providers:list', async () => {
@@ -1503,7 +1520,7 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
           entry.win.webContents.setZoomFactor(fontZoom(prefs.windowFont.fontSize));
       }
     });
-    media = new MediaHost({resolve:(id,model) => providers.resolve(id,model),services:{
+    media = new MediaHost({resolve:(id,model,options) => providers.resolve(id,model,options),services:{
       image:(owner,request,connection,signal) => runImage({owner,request,connection,signal,shared,state}),
       transcribe:(_entry,request,connection,signal) => transcribe(connection,request,signal),
       realtime:(_entry,request,connection,signal) => negotiateRealtime(connection,request,signal),

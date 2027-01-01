@@ -85,7 +85,9 @@ const desktopApi = {
     cancel:kind => ipcRenderer.invoke('media:cancel',kind),
     voices:() => ipcRenderer.invoke('media:run','voices',{}),
     saveImage:attachment => ipcRenderer.invoke('media:save-image',attachment),
-    requestMic:(purpose,token) => ipcRenderer.invoke('media:mic',purpose,token),
+    dictation:() => ipcRenderer.invoke('providers:dictation'),
+    setDictation:selection => ipcRenderer.invoke('providers:set-dictation',selection),
+    requestMic:(purpose,token,quick) => ipcRenderer.invoke('media:mic',purpose,token,quick),
     releaseMic:token => ipcRenderer.invoke('media:release',token),
     onStop(listener) {
       const receive = () => listener();

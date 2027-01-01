@@ -95,9 +95,9 @@ async function verify() {
     await expect(row('pinned').locator('.session-open > svg')).toHaveCount(1);
     const shell = await page.locator('#sidebar').evaluate(node => ({
       marker:getComputedStyle(node.querySelector('.session-row.selected'),'::before').content,
-      bottomRules:[...node.querySelectorAll('.sidebar-tools,.sidebar-footer')].map(row => getComputedStyle(row).borderTopWidth),
+      bottomRules:[...node.querySelectorAll('.sidebar-footer')].map(row => getComputedStyle(row).borderTopWidth),
     }));
-    assert.deepEqual(shell,{marker:'none',bottomRules:['0px','0px']});
+    assert.deepEqual(shell,{marker:'none',bottomRules:['0px']});
     await expect(opener('unread')).toHaveAccessibleName(longChat);
     await expect(opener('unread')).toHaveAttribute('title',new RegExp('^'+longChat));
     await expect(title).toHaveCSS('mask-image',/linear-gradient/);
@@ -434,6 +434,7 @@ async function verify() {
     await expect(current()).toHaveText('湖畔材料 01');
     await shot(app,page,'expanded-project');
 
+    await require('./sidebar-actions-fixture.cjs').revealSidebarActions(page);
     await page.locator('#openProjects').click();
     await page.getByRole('dialog',{name:'项目与 Space'}).getByRole('button',{name:'项目设置',exact:true}).click();
     const editor = page.getByRole('dialog',{name:'项目设置',exact:true});

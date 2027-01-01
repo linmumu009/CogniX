@@ -284,6 +284,14 @@ async function fetchModels(fetchImpl, {modelsUrl}, protocol, key) {
   return [...catalog.values()];
 }
 
+function dictationRoute(owner,selection) {
+  const route = connections(owner).find(r => r.id === selection.providerId && r.revision &&
+    r.revision === selection.providerRevision && ['openai-chat','openai-responses'].includes(r.protocol));
+  if (!route || new URL(route.baseUrl).origin !== new URL(owner.baseUrl).origin) return null;
+  return {providerId:route.id,providerRevision:route.revision,model:modelId(selection.model,route.protocol),
+    name:route.name,baseUrl:route.baseUrl};
+}
+
 class ProviderStore {
   constructor(filename, safeStorage, fetchImpl = fetch) {
     this.file = new JsonFile(filename);
@@ -314,6 +322,28 @@ class ProviderStore {
     await this.pending;
     const records = await this.records();
     return grouped ? records.map(publicProvider) : records.flatMap(connections);
+  }
+
+  // One explicit audio destination. It belongs to the selected API connection,
+  // never to chat defaults, imported templates or copies of the provider.
+  async dictation() {
+    await this.pending;
+    const owner = (await this.records()).find(row => row.dictation);
+    return owner && dictationRoute(owner,owner.dictation) || null;
+  }
+
+  setDictation(selection) {
+    return this.mutate(records => {
+      const owner = selection === null ? null : this.find(records,ownerId(selection?.providerId));
+      const route = owner && dictationRoute(owner,selection);
+      if (owner && !route) throw new Error('听写连接已变化，请重新选择。');
+      for (const row of records) delete row.dictation;
+      if (owner) {
+        const {providerId,providerRevision,model} = route;
+        owner.dictation = {providerId,providerRevision,model};
+      }
+      return route;
+    });
   }
 
   find(records, id) {
@@ -370,6 +400,7 @@ class ProviderStore {
       const record = {...data,encryptedKey,revision:revisionFor(data,previous)};
       for (const route of extra)
         route.revision = revisionFor(route,previous?.routes?.find(item => item.protocol === route.protocol));
+      if (old?.dictation && dictationRoute(record,old.dictation)) record.dictation = old.dictation;
       if (old) records[records.indexOf(old)] = record;
       else records.push(record);
       return publicProvider(record);
@@ -460,7 +491,7 @@ class ProviderStore {
     return fetchModels(this.fetch, endpoints, draft.protocol, key);
   }
 
-  async resolve(id, selectedModel, {allowDisabled = false} = {}) {
+  async resolve(id, selectedModel, {allowDisabled = false,dictation = false} = {}) {
     await this.pending;
     const owner = this.find(await this.records(),ownerId(id));
     const record = connections(owner).find(route => route.id === id);
@@ -469,6 +500,13 @@ class ProviderStore {
     if (new URL(record.baseUrl).origin !== new URL(owner.baseUrl).origin)
       throw new Error('共用密钥的协议必须使用相同的域名和端口。其他地址请单独添加供应商。');
     const model = modelId(selectedModel, record.protocol);
+    if (dictation) {
+      const route = owner.dictation && dictationRoute(owner,owner.dictation);
+      if (!route || route.providerId !== id || route.model !== model)
+        throw new Error('听写连接已变化，请重新选择。');
+      return {id,name:record.name,revision:record.revision,protocol:record.protocol,
+        baseUrl:record.baseUrl,apiKey:this.readKey(owner),model};
+    }
     const modelInfo = record.models.find(item => item.id === model);
     if (!modelInfo) throw new Error('所选模型已不在此供应商目录中，请重新选择。');
     if (modelInfo.enabled === false && !allowDisabled) throw new Error('当前模型已停用，请重新选择模型。');

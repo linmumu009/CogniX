@@ -1,0 +1,597 @@
+{
+  "archive": "1755609bfefc073b7ca7522bdb60078f72050ffe221094a8496cb54b65e7ee7e",
+  "call_cap": 96,
+  "connection": {
+    "model": "qwen4-max",
+    "protocol": "openai-responses",
+    "provider": "aliyun",
+    "route": "0ce21dc9c4a82fc41144669c76b1edf93475a9ef7ffea2c12c1e423beb0b401b"
+  },
+  "files": {
+    "SECOND-EDIT.md": "e5cb693d49cb35cef1b8f981f6ea0d7d3a7e8e1117483f0d39afbab194e084f1",
+    "account.py": "1d31a072aa9d142675b573211955418c3b9cac6c5415d8d003c1e2b461e04204",
+    "second_edit.py": "69a3a5a494c74c8fcb20f48cd71b886aed89360abc3e4b55dfc948d50ac384a9",
+    "second_review.py": "c5bc1c76291387f3fd605f48ba535617559859a726120f8f4f962efa2696e8ad"
+  },
+  "primary": "313c35c77745ed8e49de6b840302c638a6b7d85bfec15f37062b727e567aa285",
+  "proposals": 2,
+  "schedule": [
+    {
+      "arm": "independent",
+      "block": 1,
+      "h": "932d0c1",
+      "key": "r01-932d0c1-independent",
+      "omit": null,
+      "origin": "b02-932d0c1-no-opening",
+      "rep": 1
+    },
+    {
+      "arm": "no-refresh",
+      "block": 1,
+      "h": "932d0c1",
+      "key": "r01-932d0c1-no-refresh",
+      "omit": null,
+      "origin": "b02-932d0c1-no-opening",
+      "rep": 1
+    },
+    {
+      "arm": "no-compact",
+      "block": 1,
+      "h": "932d0c1",
+      "key": "r01-932d0c1-no-compact",
+      "omit": null,
+      "origin": "b02-932d0c1-no-opening",
+      "rep": 1
+    },
+    {
+      "arm": "no-repair",
+      "block": 1,
+      "h": "932d0c1",
+      "key": "r01-932d0c1-no-repair",
+      "omit": null,
+      "origin": "b02-932d0c1-no-opening",
+      "rep": 1
+    },
+    {
+      "arm": "no-refresh",
+      "block": 2,
+      "h": "5c8f6e6",
+      "key": "r02-5c8f6e6-no-refresh",
+      "omit": null,
+      "origin": "b32-5c8f6e6-no-opening",
+      "rep": 1
+    },
+    {
+      "arm": "no-compact",
+      "block": 2,
+      "h": "5c8f6e6",
+      "key": "r02-5c8f6e6-no-compact",
+      "omit": null,
+      "origin": "b32-5c8f6e6-no-opening",
+      "rep": 1
+    },
+    {
+      "arm": "no-repair",
+      "block": 2,
+      "h": "5c8f6e6",
+      "key": "r02-5c8f6e6-no-repair",
+      "omit": null,
+      "origin": "b32-5c8f6e6-no-opening",
+      "rep": 1
+    },
+    {
+      "arm": "independent",
+      "block": 2,
+      "h": "5c8f6e6",
+      "key": "r02-5c8f6e6-independent",
+      "omit": null,
+      "origin": "b32-5c8f6e6-no-opening",
+      "rep": 1
+    },
+    {
+      "arm": "no-compact",
+      "block": 3,
+      "h": "4e126a7",
+      "key": "r03-4e126a7-no-compact",
+      "omit": 1,
+      "origin": "b01-4e126a7-independent",
+      "rep": 1
+    },
+    {
+      "arm": "no-repair",
+      "block": 3,
+      "h": "4e126a7",
+      "key": "r03-4e126a7-no-repair",
+      "omit": 1,
+      "origin": "b01-4e126a7-independent",
+      "rep": 1
+    },
+    {
+      "arm": "independent",
+      "block": 3,
+      "h": "4e126a7",
+      "key": "r03-4e126a7-independent",
+      "omit": 1,
+      "origin": "b01-4e126a7-independent",
+      "rep": 1
+    },
+    {
+      "arm": "no-refresh",
+      "block": 3,
+      "h": "4e126a7",
+      "key": "r03-4e126a7-no-refresh",
+      "omit": 1,
+      "origin": "b01-4e126a7-independent",
+      "rep": 1
+    },
+    {
+      "arm": "no-repair",
+      "block": 4,
+      "h": "e31ee01",
+      "key": "r04-e31ee01-no-repair",
+      "omit": 1,
+      "origin": "b03-e31ee01-independent",
+      "rep": 1
+    },
+    {
+      "arm": "independent",
+      "block": 4,
+      "h": "e31ee01",
+      "key": "r04-e31ee01-independent",
+      "omit": 1,
+      "origin": "b03-e31ee01-independent",
+      "rep": 1
+    },
+    {
+      "arm": "no-refresh",
+      "block": 4,
+      "h": "e31ee01",
+      "key": "r04-e31ee01-no-refresh",
+      "omit": 1,
+      "origin": "b03-e31ee01-independent",
+      "rep": 1
+    },
+    {
+      "arm": "no-compact",
+      "block": 4,
+      "h": "e31ee01",
+      "key": "r04-e31ee01-no-compact",
+      "omit": 1,
+      "origin": "b03-e31ee01-independent",
+      "rep": 1
+    },
+    {
+      "arm": "independent",
+      "block": 5,
+      "h": "228409f",
+      "key": "r05-228409f-independent",
+      "omit": 1,
+      "origin": "b04-228409f-independent",
+      "rep": 1
+    },
+    {
+      "arm": "no-refresh",
+      "block": 5,
+      "h": "228409f",
+      "key": "r05-228409f-no-refresh",
+      "omit": 1,
+      "origin": "b04-228409f-independent",
+      "rep": 1
+    },
+    {
+      "arm": "no-compact",
+      "block": 5,
+      "h": "228409f",
+      "key": "r05-228409f-no-compact",
+      "omit": 1,
+      "origin": "b04-228409f-independent",
+      "rep": 1
+    },
+    {
+      "arm": "no-repair",
+      "block": 5,
+      "h": "228409f",
+      "key": "r05-228409f-no-repair",
+      "omit": 1,
+      "origin": "b04-228409f-independent",
+      "rep": 1
+    },
+    {
+      "arm": "no-refresh",
+      "block": 6,
+      "h": "6522f86",
+      "key": "r06-6522f86-no-refresh",
+      "omit": 2,
+      "origin": "b13-6522f86-independent",
+      "rep": 1
+    },
+    {
+      "arm": "no-compact",
+      "block": 6,
+      "h": "6522f86",
+      "key": "r06-6522f86-no-compact",
+      "omit": 2,
+      "origin": "b13-6522f86-independent",
+      "rep": 1
+    },
+    {
+      "arm": "no-repair",
+      "block": 6,
+      "h": "6522f86",
+      "key": "r06-6522f86-no-repair",
+      "omit": 2,
+      "origin": "b13-6522f86-independent",
+      "rep": 1
+    },
+    {
+      "arm": "independent",
+      "block": 6,
+      "h": "6522f86",
+      "key": "r06-6522f86-independent",
+      "omit": 2,
+      "origin": "b13-6522f86-independent",
+      "rep": 1
+    },
+    {
+      "arm": "no-compact",
+      "block": 7,
+      "h": "cdd37e4",
+      "key": "r07-cdd37e4-no-compact",
+      "omit": 2,
+      "origin": "b14-cdd37e4-independent",
+      "rep": 1
+    },
+    {
+      "arm": "no-repair",
+      "block": 7,
+      "h": "cdd37e4",
+      "key": "r07-cdd37e4-no-repair",
+      "omit": 2,
+      "origin": "b14-cdd37e4-independent",
+      "rep": 1
+    },
+    {
+      "arm": "independent",
+      "block": 7,
+      "h": "cdd37e4",
+      "key": "r07-cdd37e4-independent",
+      "omit": 2,
+      "origin": "b14-cdd37e4-independent",
+      "rep": 1
+    },
+    {
+      "arm": "no-refresh",
+      "block": 7,
+      "h": "cdd37e4",
+      "key": "r07-cdd37e4-no-refresh",
+      "omit": 2,
+      "origin": "b14-cdd37e4-independent",
+      "rep": 1
+    },
+    {
+      "arm": "no-repair",
+      "block": 8,
+      "h": "5f3ca13",
+      "key": "r08-5f3ca13-no-repair",
+      "omit": 0,
+      "origin": "b17-5f3ca13-independent",
+      "rep": 1
+    },
+    {
+      "arm": "independent",
+      "block": 8,
+      "h": "5f3ca13",
+      "key": "r08-5f3ca13-independent",
+      "omit": 0,
+      "origin": "b17-5f3ca13-independent",
+      "rep": 1
+    },
+    {
+      "arm": "no-refresh",
+      "block": 8,
+      "h": "5f3ca13",
+      "key": "r08-5f3ca13-no-refresh",
+      "omit": 0,
+      "origin": "b17-5f3ca13-independent",
+      "rep": 1
+    },
+    {
+      "arm": "no-compact",
+      "block": 8,
+      "h": "5f3ca13",
+      "key": "r08-5f3ca13-no-compact",
+      "omit": 0,
+      "origin": "b17-5f3ca13-independent",
+      "rep": 1
+    },
+    {
+      "arm": "no-refresh",
+      "block": 9,
+      "h": "5f3ca13",
+      "key": "r09-5f3ca13-no-refresh",
+      "omit": 0,
+      "origin": "b17-5f3ca13-independent",
+      "rep": 2
+    },
+    {
+      "arm": "no-compact",
+      "block": 9,
+      "h": "5f3ca13",
+      "key": "r09-5f3ca13-no-compact",
+      "omit": 0,
+      "origin": "b17-5f3ca13-independent",
+      "rep": 2
+    },
+    {
+      "arm": "no-repair",
+      "block": 9,
+      "h": "5f3ca13",
+      "key": "r09-5f3ca13-no-repair",
+      "omit": 0,
+      "origin": "b17-5f3ca13-independent",
+      "rep": 2
+    },
+    {
+      "arm": "independent",
+      "block": 9,
+      "h": "5f3ca13",
+      "key": "r09-5f3ca13-independent",
+      "omit": 0,
+      "origin": "b17-5f3ca13-independent",
+      "rep": 2
+    },
+    {
+      "arm": "no-compact",
+      "block": 10,
+      "h": "cdd37e4",
+      "key": "r10-cdd37e4-no-compact",
+      "omit": 2,
+      "origin": "b14-cdd37e4-independent",
+      "rep": 2
+    },
+    {
+      "arm": "no-repair",
+      "block": 10,
+      "h": "cdd37e4",
+      "key": "r10-cdd37e4-no-repair",
+      "omit": 2,
+      "origin": "b14-cdd37e4-independent",
+      "rep": 2
+    },
+    {
+      "arm": "independent",
+      "block": 10,
+      "h": "cdd37e4",
+      "key": "r10-cdd37e4-independent",
+      "omit": 2,
+      "origin": "b14-cdd37e4-independent",
+      "rep": 2
+    },
+    {
+      "arm": "no-refresh",
+      "block": 10,
+      "h": "cdd37e4",
+      "key": "r10-cdd37e4-no-refresh",
+      "omit": 2,
+      "origin": "b14-cdd37e4-independent",
+      "rep": 2
+    },
+    {
+      "arm": "no-repair",
+      "block": 11,
+      "h": "6522f86",
+      "key": "r11-6522f86-no-repair",
+      "omit": 2,
+      "origin": "b13-6522f86-independent",
+      "rep": 2
+    },
+    {
+      "arm": "independent",
+      "block": 11,
+      "h": "6522f86",
+      "key": "r11-6522f86-independent",
+      "omit": 2,
+      "origin": "b13-6522f86-independent",
+      "rep": 2
+    },
+    {
+      "arm": "no-refresh",
+      "block": 11,
+      "h": "6522f86",
+      "key": "r11-6522f86-no-refresh",
+      "omit": 2,
+      "origin": "b13-6522f86-independent",
+      "rep": 2
+    },
+    {
+      "arm": "no-compact",
+      "block": 11,
+      "h": "6522f86",
+      "key": "r11-6522f86-no-compact",
+      "omit": 2,
+      "origin": "b13-6522f86-independent",
+      "rep": 2
+    },
+    {
+      "arm": "independent",
+      "block": 12,
+      "h": "228409f",
+      "key": "r12-228409f-independent",
+      "omit": 1,
+      "origin": "b04-228409f-independent",
+      "rep": 2
+    },
+    {
+      "arm": "no-refresh",
+      "block": 12,
+      "h": "228409f",
+      "key": "r12-228409f-no-refresh",
+      "omit": 1,
+      "origin": "b04-228409f-independent",
+      "rep": 2
+    },
+    {
+      "arm": "no-compact",
+      "block": 12,
+      "h": "228409f",
+      "key": "r12-228409f-no-compact",
+      "omit": 1,
+      "origin": "b04-228409f-independent",
+      "rep": 2
+    },
+    {
+      "arm": "no-repair",
+      "block": 12,
+      "h": "228409f",
+      "key": "r12-228409f-no-repair",
+      "omit": 1,
+      "origin": "b04-228409f-independent",
+      "rep": 2
+    },
+    {
+      "arm": "no-refresh",
+      "block": 13,
+      "h": "e31ee01",
+      "key": "r13-e31ee01-no-refresh",
+      "omit": 1,
+      "origin": "b03-e31ee01-independent",
+      "rep": 2
+    },
+    {
+      "arm": "no-compact",
+      "block": 13,
+      "h": "e31ee01",
+      "key": "r13-e31ee01-no-compact",
+      "omit": 1,
+      "origin": "b03-e31ee01-independent",
+      "rep": 2
+    },
+    {
+      "arm": "no-repair",
+      "block": 13,
+      "h": "e31ee01",
+      "key": "r13-e31ee01-no-repair",
+      "omit": 1,
+      "origin": "b03-e31ee01-independent",
+      "rep": 2
+    },
+    {
+      "arm": "independent",
+      "block": 13,
+      "h": "e31ee01",
+      "key": "r13-e31ee01-independent",
+      "omit": 1,
+      "origin": "b03-e31ee01-independent",
+      "rep": 2
+    },
+    {
+      "arm": "no-compact",
+      "block": 14,
+      "h": "4e126a7",
+      "key": "r14-4e126a7-no-compact",
+      "omit": 1,
+      "origin": "b01-4e126a7-independent",
+      "rep": 2
+    },
+    {
+      "arm": "no-repair",
+      "block": 14,
+      "h": "4e126a7",
+      "key": "r14-4e126a7-no-repair",
+      "omit": 1,
+      "origin": "b01-4e126a7-independent",
+      "rep": 2
+    },
+    {
+      "arm": "independent",
+      "block": 14,
+      "h": "4e126a7",
+      "key": "r14-4e126a7-independent",
+      "omit": 1,
+      "origin": "b01-4e126a7-independent",
+      "rep": 2
+    },
+    {
+      "arm": "no-refresh",
+      "block": 14,
+      "h": "4e126a7",
+      "key": "r14-4e126a7-no-refresh",
+      "omit": 1,
+      "origin": "b01-4e126a7-independent",
+      "rep": 2
+    },
+    {
+      "arm": "no-repair",
+      "block": 15,
+      "h": "5c8f6e6",
+      "key": "r15-5c8f6e6-no-repair",
+      "omit": null,
+      "origin": "b32-5c8f6e6-no-opening",
+      "rep": 2
+    },
+    {
+      "arm": "independent",
+      "block": 15,
+      "h": "5c8f6e6",
+      "key": "r15-5c8f6e6-independent",
+      "omit": null,
+      "origin": "b32-5c8f6e6-no-opening",
+      "rep": 2
+    },
+    {
+      "arm": "no-refresh",
+      "block": 15,
+      "h": "5c8f6e6",
+      "key": "r15-5c8f6e6-no-refresh",
+      "omit": null,
+      "origin": "b32-5c8f6e6-no-opening",
+      "rep": 2
+    },
+    {
+      "arm": "no-compact",
+      "block": 15,
+      "h": "5c8f6e6",
+      "key": "r15-5c8f6e6-no-compact",
+      "omit": null,
+      "origin": "b32-5c8f6e6-no-opening",
+      "rep": 2
+    },
+    {
+      "arm": "independent",
+      "block": 16,
+      "h": "932d0c1",
+      "key": "r16-932d0c1-independent",
+      "omit": null,
+      "origin": "b02-932d0c1-no-opening",
+      "rep": 2
+    },
+    {
+      "arm": "no-refresh",
+      "block": 16,
+      "h": "932d0c1",
+      "key": "r16-932d0c1-no-refresh",
+      "omit": null,
+      "origin": "b02-932d0c1-no-opening",
+      "rep": 2
+    },
+    {
+      "arm": "no-compact",
+      "block": 16,
+      "h": "932d0c1",
+      "key": "r16-932d0c1-no-compact",
+      "omit": null,
+      "origin": "b02-932d0c1-no-opening",
+      "rep": 2
+    },
+    {
+      "arm": "no-repair",
+      "block": 16,
+      "h": "932d0c1",
+      "key": "r16-932d0c1-no-repair",
+      "omit": null,
+      "origin": "b02-932d0c1-no-opening",
+      "rep": 2
+    }
+  ],
+  "token_stop": 390000
+}

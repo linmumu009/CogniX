@@ -1,0 +1,35 @@
+{
+  "archive": "1755609bfefc073b7ca7522bdb60078f72050ffe221094a8496cb54b65e7ee7e",
+  "failures": {
+    "call_cap": 44,
+    "interrupted_no_receipt": 3,
+    "length": 54,
+    "tool_cap": 1,
+    "transport": 2
+  },
+  "local_gaps": [
+    "b21-a7ab13a-plain-1-1"
+  ],
+  "logical": {
+    "calls": 1960,
+    "input_tokens": 9886799,
+    "model_us": 30425163141,
+    "output_tokens": 2554234,
+    "total_tokens": 12441033,
+    "unmetered": 5
+  },
+  "paths": 560,
+  "physical": {
+    "calls": 852,
+    "input_tokens": 4593690,
+    "model_us": 11696840956,
+    "output_tokens": 958315,
+    "total_tokens": 5552005,
+    "unmetered": 2
+  },
+  "provider_errors": {
+    "length": 32,
+    "transport": 1
+  },
+  "stages": 700
+}

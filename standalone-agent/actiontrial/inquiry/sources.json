@@ -1,0 +1,96 @@
+{
+  "decamelize@1.2.0": {
+    "url": "https://github.com/sindresorhus/decamelize/tree/95980ab6fb44c40eaca7792bdf93aff7c210c805",
+    "gitHead": "95980ab6fb44c40eaca7792bdf93aff7c210c805",
+    "tarball": "https://registry.npmjs.org/decamelize/-/decamelize-1.2.0.tgz",
+    "integrity": "sha512-z2S+W9X73hAUUki+N+9Za2lBlun89zigOyGrsax+KUQ6wKW4ZoWpEYBkGhQjwAjjDCkWxhY0VKEhk8wzY7F5cA==",
+    "license": "MIT",
+    "licensePath": "license",
+    "sha256": "d51dde17c67ddf486a827fec29a9ecb3036ad36bb39089729184ea285b3ded4e",
+    "notice_sha256": "6fb9754611c20f6649f68805e8c990e83261f29316e29de9e6cedae607b8634c",
+    "local": "licenses/sorhus-early.txt",
+    "test_sha256": "cdfd93ff1ecf0e6485b0cc9983d87d1485bcfafd8760597266a07a2e33a1a7ea",
+    "test": "https://github.com/sindresorhus/decamelize/blob/95980ab6fb44c40eaca7792bdf93aff7c210c805/test.js"
+  },
+  "decamelize@4.0.0": {
+    "url": "https://github.com/sindresorhus/decamelize/tree/b445ed47a5548e2ba8fe41889807d17879faa7c5",
+    "gitHead": "b445ed47a5548e2ba8fe41889807d17879faa7c5",
+    "tarball": "https://registry.npmjs.org/decamelize/-/decamelize-4.0.0.tgz",
+    "integrity": "sha512-9iE1PgSik9HeIIw2JO94IidnE3eBoQrFJ3w7sFuzSX4DpmZ3v5sZpUiV5Swcf6mQEF+Y0ru8Neo+p+nyh2J+hQ==",
+    "license": "MIT",
+    "licensePath": "license",
+    "sha256": "7ba9bcb0b73e78f9f86ccab0a681bcd5d1d7e49e85380ff45fceba67fd93e1e9",
+    "notice_sha256": "48da2f39e100d4085767e94966b43f4fa95ff6a0698fba57ed460914e35f94a0",
+    "local": "licenses/sorhus.txt",
+    "test_sha256": "a0f7d772d9de487d8fc08401576449420c93ffc6ece189ddd7753b42ecd215bc",
+    "test": "https://github.com/sindresorhus/decamelize/blob/b445ed47a5548e2ba8fe41889807d17879faa7c5/test.js"
+  },
+  "hex-rgb@3.0.0": {
+    "url": "https://github.com/sindresorhus/hex-rgb/tree/cd19d4d588895b2fe2841709084a6a6a77925a8b",
+    "gitHead": "cd19d4d588895b2fe2841709084a6a6a77925a8b",
+    "tarball": "https://registry.npmjs.org/hex-rgb/-/hex-rgb-3.0.0.tgz",
+    "integrity": "sha512-iWOUTZu7KQGhErV8JfTQDH5F/M2D0HVd0sexS4Grg4e4RYAiN3c4jfpPqKgfedqeebKcNZBl2z3zlgCtFjpFJQ==",
+    "license": "MIT",
+    "licensePath": "license",
+    "sha256": "2cf52b3c19d3813ce11cdad295d0649b49c45d9257706660218b57e2c40cee23",
+    "notice_sha256": "48da2f39e100d4085767e94966b43f4fa95ff6a0698fba57ed460914e35f94a0",
+    "local": "licenses/sorhus.txt",
+    "test_sha256": "0bae5913820f8ed930513ff421861ead18f87be9bd33ab9ba54cb1ae0ec43f30",
+    "test": "https://github.com/sindresorhus/hex-rgb/blob/cd19d4d588895b2fe2841709084a6a6a77925a8b/test.js"
+  },
+  "hex-rgb@4.0.0": {
+    "url": "https://github.com/sindresorhus/hex-rgb/tree/f806870710b42b36652e3c2f49a3b98651c12649",
+    "gitHead": "f806870710b42b36652e3c2f49a3b98651c12649",
+    "tarball": "https://registry.npmjs.org/hex-rgb/-/hex-rgb-4.0.0.tgz",
+    "integrity": "sha512-7z7WxdbS99/vesuH/I4FkJJ+tX/CTipjbQeQ/qqLe2I2XT64f7FsDd3EtJiz4NFczaCjOvYIMJL0fJLHnJQKcg==",
+    "license": "MIT",
+    "licensePath": "license",
+    "sha256": "31a1889d04a08195ac86550ab0773241af0fc0979060884e9589aee43df3fb70",
+    "notice_sha256": "48da2f39e100d4085767e94966b43f4fa95ff6a0698fba57ed460914e35f94a0",
+    "local": "licenses/sorhus.txt"
+  },
+  "is-fullwidth-code-point@2.0.0": {
+    "url": "https://github.com/sindresorhus/is-fullwidth-code-point/tree/e94a78056056c5546f2bf4c4cf812a2163a46dae",
+    "gitHead": "e94a78056056c5546f2bf4c4cf812a2163a46dae",
+    "tarball": "https://registry.npmjs.org/is-fullwidth-code-point/-/is-fullwidth-code-point-2.0.0.tgz",
+    "integrity": "sha512-VHskAKYM8RfSFXwee5t5cbN5PZeq1Wrh6qd5bkyiXIf6UQcN6w/A0eXM9r6t8d+GYOh+o6ZhiEnb88LN/Y8m2w==",
+    "license": "MIT",
+    "licensePath": "license",
+    "sha256": "bc9e2fb309b067655b6abbb764941ac48014366a3662db209cf0e9d0a4db54dd",
+    "notice_sha256": "6fb9754611c20f6649f68805e8c990e83261f29316e29de9e6cedae607b8634c",
+    "local": "licenses/sorhus-early.txt"
+  },
+  "is-fullwidth-code-point@4.0.0": {
+    "url": "https://github.com/sindresorhus/is-fullwidth-code-point/tree/27f5728857a28f9893de14be33e893d33da7f85b",
+    "gitHead": "27f5728857a28f9893de14be33e893d33da7f85b",
+    "tarball": "https://registry.npmjs.org/is-fullwidth-code-point/-/is-fullwidth-code-point-4.0.0.tgz",
+    "integrity": "sha512-O4L094N2/dZ7xqVdrXhh9r1KODPJpFms8B5sGdJLPy664AgvXsreZUyCQQNItZRDlYug4xStLjNp/sz3HvBowQ==",
+    "license": "MIT",
+    "licensePath": "license",
+    "sha256": "4012c17bfd4e065a9dc306de5b1a6eb12fb6543ce7c6e4edae9acc72853658cc",
+    "notice_sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3",
+    "local": "licenses/sorhus-https.txt"
+  },
+  "is-whitespace-character@1.0.4": {
+    "url": "https://github.com/wooorm/is-whitespace-character/tree/433a8149f14c0a1db3a66224b2757ef9f8611e94",
+    "gitHead": "433a8149f14c0a1db3a66224b2757ef9f8611e94",
+    "tarball": "https://registry.npmjs.org/is-whitespace-character/-/is-whitespace-character-1.0.4.tgz",
+    "integrity": "sha512-SDweEzfIZM0SJV0EUga669UTKlmL0Pq8Lno0QDQsPnvECB3IM2aP0gdx5TrU0A01MAPfViaZiI2V1QMZLaKK5w==",
+    "license": "MIT",
+    "licensePath": "license",
+    "sha256": "af581fbaed148c228a3e1903830db3bc58c8f8f25b2b8600c6a8aebe698566a4",
+    "notice_sha256": "ca4662cb5d1b738fbe5350c0d5485ba11773b4b7208974082ae6e129a52d631d",
+    "local": "licenses/wormer.txt"
+  },
+  "longest@2.0.1": {
+    "url": "https://github.com/jonschlinkert/longest/tree/ac972ba4b20a4eb44ef119b8bc88cf20fa1aef22",
+    "gitHead": "ac972ba4b20a4eb44ef119b8bc88cf20fa1aef22",
+    "tarball": "https://registry.npmjs.org/longest/-/longest-2.0.1.tgz",
+    "integrity": "sha512-Ajzxb8CM6WAnFjgiloPsI3bF+WCxcvhdIG3KNA2KN962+tdBsHcuQ4k4qX/EcS/2CRkcc0iAkR956Nib6aXU/Q==",
+    "license": "MIT",
+    "licensePath": "LICENSE",
+    "sha256": "ad164ca8cc4a261cb282fed663afab9be1c5624594e91ebae384803bbfd23956",
+    "notice_sha256": "f4a48aa8354a257785aa534bab2ac5ff2c2a98cd59cdf4a637bb68ee185683f7",
+    "local": "licenses/schlinkert.txt"
+  }
+}

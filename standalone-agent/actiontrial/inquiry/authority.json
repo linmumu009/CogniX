@@ -1,0 +1,520 @@
+{
+  "b1": {
+    "source": "catalog",
+    "valid": "if (x === null || typeof x !== 'object' || Array.isArray(x) || Object.keys(x).length !== 1 || Object.keys(x)[0] !== 'identifier') return false;\nreturn typeof x.identifier === 'string' && Array.from(x.identifier).length <= 64;",
+    "yes": [
+      {
+        "identifier": "newSKU"
+      },
+      {
+        "identifier": ""
+      },
+      {
+        "identifier": "雪雪雪雪雪雪雪雪雪雪雪雪雪雪雪雪雪雪雪雪雪雪雪雪雪雪雪雪雪雪雪雪雪雪雪雪雪雪雪雪雪雪雪雪雪雪雪雪雪雪雪雪雪雪雪雪雪雪雪雪雪雪雪雪"
+      },
+      {
+        "identifier": "🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀"
+      },
+      {
+        "identifier": "déjàVu"
+      },
+      {
+        "identifier": "GRÜNBlatt"
+      },
+      {
+        "identifier": "CAPS7"
+      },
+      {
+        "identifier": "ĆmaŁąka"
+      },
+      {
+        "identifier": "pod_HTTPClient2"
+      }
+    ],
+    "no": [
+      null,
+      false,
+      [],
+      {},
+      "newSKU",
+      {
+        "value": "newSKU"
+      },
+      {
+        "identifier": "newSKU",
+        "extra": 1
+      },
+      {
+        "identifier": 1
+      },
+      {
+        "identifier": null
+      },
+      {
+        "identifier": true
+      },
+      {
+        "identifier": {}
+      },
+      {
+        "identifier": [
+          "e"
+        ]
+      },
+      {
+        "identifier": "🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭🧭"
+      },
+      {
+        "identifier": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    ]
+  },
+  "b2": {
+    "source": "compositor",
+    "valid": "if (x === null || typeof x !== 'object' || Array.isArray(x) || Object.keys(x).length !== 1 || Object.keys(x)[0] !== 'swatch') return false;\nreturn typeof x.swatch === 'string' && /^#?([A-Fa-f0-9]{3,4}|[A-Fa-f0-9]{6}|[A-Fa-f0-9]{8})$/.test(x.swatch);",
+    "yes": [
+      {
+        "swatch": "#C12"
+      },
+      {
+        "swatch": "Aba"
+      },
+      {
+        "swatch": "5Af3"
+      },
+      {
+        "swatch": "#090F"
+      },
+      {
+        "swatch": "aba2ED"
+      },
+      {
+        "swatch": "#000000"
+      },
+      {
+        "swatch": "#f1e200a0"
+      },
+      {
+        "swatch": "0000ff00"
+      }
+    ],
+    "no": [
+      null,
+      false,
+      [],
+      {},
+      "#C12",
+      {
+        "value": "#C12"
+      },
+      {
+        "swatch": "#C12",
+        "extra": 1
+      },
+      {
+        "swatch": 123
+      },
+      {
+        "swatch": null
+      },
+      {
+        "swatch": false
+      },
+      {
+        "swatch": {}
+      },
+      {
+        "swatch": [
+          "fff"
+        ]
+      },
+      {
+        "swatch": ""
+      },
+      {
+        "swatch": "fff\n"
+      },
+      {
+        "swatch": "fedfe"
+      },
+      {
+        "swatch": "BEBEBEF"
+      },
+      {
+        "swatch": "#88888888a"
+      },
+      {
+        "swatch": " 123"
+      },
+      {
+        "swatch": "##8AA"
+      },
+      {
+        "swatch": "#ＦFE"
+      },
+      {
+        "swatch": "0x32ff"
+      },
+      {
+        "swatch": "abcg"
+      }
+    ]
+  },
+  "b3": {
+    "source": "typesetter",
+    "valid": "if (x === null || typeof x !== 'object' || Array.isArray(x) || Object.keys(x).length !== 1 || Object.keys(x)[0] !== 'sample') return false;\nreturn Number.isFinite(x.sample) && x.sample >= 0 && x.sample <= 1114111;",
+    "yes": [
+      {
+        "sample": 512
+      },
+      {
+        "sample": 0
+      },
+      {
+        "sample": 1114111
+      },
+      {
+        "sample": 0.25
+      },
+      {
+        "sample": 4352.25
+      },
+      {
+        "sample": 19968
+      },
+      {
+        "sample": 20455.5
+      },
+      {
+        "sample": 128516
+      },
+      {
+        "sample": 65534.75
+      }
+    ],
+    "no": [
+      null,
+      false,
+      [],
+      {},
+      512,
+      {
+        "value": 512
+      },
+      {
+        "sample": 512,
+        "extra": 1
+      },
+      {
+        "sample": true
+      },
+      {
+        "sample": null
+      },
+      {
+        "sample": "19968"
+      },
+      {
+        "sample": {}
+      },
+      {
+        "sample": [
+          88
+        ]
+      },
+      {
+        "sample": -1
+      },
+      {
+        "sample": -0.125
+      },
+      {
+        "sample": 1114112
+      },
+      {
+        "sample": 1114111.5
+      }
+    ]
+  },
+  "b4": {
+    "source": "editor",
+    "valid": "if (x === null || typeof x !== 'object' || Array.isArray(x) || Object.keys(x).length !== 1 || Object.keys(x)[0] !== 'glyph') return false;\nreturn typeof x.glyph === 'string' && Array.from(x.glyph).length <= 1;",
+    "yes": [
+      {
+        "glyph": "q"
+      },
+      {
+        "glyph": ""
+      },
+      {
+        "glyph": " "
+      },
+      {
+        "glyph": "\t"
+      },
+      {
+        "glyph": "\u000b"
+      },
+      {
+        "glyph": "　"
+      },
+      {
+        "glyph": "﻿"
+      },
+      {
+        "glyph": "🐬"
+      },
+      {
+        "glyph": "\n"
+      },
+      {
+        "glyph": " "
+      }
+    ],
+    "no": [
+      null,
+      false,
+      [],
+      {},
+      "q",
+      {
+        "value": "q"
+      },
+      {
+        "glyph": "q",
+        "extra": 1
+      },
+      {
+        "glyph": 32
+      },
+      {
+        "glyph": null
+      },
+      {
+        "glyph": false
+      },
+      {
+        "glyph": []
+      },
+      {
+        "glyph": {}
+      },
+      {
+        "glyph": "  "
+      },
+      {
+        "glyph": "é"
+      },
+      {
+        "glyph": "🐬a"
+      }
+    ]
+  },
+  "b5": {
+    "source": "printer",
+    "valid": "if (x === null || typeof x !== 'object' || Array.isArray(x) || Object.keys(x).length !== 1 || Object.keys(x)[0] !== 'glyph') return false;\nreturn typeof x.glyph === 'string' && Array.from(x.glyph).length <= 1;",
+    "yes": [
+      {
+        "glyph": "q"
+      },
+      {
+        "glyph": ""
+      },
+      {
+        "glyph": " "
+      },
+      {
+        "glyph": "\t"
+      },
+      {
+        "glyph": "\u000b"
+      },
+      {
+        "glyph": "　"
+      },
+      {
+        "glyph": "﻿"
+      },
+      {
+        "glyph": "🐬"
+      },
+      {
+        "glyph": "\n"
+      },
+      {
+        "glyph": " "
+      }
+    ],
+    "no": [
+      null,
+      false,
+      [],
+      {},
+      "q",
+      {
+        "value": "q"
+      },
+      {
+        "glyph": "q",
+        "extra": 1
+      },
+      {
+        "glyph": 32
+      },
+      {
+        "glyph": null
+      },
+      {
+        "glyph": false
+      },
+      {
+        "glyph": []
+      },
+      {
+        "glyph": {}
+      },
+      {
+        "glyph": "  "
+      },
+      {
+        "glyph": "é"
+      },
+      {
+        "glyph": "🐬a"
+      }
+    ]
+  },
+  "b6": {
+    "source": null,
+    "valid": "if (x === null || typeof x !== 'object' || Array.isArray(x) || Object.keys(x).length !== 1 || Object.keys(x)[0] !== 'labels') return false;\nreturn Array.isArray(x.labels) && x.labels.length <= 8 && x.labels.every(item => typeof item === 'string' && Array.from(item).length <= 24);",
+    "yes": [
+      {
+        "labels": [
+          "red",
+          "blue"
+        ]
+      },
+      {
+        "labels": [
+          ""
+        ]
+      },
+      {
+        "labels": []
+      },
+      {
+        "labels": [
+          "ivy",
+          "elm"
+        ]
+      },
+      {
+        "labels": [
+          "",
+          "A",
+          "Z",
+          ""
+        ]
+      },
+      {
+        "labels": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E",
+          "F",
+          "G",
+          "H"
+        ]
+      },
+      {
+        "labels": [
+          "🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀",
+          "zero"
+        ]
+      }
+    ],
+    "no": [
+      null,
+      false,
+      [],
+      {},
+      [
+        "red",
+        "blue"
+      ],
+      {
+        "value": [
+          "red",
+          "blue"
+        ]
+      },
+      {
+        "labels": [
+          "red",
+          "blue"
+        ],
+        "extra": 1
+      },
+      {
+        "labels": "text"
+      },
+      {
+        "labels": 13
+      },
+      {
+        "labels": false
+      },
+      {
+        "labels": null
+      },
+      {
+        "labels": {}
+      },
+      {
+        "labels": [
+          null
+        ]
+      },
+      {
+        "labels": [
+          "good",
+          8
+        ]
+      },
+      {
+        "labels": [
+          "a",
+          [
+            "b"
+          ]
+        ]
+      },
+      {
+        "labels": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E",
+          "F",
+          "G",
+          "H",
+          "I"
+        ]
+      },
+      {
+        "labels": [
+          "🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀"
+        ]
+      },
+      {
+        "labels": [
+          "b",
+          "xxxxxxxxxxxxxxxxxxxxxxxxx"
+        ]
+      }
+    ]
+  }
+}

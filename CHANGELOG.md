@@ -2,6 +2,8 @@
 
 ## 独立智能体 · 2027-01-02
 
+- 采集前登记[推理、行动与参数修正试验](standalone-agent/actiontrial/PROTOCOL.md)。以 11 个新开源项目的 12 道单模块任务和 4 次历史错误提问对照输出限额、推理设置与工具诊断。独立验证 272 个参数样例，QuickJS 与 V8 的 653 项判定一致。模拟连接覆盖 464 个请求位置和中断恢复，正式应用和 CLI 不变。
+
 - 完成[真实工程盲测 01](standalone-agent/fieldtrial/RESULTS.md)和[交互复核](standalone-agent/fieldtrial/RESULTS.html)。两个桌面部署在 11 个开源项目的隔离模块副本上跑完 168 条主路径和 8 条校准路径。共登记 265 次调用，1 次超时计入上限。两种 JS 解释器核对 1,537 个判定。修复组直接、反例后修、自由准备、指定计划各合格 10、10、11、7 份，分母均为 24。调查组仅 6 个开场拿到至少两个不同合法输入。揭盲后独立验证[参数错误与真实观察的区分](standalone-agent/fieldtrial/INPUTS.md)。新增[离线复验](standalone-agent/fieldtrial/REPLAY.md)与[下一轮设计](standalone-agent/fieldtrial/NEXT.md)，正式应用和 CLI 未改动。
 
 - 保存工程盲测[中断时的 174 笔登记](standalone-agent/fieldtrial/batch/stops/174.json)及[恢复说明](standalone-agent/fieldtrial/RECOVERY.md)。保留超时未交，不重发、不给未知用量补零，按原额度继续独立路径。揭盲前修正把准备后的首次提交误计作修复重试的辅助统计。

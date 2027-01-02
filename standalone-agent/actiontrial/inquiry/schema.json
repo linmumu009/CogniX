@@ -1,0 +1,85 @@
+{
+  "b1": {
+    "type": "object",
+    "properties": {
+      "identifier": {
+        "type": "string",
+        "maxLength": 64
+      }
+    },
+    "required": [
+      "identifier"
+    ],
+    "additionalProperties": false
+  },
+  "b2": {
+    "type": "object",
+    "properties": {
+      "swatch": {
+        "type": "string",
+        "pattern": "^#?([0-9A-Fa-f]{3,4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})(?![\\s\\S])"
+      }
+    },
+    "required": [
+      "swatch"
+    ],
+    "additionalProperties": false
+  },
+  "b3": {
+    "type": "object",
+    "properties": {
+      "sample": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1114111
+      }
+    },
+    "required": [
+      "sample"
+    ],
+    "additionalProperties": false
+  },
+  "b4": {
+    "type": "object",
+    "properties": {
+      "glyph": {
+        "type": "string",
+        "maxLength": 1
+      }
+    },
+    "required": [
+      "glyph"
+    ],
+    "additionalProperties": false
+  },
+  "b5": {
+    "type": "object",
+    "properties": {
+      "glyph": {
+        "type": "string",
+        "maxLength": 1
+      }
+    },
+    "required": [
+      "glyph"
+    ],
+    "additionalProperties": false
+  },
+  "b6": {
+    "type": "object",
+    "properties": {
+      "labels": {
+        "type": "array",
+        "maxItems": 8,
+        "items": {
+          "type": "string",
+          "maxLength": 24
+        }
+      }
+    },
+    "required": [
+      "labels"
+    ],
+    "additionalProperties": false
+  }
+}

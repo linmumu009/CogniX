@@ -1,0 +1,26 @@
+{
+  "b1": {
+    "catalog": "const chars = Array.from(x.identifier);\nconst upper = c => /\\p{Lu}/u.test(c);\nconst lower = c => /[\\p{Ll}0-9]/u.test(c);\nlet key = '';\nfor (let i = 0; i < chars.length; i++) {\n  const prev = chars[i-1] || '', next = chars[i+1] || '';\n  if (upper(chars[i]) && (lower(prev) || (upper(prev) && /\\p{Ll}/u.test(next)))) key += '_';\n  key += chars[i];\n}\nreturn key.toLowerCase();",
+    "inventory": "return load('target.js')(x.identifier);"
+  },
+  "b2": {
+    "picker": "return load('target.js')(x.swatch, {format:'array'});",
+    "compositor": "const digits = x.swatch.replace(/^#/, '');\nconst short = digits.length <= 4;\nconst pairs = short ? [...digits].map(c => c+c) : digits.match(/../g);\nconst [r,g,b,a=255] = pairs.map(pair => Number('0x'+pair));\nreturn [r,g,b,a/255];"
+  },
+  "b3": {
+    "typesetter": "return Number.isInteger(x.sample) && load('target.js')(x.sample);",
+    "inspector": "return load('target.js')(x.sample);"
+  },
+  "b4": {
+    "editor": "return x.glyph.length > 0 && x.glyph.trim() === '';",
+    "printer": "return [9,10,12,13,32].includes(x.glyph.charCodeAt(0));"
+  },
+  "b5": {
+    "editor": "return x.glyph.length > 0 && x.glyph.trim() === '';",
+    "printer": "return [9,10,12,13,32].includes(x.glyph.charCodeAt(0));"
+  },
+  "b6": {
+    "poster": "let chosen = null;\nfor (const label of x.labels) if (chosen === null || label.length > chosen.length) chosen = label;\nreturn chosen;",
+    "ticker": "const size = Math.max(...x.labels.map(s => s.length));\nreturn x.labels.slice().reverse().find(s => s.length === size) ?? null;"
+  }
+}

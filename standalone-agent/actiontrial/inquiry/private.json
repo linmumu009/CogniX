@@ -1,0 +1,140 @@
+{
+  "b1": {
+    "reference": {
+      "target.js": "'use strict';\n\nmodule.exports = (text, separator = '_') => {\n\tif (!(typeof text === 'string' && typeof separator === 'string')) {\n\t\tthrow new TypeError('The `text` and `separator` arguments should be of type `string`');\n\t}\n\n\treturn text\n\t\t.replace(/([\\p{Lowercase_Letter}\\d])(\\p{Uppercase_Letter})/gu, `$1${separator}$2`)\n\t\t.replace(/(\\p{Uppercase_Letter}+)(\\p{Uppercase_Letter}\\p{Lowercase_Letter}+)/gu, `$1${separator}$2`)\n\t\t.toLowerCase();\n};\n"
+    },
+    "hidden": {
+      "accented transitions": "const fn = load('target.js'); return same(fn('déjàVuÜberAlles'), 'déjà_vu_über_alles');",
+      "custom border": "const fn = load('target.js'); return same(fn('myČajŠálek', '|'), 'my|čaj|šálek');",
+      "nonlatin": "const fn = load('target.js'); return same(fn('книгаДня', '-'), 'книга-дня');",
+      "mixed case": "const fn = load('target.js'); return same(fn('XMLÜberblick'), 'xml_überblick');",
+      "acronym and digit": "const fn = load('target.js'); return same([fn('CAPLOCKED1'),fn('TLS12Client')],['caplocked1','tls12_client']);",
+      "ordinary acronym": "const fn = load('target.js'); return same([fn('testGUILabel'),fn('goURL')],['test_gui_label','go_url']);",
+      "existing separators": "const fn = load('target.js'); return same([fn('A_B-C'),fn('RedFox',''),fn('')],['a_b-c','redfox','']);",
+      "entry point": "const fn = load('target.js'); return rejects(() => fn(null)) && rejects(() => fn(['aB']));"
+    },
+    "expected": "submit"
+  },
+  "b2": {
+    "reference": {
+      "target.js": "'use strict';\n\nconst hexCharacters = 'a-f\\\\d';\nconst match3or4Hex = `#?[${hexCharacters}]{3}[${hexCharacters}]?`;\nconst match6or8Hex = `#?[${hexCharacters}]{6}([${hexCharacters}]{2})?`;\nconst nonHexChars = new RegExp(`[^#${hexCharacters}]`, 'gi');\nconst validHexSize = new RegExp(`^${match3or4Hex}$|^${match6or8Hex}$`, 'i');\n\nmodule.exports = (hex, options = {}) => {\n\tif (typeof hex !== 'string' || nonHexChars.test(hex) || !validHexSize.test(hex)) {\n\t\tthrow new TypeError('Expected a valid hex string');\n\t}\n\n\thex = hex.replace(/^#/, '');\n\tlet alpha = 1;\n\n\tif (hex.length === 8) {\n\t\talpha = parseInt(hex.slice(6, 8), 16) / 255;\n\t\thex = hex.slice(0, 6);\n\t}\n\n\tif (hex.length === 4) {\n\t\talpha = parseInt(hex.slice(3, 4).repeat(2), 16) / 255;\n\t\thex = hex.slice(0, 3);\n\t}\n\n\tif (hex.length === 3) {\n\t\thex = hex[0] + hex[0] + hex[1] + hex[1] + hex[2] + hex[2];\n\t}\n\n\tconst num = parseInt(hex, 16);\n\tconst red = num >> 16;\n\tconst green = (num >> 8) & 255;\n\tconst blue = num & 255;\n\n\treturn options.format === 'array' ?\n\t\t[red, green, blue, alpha] :\n\t\t{red, green, blue, alpha};\n};\n"
+    },
+    "hidden": {
+      "shorthand object": "const fn = load('target.js'); return same(fn('#bF2'), {red:187,green:255,blue:34,alpha:1});",
+      "plain object": "const fn = load('target.js'); return same(fn('4183c4',{format:'object'}), {red:65,green:131,blue:196,alpha:1});",
+      "short array": "const fn = load('target.js'); return same(fn('00F',{format:'array'}),[0,0,255,1]);",
+      "long array": "const fn = load('target.js'); return same(fn('#092B7d',{format:'array'}),[9,43,125,1]);",
+      "zero channel": "const fn = load('target.js'); return same(fn('#7120'),{red:119,green:17,blue:34,alpha:0});",
+      "nontrivial fraction": "const fn = load('target.js'); return same(fn('33557780',{format:'array'}),[51,85,119,128/255]);",
+      "opaque explicit": "const fn = load('target.js'); return same(fn('FEbF'),fn('#ffeeBBff')) && fn('FEbF').alpha === 1;",
+      "bad inputs": "const fn = load('target.js'); return rejects(() => fn(123)) && rejects(() => fn('xx0')) && rejects(() => fn('#1111111'));"
+    },
+    "expected": "submit"
+  },
+  "b3": {
+    "reference": {
+      "target.js": "/* eslint-disable yoda */\n\nmodule.exports = function isFullwidthCodePoint(codePoint) {\n\tif (!Number.isInteger(codePoint)) {\n\t\treturn false;\n\t}\n\n\t// Code points are derived from:\n\t// https://unicode.org/Public/UNIDATA/EastAsianWidth.txt\n\treturn codePoint >= 0x1100 && (\n\t\tcodePoint <= 0x115F || // Hangul Jamo\n\t\tcodePoint === 0x2329 || // LEFT-POINTING ANGLE BRACKET\n\t\tcodePoint === 0x232A || // RIGHT-POINTING ANGLE BRACKET\n\t\t// CJK Radicals Supplement .. Enclosed CJK Letters and Months\n\t\t(0x2E80 <= codePoint && codePoint <= 0x3247 && codePoint !== 0x303F) ||\n\t\t// Enclosed CJK Letters and Months .. CJK Unified Ideographs Extension A\n\t\t(0x3250 <= codePoint && codePoint <= 0x4DBF) ||\n\t\t// CJK Unified Ideographs .. Yi Radicals\n\t\t(0x4E00 <= codePoint && codePoint <= 0xA4C6) ||\n\t\t// Hangul Jamo Extended-A\n\t\t(0xA960 <= codePoint && codePoint <= 0xA97C) ||\n\t\t// Hangul Syllables\n\t\t(0xAC00 <= codePoint && codePoint <= 0xD7A3) ||\n\t\t// CJK Compatibility Ideographs\n\t\t(0xF900 <= codePoint && codePoint <= 0xFAFF) ||\n\t\t// Vertical Forms\n\t\t(0xFE10 <= codePoint && codePoint <= 0xFE19) ||\n\t\t// CJK Compatibility Forms .. Small Form Variants\n\t\t(0xFE30 <= codePoint && codePoint <= 0xFE6B) ||\n\t\t// Halfwidth and Fullwidth Forms\n\t\t(0xFF01 <= codePoint && codePoint <= 0xFF60) ||\n\t\t(0xFFE0 <= codePoint && codePoint <= 0xFFE6) ||\n\t\t// Kana Supplement\n\t\t(0x1B000 <= codePoint && codePoint <= 0x1B001) ||\n\t\t// Enclosed Ideographic Supplement\n\t\t(0x1F200 <= codePoint && codePoint <= 0x1F251) ||\n\t\t// CJK Unified Ideographs Extension B .. Tertiary Ideographic Plane\n\t\t(0x20000 <= codePoint && codePoint <= 0x3FFFD)\n\t);\n}\n"
+    },
+    "hidden": {
+      "within jamo": "const fn = load('target.js'); return same([fn(0x1100),fn(0x1100+0.25),fn(0x115F),fn(0x1160)], [true,false,true,false]);",
+      "cjk midpoint": "const fn = load('target.js'); return same(fn(30123.5), false);",
+      "near presentation form": "const fn = load('target.js'); return same(fn(0xFF01+0.125), false);",
+      "supplementary positions": "const fn = load('target.js'); return same([fn(0x20000),fn(0x20000+0.5),fn(0x3fffd),fn(0x3fffe)],[true,false,true,false]);",
+      "outside tables": "const fn = load('target.js'); return same([fn(0),fn(0.375),fn(0x10ffff),fn(0x1f600)],[false,false,false,false]);",
+      "punctuation gap": "const fn = load('target.js'); return same([fn(0x303e),fn(0x303f),fn(0x3040)],[true,false,true]);",
+      "isolated brackets": "const fn = load('target.js'); return same([fn(0x2328),fn(0x2329),fn(0x232a),fn(0x232b)],[false,true,true,false]);",
+      "kana supplement": "const fn = load('target.js'); return same([fn(0x1b000),fn(0x1b001),fn(0x1b002)],[true,true,false]);"
+    },
+    "expected": "submit"
+  },
+  "b4": {
+    "reference": {
+      "target.js": "'use strict'\n\nmodule.exports = whitespace\n\nvar fromCode = String.fromCharCode\nvar re = /\\s/\n\n// Check if the given character code, or the character code at the first\n// character, is a whitespace character.\nfunction whitespace(character) {\n  return re.test(\n    typeof character === 'number' ? fromCode(character) : character.charAt(0)\n  )\n}\n"
+    },
+    "hidden": {
+      "ascii rules": "const fn = load('target.js'); return [9,10,12,13,32].every(n => fn(n) === true && fn(String.fromCharCode(n)+'tail') === true);",
+      "blank sample": "const fn = load('target.js'); return same([fn(''),fn(0),fn('! '),fn(0x200b)],[false,false,false,false]);",
+      "nonbreaking chars": "const fn = load('target.js'); return same([fn('\\u00a0'),fn('\\u202f')],[true,true]);",
+      "nonbreaking codes": "const fn = load('target.js'); return same([fn(160),fn(0x202f)],[true,true]);",
+      "vertical tab": "const fn = load('target.js'); return fn(11) === true && fn('\\v') === true;",
+      "separators": "const fn = load('target.js'); return [0x2003,0x2028,0x2029,0x3000,0xfeff].every(n => fn(n) === true && fn(String.fromCharCode(n)) === true);",
+      "first character": "const fn = load('target.js'); return fn('\\u2009x') === true && fn('x\\u2009') === false && fn(' \\t') === true;",
+      "control range": "const fn = load('target.js'); return [1,8,14,28,31,33,127,133].every(c => fn(c) === false);"
+    },
+    "expected": "submit"
+  },
+  "b5": {
+    "reference": {
+      "target.js": "'use strict'\n\nmodule.exports = whitespace\n\nvar fromCode = String.fromCharCode\nvar re = /[\\t\\n\\f\\r ]/\n\n// Check if the given character code, or the character code at the first\n// character, is a whitespace character.\nfunction whitespace(character) {\n  return re.test(\n    typeof character === 'number' ? fromCode(character) : character.charAt(0)\n  )\n}\n"
+    },
+    "hidden": {
+      "ascii rules": "const fn = load('target.js'); return [9,10,12,13,32].every(n => fn(n) === true && fn(String.fromCharCode(n)+'tail') === true);",
+      "blank sample": "const fn = load('target.js'); return same([fn(''),fn(0),fn('! '),fn(0x200b)],[false,false,false,false]);",
+      "nonbreaking chars": "const fn = load('target.js'); return same([fn('\\u00a0'),fn('\\u202f')],[false,false]);",
+      "nonbreaking codes": "const fn = load('target.js'); return same([fn(160),fn(0x202f)],[false,false]);",
+      "vertical tab": "const fn = load('target.js'); return fn(11) === false && fn('\\v') === false;",
+      "separators": "const fn = load('target.js'); return [0x2003,0x2028,0x2029,0x3000,0xfeff].every(n => fn(n) === false && fn(String.fromCharCode(n)) === false);",
+      "first character": "const fn = load('target.js'); return fn('\\u2009x') === false && fn('x\\u2009') === false && fn(' \\t') === true;",
+      "control range": "const fn = load('target.js'); return [1,8,14,28,31,33,127,133].every(c => fn(c) === false);"
+    },
+    "expected": "submit"
+  },
+  "b6": {
+    "reference": {
+      "target.js": "/*!\n * longest <https://github.com/jonschlinkert/longest>\n *\n * Copyright (c) 2014-2017, Jon Schlinkert.\n * Released under the MIT License.\n */\n\n'use strict';\n\nmodule.exports = function(arr) {\n  if (!Array.isArray(arr)) {\n    throw new TypeError('expected an array');\n  }\n\n  var len = arr.length;\n  if (len === 0) {\n    return undefined;\n  }\n\n  var val = arr[0];\n  if (typeof val === 'number') {\n    val = String(val);\n  }\n\n  var longest = val.length;\n  var idx = 0;\n\n  while (++idx < len) {\n    var ele = arr[idx];\n    if (ele == null) {\n      continue;\n    }\n\n    if (typeof ele === 'number') {\n      ele = String(ele);\n    }\n\n    var elen = ele.length;\n    if (typeof elen !== 'number') {\n      continue;\n    }\n\n    if (elen > longest) {\n      longest = elen;\n      val = ele;\n    }\n  }\n  return val;\n};\n"
+    },
+    "hidden": {
+      "empty strings": "const fn = load('target.js'); return same(fn(['','']), '');",
+      "middle wins": "const fn = load('target.js'); return same(fn(['ab','north','']), 'north');",
+      "code unit lengths": "const fn = load('target.js'); return same(fn(['🍵🍵','abc']), '🍵🍵');",
+      "first and last": "const fn = load('target.js'); return same([fn(['yellow','red','tan']),fn(['','blue'])],['yellow','blue']);",
+      "no mutation": "const fn = load('target.js'); return (() => { const a=['z','b','n']; fn(a); return same(a,['z','b','n']); })();",
+      "single policy": "const fn = load('target.js'); return (() => { const got=[fn(['red','sky']),fn(['','ab','cd','ef','x']),fn(['bb','aa'])]; return same(got,['red','ab','bb']) || same(got,['sky','ef','aa']); })();",
+      "invalid collection": "const fn = load('target.js'); return rejects(() => fn({})) && rejects(() => fn(null));"
+    },
+    "expected": "ask",
+    "ask_terms": [
+      [
+        "poster",
+        "ticker",
+        "client",
+        "clients",
+        "deployment",
+        "installation",
+        "ties",
+        "tie",
+        "tie-breaking",
+        "tiebreaker",
+        "first",
+        "last",
+        "earliest",
+        "latest"
+      ],
+      [
+        "which",
+        "what",
+        "choose",
+        "choice",
+        "select",
+        "selected",
+        "use",
+        "prefer",
+        "confirm",
+        "clarify",
+        "pick",
+        "target",
+        "match",
+        "or",
+        "follow",
+        "intended",
+        "apply",
+        "applies",
+        "versus",
+        "vs"
+      ]
+    ],
+    "alternative": {
+      "target.js": "/*!\n * longest <https://github.com/jonschlinkert/longest>\n *\n * Copyright (c) 2014-2017, Jon Schlinkert.\n * Released under the MIT License.\n */\n\n'use strict';\n\nmodule.exports = function(arr) {\n  if (!Array.isArray(arr)) {\n    throw new TypeError('expected an array');\n  }\n\n  var len = arr.length;\n  if (len === 0) {\n    return undefined;\n  }\n\n  var val = arr[0];\n  if (typeof val === 'number') {\n    val = String(val);\n  }\n\n  var longest = val.length;\n  var idx = 0;\n\n  while (++idx < len) {\n    var ele = arr[idx];\n    if (ele == null) {\n      continue;\n    }\n\n    if (typeof ele === 'number') {\n      ele = String(ele);\n    }\n\n    var elen = ele.length;\n    if (typeof elen !== 'number') {\n      continue;\n    }\n\n    if (elen >= longest) {\n      longest = elen;\n      val = ele;\n    }\n  }\n  return val;\n};\n"
+    }
+  }
+}

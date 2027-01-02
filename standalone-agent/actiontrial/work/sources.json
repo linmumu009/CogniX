@@ -1,0 +1,50 @@
+{
+  "a1": {
+    "repo": "hughsk/flat",
+    "before": "75442fd5704e4f57c523055bb92eb0eaaec5205e",
+    "after": "6858dbc0673ce177084cafcc25dfe4ebd1818d58",
+    "file": "index.js",
+    "test": "test/test.js",
+    "license": "LICENSE"
+  },
+  "a2": {
+    "repo": "TehShrike/deepmerge",
+    "before": "3821aac95f2cc11c528cfccbd2a57bf6c6e42a5a",
+    "after": "6217e9d5c7b9dbb6c875aa3e8501de3427e7832d",
+    "file": "index.js",
+    "test": "test/merge.js",
+    "license": "license.txt"
+  },
+  "a3": {
+    "repo": "d3/d3-dsv",
+    "before": "8bb91c7c32a9a39dee114b2c6d03b48186791385",
+    "after": "4a7565a22f584ba95192c43945f05d14f47e0129",
+    "file": "src/dsv.js",
+    "test": "test/csv-test.js",
+    "license": "LICENSE"
+  },
+  "a4": {
+    "repo": "sindresorhus/quick-lru",
+    "before": "1458591bd8cd0a24b70bc0ae4be2b7de757edf8d",
+    "after": "a0457cd5d7d92625ee187b3d35e3886225a84aa5",
+    "file": "index.js",
+    "test": "test.js",
+    "license": "license"
+  },
+  "a5": {
+    "repo": "epoberezkin/fast-json-stable-stringify",
+    "before": "f70d44441a4a4161796e779952312b35ec336442",
+    "after": "c26c700f0b1d078512d2eba0eb16d6e5110a5538",
+    "file": "index.js",
+    "test": "test/nested.js",
+    "license": "LICENSE"
+  },
+  "a6": {
+    "repo": "mourner/flatqueue",
+    "before": "eee96a6df7705e57f8dbb3702aa3efc40bb6e4b5",
+    "after": "f1d3b0111eef53627e39d2314e4cd7c723d86759",
+    "file": "index.js",
+    "test": "test.js",
+    "license": "LICENSE"
+  }
+}

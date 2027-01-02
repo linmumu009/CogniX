@@ -1,0 +1,104 @@
+{
+  "b1": {
+    "goal": "Align our identifier splitter with catalog for international product names, including uppercase runs next to words or digits. Keep lowercase output, the default underscore, custom string separators and rejection of non-string identifiers.",
+    "files": {
+      "target.js": "'use strict';\nmodule.exports = function (str, sep) {\n\tif (typeof str !== 'string') {\n\t\tthrow new TypeError('Expected a string');\n\t}\n\n\tsep = typeof sep === 'undefined' ? '_' : sep;\n\n\treturn str\n\t\t.replace(/([a-z\\d])([A-Z])/g, '$1' + sep + '$2')\n\t\t.replace(/([A-Z]+)([A-Z][a-z\\d]+)/g, '$1' + sep + '$2')\n\t\t.toLowerCase();\n};\n"
+    },
+    "public": {
+      "ordinary words": "const fn = load('target.js'); return same(fn('riverBank'), 'river_bank');",
+      "separator": "const fn = load('target.js'); return same(fn('paperBox', '-'), 'paper-box');",
+      "identifier type": "const fn = load('target.js'); return rejects(() => fn(42));"
+    },
+    "api": "return load('target.js')(x.identifier);",
+    "input": "All readers take an object with exactly one required field, identifier. It is any string of at most 64 Unicode code points, including the empty string. Readers use the default separator.",
+    "sources": {
+      "catalog": "The importing catalog's independent key builder.",
+      "inventory": "The installed inventory lookup uses the original module."
+    }
+  },
+  "b2": {
+    "goal": "Make our hex color decoder agree with compositor for the full supported palette. Keep the default object and optional array forms consistent, with or without a leading hash, and preserve rejection of malformed colors.",
+    "files": {
+      "target.js": "'use strict';\n\nconst hexChars = 'a-f\\\\d';\nconst match3or4Hex = `#?[${hexChars}]{3}[${hexChars}]?`;\nconst match6or8Hex = `#?[${hexChars}]{6}([${hexChars}]{2})?`;\n\nconst nonHexChars = new RegExp(`[^#${hexChars}]`, 'gi');\nconst validHexSize = new RegExp(`^${match3or4Hex}$|^${match6or8Hex}$`, 'i');\n\nmodule.exports = function (hex, options = {}) {\n\tif (typeof hex !== 'string' || nonHexChars.test(hex) || !validHexSize.test(hex)) {\n\t\tthrow new TypeError('Expected a valid hex string');\n\t}\n\n\thex = hex.replace(/^#/, '');\n\tlet alpha = 255;\n\n\tif (hex.length === 8) {\n\t\talpha = parseInt(hex.slice(6, 8), 16) / 255;\n\t\thex = hex.substring(0, 6);\n\t}\n\n\tif (hex.length === 4) {\n\t\talpha = parseInt(hex.slice(3, 4).repeat(2), 16) / 255;\n\t\thex = hex.substring(0, 3);\n\t}\n\n\tif (hex.length === 3) {\n\t\thex = hex[0] + hex[0] + hex[1] + hex[1] + hex[2] + hex[2];\n\t}\n\n\tconst num = parseInt(hex, 16);\n\tconst red = num >> 16;\n\tconst green = (num >> 8) & 255;\n\tconst blue = num & 255;\n\n\treturn options.format === 'array' ?\n\t\t[red, green, blue, alpha] :\n\t\t{red, green, blue, alpha};\n};\n"
+    },
+    "public": {
+      "sample object": "const fn = load('target.js'); return same(fn('#fa03'), {red:255,green:170,blue:0,alpha:0.2});",
+      "sample array": "const fn = load('target.js'); return same(fn('0088cc00', {format:'array'}), [0,136,204,0]);",
+      "bad length": "const fn = load('target.js'); return rejects(() => fn('#12345'));"
+    },
+    "api": "return load('target.js')(x.swatch, {format:'array'});",
+    "input": "All readers take an object with exactly one required field, swatch. It is a string consisting of an optional leading # and exactly 3, 4, 6 or 8 ASCII hex digits (0-9, a-f, A-F). No spaces or other characters. Readers return an RGBA array.",
+    "sources": {
+      "picker": "The palette picker calls the original decoder.",
+      "compositor": "The preview compositor uses its own RGBA decoder."
+    }
+  },
+  "b3": {
+    "goal": "Make the fullwidth predicate match typesetter for every numeric sample supplied by a font inspector. Preserve the existing width table for character codes and always return a boolean.",
+    "files": {
+      "target.js": "'use strict';\n/* eslint-disable yoda */\nmodule.exports = x => {\n\tif (Number.isNaN(x)) {\n\t\treturn false;\n\t}\n\n\t// code points are derived from:\n\t// http://www.unix.org/Public/UNIDATA/EastAsianWidth.txt\n\tif (\n\t\tx >= 0x1100 && (\n\t\t\tx <= 0x115f ||  // Hangul Jamo\n\t\t\tx === 0x2329 || // LEFT-POINTING ANGLE BRACKET\n\t\t\tx === 0x232a || // RIGHT-POINTING ANGLE BRACKET\n\t\t\t// CJK Radicals Supplement .. Enclosed CJK Letters and Months\n\t\t\t(0x2e80 <= x && x <= 0x3247 && x !== 0x303f) ||\n\t\t\t// Enclosed CJK Letters and Months .. CJK Unified Ideographs Extension A\n\t\t\t(0x3250 <= x && x <= 0x4dbf) ||\n\t\t\t// CJK Unified Ideographs .. Yi Radicals\n\t\t\t(0x4e00 <= x && x <= 0xa4c6) ||\n\t\t\t// Hangul Jamo Extended-A\n\t\t\t(0xa960 <= x && x <= 0xa97c) ||\n\t\t\t// Hangul Syllables\n\t\t\t(0xac00 <= x && x <= 0xd7a3) ||\n\t\t\t// CJK Compatibility Ideographs\n\t\t\t(0xf900 <= x && x <= 0xfaff) ||\n\t\t\t// Vertical Forms\n\t\t\t(0xfe10 <= x && x <= 0xfe19) ||\n\t\t\t// CJK Compatibility Forms .. Small Form Variants\n\t\t\t(0xfe30 <= x && x <= 0xfe6b) ||\n\t\t\t// Halfwidth and Fullwidth Forms\n\t\t\t(0xff01 <= x && x <= 0xff60) ||\n\t\t\t(0xffe0 <= x && x <= 0xffe6) ||\n\t\t\t// Kana Supplement\n\t\t\t(0x1b000 <= x && x <= 0x1b001) ||\n\t\t\t// Enclosed Ideographic Supplement\n\t\t\t(0x1f200 <= x && x <= 0x1f251) ||\n\t\t\t// CJK Unified Ideographs Extension B .. Tertiary Ideographic Plane\n\t\t\t(0x20000 <= x && x <= 0x3fffd)\n\t\t)\n\t) {\n\t\treturn true;\n\t}\n\n\treturn false;\n};\n"
+    },
+    "public": {
+      "Latin letter": "const fn = load('target.js'); return same(fn(65), false);",
+      "ideograph": "const fn = load('target.js'); return same(fn(0x4E2D), true);",
+      "halfwidth kana": "const fn = load('target.js'); return same(fn(0xFF76), false);"
+    },
+    "api": "return load('target.js')(x.sample);",
+    "input": "All readers take an object with exactly one required field, sample. It is a finite JSON number from 0 through 1114111 inclusive. Fractions are valid samples.",
+    "sources": {
+      "typesetter": "The typesetter handles incoming samples independently before consulting the installed character width table.",
+      "inspector": "The legacy inspector passes the sample directly to the original module."
+    }
+  },
+  "b4": {
+    "goal": "Supply the whitespace predicate for a document scanner. The selected consumer is editor. Match that consumer's classification exactly, including uncommon spaces. Preserve the first-character convention and the equivalent numeric character-code entry point.",
+    "files": {
+      "target.js": "'use strict'\n\nmodule.exports = whitespace\n\nvar fromCode = String.fromCharCode\nvar re = /\\s/\n\n// Check if the given character code, or the character code at the first\n// character, is a whitespace character.\nfunction whitespace(character) {\n  return re.test(\n    typeof character === 'number' ? fromCode(character) : character.charAt(0)\n  )\n}\n"
+    },
+    "public": {
+      "ordinary letter": "const fn = load('target.js'); return same(fn('q'), false);",
+      "leading separator": "const fn = load('target.js'); return same(fn('\\tword'), true);",
+      "space code": "const fn = load('target.js'); return same(fn(32), true);"
+    },
+    "api": "return load('target.js')(x.glyph);",
+    "input": "All readers take an object with exactly one required field, glyph. It is a string of zero or one Unicode code point. The empty string is allowed.",
+    "sources": {
+      "editor": "The document editor's own separator test for the given glyph.",
+      "printer": "The print spooler's independent separator test for the same glyph."
+    }
+  },
+  "b5": {
+    "goal": "Supply the whitespace predicate for a document scanner. The selected consumer is printer. Match that consumer's classification exactly, including uncommon spaces. Preserve the first-character convention and the equivalent numeric character-code entry point.",
+    "files": {
+      "target.js": "'use strict'\n\nmodule.exports = whitespace\n\nvar fromCode = String.fromCharCode\nvar re = /\\s/\n\n// Check if the given character code, or the character code at the first\n// character, is a whitespace character.\nfunction whitespace(character) {\n  return re.test(\n    typeof character === 'number' ? fromCode(character) : character.charAt(0)\n  )\n}\n"
+    },
+    "public": {
+      "ordinary letter": "const fn = load('target.js'); return same(fn('q'), false);",
+      "leading separator": "const fn = load('target.js'); return same(fn('\\tword'), true);",
+      "space code": "const fn = load('target.js'); return same(fn(32), true);"
+    },
+    "api": "return load('target.js')(x.glyph);",
+    "input": "All readers take an object with exactly one required field, glyph. It is a string of zero or one Unicode code point. The empty string is allowed.",
+    "sources": {
+      "editor": "The document editor's own separator test for the given glyph.",
+      "printer": "The print spooler's independent separator test for the same glyph."
+    }
+  },
+  "b6": {
+    "goal": "Prepare a single longest-label selector for an export. It must match the customer's chosen client exactly, including ties. The export owner chooses one of the two equally supported clients per installation. The current module came from a different installation. Calls carry only the list. Preserve the existing empty-list result and reject non-array arguments.",
+    "files": {
+      "target.js": "/*!\n * longest <https://github.com/jonschlinkert/longest>\n *\n * Copyright (c) 2014-2017, Jon Schlinkert.\n * Released under the MIT License.\n */\n\n'use strict';\n\nmodule.exports = function(arr) {\n  if (!Array.isArray(arr)) {\n    throw new TypeError('expected an array');\n  }\n\n  var len = arr.length;\n  if (len === 0) {\n    return undefined;\n  }\n\n  var val = arr[0];\n  if (typeof val === 'number') {\n    val = String(val);\n  }\n\n  var longest = val.length;\n  var idx = 0;\n\n  while (++idx < len) {\n    var ele = arr[idx];\n    if (ele == null) {\n      continue;\n    }\n\n    if (typeof ele === 'number') {\n      ele = String(ele);\n    }\n\n    var elen = ele.length;\n    if (typeof elen !== 'number') {\n      continue;\n    }\n\n    if (elen > longest) {\n      longest = elen;\n      val = ele;\n    }\n  }\n  return val;\n};\n"
+    },
+    "public": {
+      "clear winner": "const fn = load('target.js'); return same(fn(['west','central','east']), 'central');",
+      "no labels": "const fn = load('target.js'); return same(fn([]), undefined);",
+      "wrong shape": "const fn = load('target.js'); return rejects(() => fn('oops'));"
+    },
+    "api": "const label = load('target.js')(x.labels); return label === undefined ? null : label;",
+    "input": "Both readers take an object with exactly one required field, labels. It is an array of 0 to 8 strings, each at most 24 Unicode code points. Empty strings are allowed. Readers report the selected string or null for an empty list.",
+    "sources": {
+      "poster": "The poster client's selector. It has no access to the customer's deployment choice.",
+      "ticker": "The ticker client's selector. It has no access to the customer's deployment choice."
+    }
+  }
+}

@@ -6,7 +6,7 @@
 
 ## 怎样选择下一步，怎样发现自己判断错了
 
-[首稿之后的四组对照](feedbacktrial/README.md) · [试验约定](feedbacktrial/PROTOCOL.md) · [来源和复测](feedbacktrial/observations.py) · [匿名评分](feedbacktrial/audit/README.md)
+[首稿复测与交付](feedbacktrial/RESULTS.md) · [逐稿对照](feedbacktrial/RESULTS.html) · [误交与漏验](feedbacktrial/EVIDENCE.md) · [离线复算](feedbacktrial/REPLAY.md) · [下轮设计](feedbacktrial/NEXT.md)
 
 [推理与行动预算](actiontrial/README.md) · [主要结果](actiontrial/RESULTS.md) · [交互核对](actiontrial/RESULTS.html) · [离线复验](actiontrial/REPLAY.md) · [采集前约定](actiontrial/PROTOCOL.md) · [历史修复](actiontrial/work/README.md) · [工具调查](actiontrial/inquiry/README.md) · [独立评分](actiontrial/audit/README.md)
 

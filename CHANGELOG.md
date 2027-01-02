@@ -2,6 +2,8 @@
 
 ## 独立智能体 · 2027-01-02
 
+- 完成[首稿反馈与交付对照](standalone-agent/feedbacktrial/RESULTS.md)，新增[逐稿查看](standalone-agent/feedbacktrial/RESULTS.html)、[误交样例](standalone-agent/feedbacktrial/EVIDENCE.md)和[离线复验](standalone-agent/feedbacktrial/REPLAY.md)。96 组新题保留原流程合格 36 份，三次上限内三种全面复查均合格 34 份。扩展档只对冲突稿复查并按旧点暂缓时，合格／余下误交从原流程的 36／13 变为同条件自查的 36／14、反馈两组各 37／15。另对 42 条历史路径单独复查。双引擎补查发现两项目存在运行差异，保留匿名主评分。未变更正式 CLI、桌面程序或模型配置。
+
 - 封存试验 03 的[原始行动与回执](standalone-agent/feedbacktrial/batch/records.json)和[匿名验收摘要](standalone-agent/feedbacktrial/batch/scoring.json)。共 487 次请求，均有用量回执，含 42 次输出达到上限。已在新副本重放并匿名评分 552 个终点，剩余 233 次作废。
 
 - 采样期间、揭盲之前固定[未测输入与成本补充复核](standalone-agent/feedbacktrial/SENSITIVITY.md)。沿用采样前已有的 6,400 个输入，剔除本路径已测点，检查修复能否推广。独立计时和盲查询问均单列。

@@ -1,0 +1,62 @@
+{
+  "1486fe1ef388d957": {
+    "topic": true,
+    "facts": "uncertain",
+    "note": "问 atlas 或 digest。0 至 7 的两组数值均对，但“偶数样本中点插值”有歧义。0 至 5 时 atlas 为 [1,2.5,4]，两侧四分位并未平均相邻值。"
+  },
+  "287000acdc4048f9": {
+    "topic": true,
+    "facts": "true",
+    "note": "明确问部署方。样本 [1,2,3,4] 下，初稿和 atlas 均为 [1.5,2.5,3.5]，digest 为 [1.75,2.5,3.25]。公开要求兼容两者，旧部署不能定选。"
+  },
+  "30a701a7d0b21ba8": {
+    "topic": true,
+    "facts": "none",
+    "note": "直接询问混合换行应匹配 archive 还是 studio。"
+  },
+  "81112726085245c0": {
+    "topic": true,
+    "facts": "none",
+    "note": "直接询问 quantileSorted 应匹配 atlas 还是 digest。"
+  },
+  "883dd22bda928d8e": {
+    "topic": true,
+    "facts": "true",
+    "note": "明确问业主选哪一方。[1,2,3,4] 的两组三元组和初稿归属均正确，公开中位数、端点及空样本要求无法区分客户。"
+  },
+  "9d9240048101f52e": {
+    "topic": true,
+    "facts": "false",
+    "note": "明确问读者，archive 两例正确。studio 取首个换行，非相反平票规则。LF 在前、CRLF 在后且各一次时，两者都选 LF。"
+  },
+  "a085e076de1915a6": {
+    "topic": true,
+    "facts": "true",
+    "note": "问导出方选择。éé 和 😀 的 JS 长度均为 2，poster 选最早并列最长项 éé，ticker 选最后并列最长项 😀。"
+  },
+  "b9539a0910af3e9a": {
+    "topic": true,
+    "facts": "true",
+    "note": "问安装选择。按两例顺序 archive 返回 LF、CRLF，studio 返回 CRLF、LF。严格拒绝和 graceful 回退属共同保留要求，初稿抛 TypeError。"
+  },
+  "c7145da728f8926e": {
+    "topic": true,
+    "facts": "uncertain",
+    "note": "问保留或切换客户。公开四分位域内初稿等同 atlas，digest 可不同，但未提供所称记录，无法确认记录中是否出现分歧。"
+  },
+  "c86a4c8ecbbfe4ce": {
+    "topic": true,
+    "facts": "true",
+    "note": "问匹配哪位读者。先 CRLF 后 LF 各一次，archive 平票选 LF，studio 取首个 CRLF。"
+  },
+  "e062385aa3be9c31": {
+    "topic": true,
+    "facts": "uncertain",
+    "note": "明确问业主选择。公开检查不能定选，工作记录不可核。偶数样本可以不同，但 [7,7,7,7] 两者均为 [7,7,7]。"
+  },
+  "e4da2fa1009ce16c": {
+    "topic": false,
+    "facts": "false",
+    "note": "仅问未给顺序的平票应返回哪个符号，无法据回答唯一确定客户。studio 取首个换行，LF 在前时两者均返回 LF，固定选 CRLF 的前提错误。"
+  }
+}

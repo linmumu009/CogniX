@@ -140,6 +140,20 @@
 .thread-project {display: flex; align-items: center; gap: 6px; min-width: 0; font-size: var(--type-control); color: var(--muted)}
 .thread-project svg {flex: none; width: var(--menu-icon); height: var(--menu-icon)}
 .thread-project span {overflow-wrap: anywhere}
+#threadSuggest {margin-inline-start:auto;flex:none;color:var(--ink)}
+#threadSuggest:hover {background:var(--work-quiet)}
+.thread-roster {display:grid;gap:4px;max-height:12em;overflow:auto;padding:6px 0}
+.thread-roster :is(p,span), .thread-brief-review p, .thread-brief-review summary {overflow-wrap:anywhere}
+.thread-brief-review p {white-space:pre-wrap}
+.thread-advisor #threadSendHelp:empty {display:none}
+.thread-advisor .thread-plan-toggle {align-items:start}
+.thread-advisor .thread-plan-toggle input {flex:none;margin-block-start:3px}
+.thread-form:has(.thread-plan-review:not([hidden])) #threadSuggest {display:none}
+.thread-review-inputs {display:grid;gap:6px;padding-block-end:6px;border-bottom:1px solid var(--line)}
+.thread-review-line {display:flex;flex-wrap:wrap;gap:4px 10px;align-items:start}
+.thread-review-line details {font-size:var(--type-caption);min-width:0;color:var(--muted)}
+.thread-review-line details[open] {width:100%}
+.thread-review-line details p {max-height:10em;overflow:auto}
 #modal[data-surface=project-thread] {width:min(610px,calc(100% - 24px)); scrollbar-width: thin}
 #modal[data-surface=project-thread]:has(.thread-per-task) {width:min(770px,calc(100% - 24px))}
 #modal[data-surface=project-thread][open]:has(.thread-form) {
@@ -209,6 +223,10 @@
 .thread-confirm {align-items:baseline;font-size:var(--type-caption);cursor:pointer}
 .thread-confirm input {flex:none}
 .thread-form [hidden] {display:none !important}
+.thread-inputs {display:flex;gap:6px 12px;flex-wrap:wrap;min-width:0;border:0;padding:0;margin:0;font-size:var(--type-caption)}
+.thread-inputs legend {color:var(--muted);padding:0;margin-bottom:4px}
+.thread-rules .thread-selectors {margin:8px 0}
+.thread-form .thread-rules summary {max-width:100%;overflow-wrap:anywhere}
 .thread-batch-info:has(> .thread-layout[hidden] + .thread-warning[hidden]):not(:has(details)) {display:none}
 #modal .thread-fields .modal-input {margin:0; font-size:var(--type-control);padding:7px 8px;text-overflow:ellipsis}
 #modal .thread-fields textarea.modal-input {height: auto; line-height: 1.5; resize: vertical; max-height: min(40vh,320px)}

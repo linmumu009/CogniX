@@ -79,14 +79,15 @@ window.CognixThreadActions = (() => {
     const modelKeys=plan.replace.map(({reply})=>choices.find(c=>c.id===reply.harness)?.variants?.find(v=>
       !v.disabled && (v.r.providerId || '')===(reply.providerId || '') && (v.r.providerRevision || '')===(reply.providerRevision || '') &&
       (v.r.model || '')===(reply.model || ''))?.key ?? '');
-    const tasks=plan.replace.map(row=>{
+    const inputs=plan.replace.map(row=>graph.retryInputs(plan,row));
+    const tasks=plan.replace.map((row,i)=>{
       const task=row.question.threadTask;
       // Relative file names are scoped to the original run. In particular a
       // merge's inputs/1/name can refer to a different file in the project.
       // Ask for new files rather than following an old path in a new folder.
       if (!task) return {prompt:row.question.text};
       const {prompt,role,deliverable,material,stage,plannedFiles}=task;
-      return {prompt,role,deliverable,material,stage,plannedFiles};
+      return {prompt,role,deliverable,material,stage,plannedFiles,...(inputs[i].after.length && {after:inputs[i].after})};
     });
     const placement=reply.threadBatch?.placement;
     // A failed follow-up is never resent to the existing session. On a
@@ -95,6 +96,7 @@ window.CognixThreadActions = (() => {
       requirePlan:Boolean(reply.threadBatch?.approved),minutes:reply.threadBatch?.approved?.minutes,
       split:tasks.length>1,placement:placement==='git' || placement==='read-only' ? placement : 'copy',
       needsFiles:plan.replace.map(graph.needsFiles),
+      previousInputs:inputs.map(item=>item.previous),
       base:plan.replace[0].chat.threadWorkspace?.base});
   }
   function summarize(chat,reply) {
@@ -164,6 +166,8 @@ window.CognixThreadActions = (() => {
       stopping:stop && (stop.failed ? 'failed' : stop.busy ? 'busy' : 'waiting'),
       retry:ready && totals.failed>0 && Boolean(graph.recovery(state.chats,chat,reply.id,'retry')),
       summary:ready && totals.done>0 && Boolean(graph.recovery(state.chats,chat,reply.id,'summary')),
+      draft:ready && reply.threadBatch?.approved?.advice && graph.suggestion(state.chats,chat,reply.id),
+      resume:ready && Boolean(core().nextStep?.(chat,reply)),
       merge:ready && links.some(l=>l.deliverable)};
   }
   function bar(chat,reply,model,action) {
@@ -197,7 +201,21 @@ window.CognixThreadActions = (() => {
     } else if (stopping && reply.status==='pending')
       commands.append(element('span','thread-timeout',t('等待主对话停止回执…','Waiting for the original chat to stop…')));
     if (model.retry) add('retry',t('仅重试失败项','Retry failed tasks only'),retry);
+    if (model.resume) add('resume',t('审阅下一步','Review next step'),(current,row)=>{
+      const next=core().nextStep(current,row);
+      if (!next) return changed();
+      ui().compose(current,undefined,next);
+    });
     if (model.summary) add('summary',t('只重做汇总','Redo summary only'),summarize);
+    if (model.draft) add('draft',t('审阅建议追问','Review follow-up'),(current,row)=>{
+      const draft=graph.suggestion(state.chats,current,row.id);
+      if (!draft || draft.chatId!==model.draft.chatId || draft.replyId!==model.draft.replyId ||
+          draft.prompt!==model.draft.prompt || activeIn(draft.chatId)) return changed();
+      ui().compose(current,draft.chatId,{draftedFor:draft.chatId,prompt:draft.prompt});
+    });
+    if (model.summary && reply.threadBatch?.approved && core().describe(chat,reply).some(row=>row.status==='done' && row.reply?.text?.trim() && !row.chat.archived))
+      add('next',t('根据答复再分工','Plan next steps'),(current,row)=>
+        window.CognixThreadAdvisor.open(current,{results:row.id}));
     if (model.merge) add('merge',t('合并交付物','Combine deliveries'),merge);
     return [counter,commands];
   }

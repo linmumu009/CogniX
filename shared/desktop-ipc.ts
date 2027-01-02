@@ -189,7 +189,8 @@ const delta = shape({...eventBase,type:oneOf('delta'),text});
 const nativeInput = {...eventBase,inputId:id,mode:oneOf('steer','follow_up'),originalReplyId:optional(id)};
 const runEvent = either(delta,terminal,
   shape({...eventBase,type:oneOf('previewDelta'),text,reset:optional(bool)}),
-  shape({...eventBase,type:oneOf('status'),text,threadWaitTimedOut:optional(bool)}),
+  shape({...eventBase,type:oneOf('status'),text,threadWaitTimedOut:optional(bool),
+    threadSuggestion:optional(shape({chatId:id,replyId:id,prompt:nonblank(2000)}))}),
   shape({...eventBase,type:oneOf('steered'),text}),
   shape({...eventBase,type:oneOf('session'),sessionId:id,browserToolRegistered:optional(bool)}),
   shape({...eventBase,type:oneOf('capabilities'),steer:optional(bool),followUp:optional(bool),controlImages:optional(bool),nativeQueue:optional(bool),desktopQueue:optional(bool),

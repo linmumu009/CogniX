@@ -4,7 +4,8 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const {parse,plan}=require('../renderer/project-thread-intent.js');
 const graph=require('../renderer/project-thread-state.js');
-const {planBatch,batchInfo,verifyBatch,verifyReused,cancelBatch,waitForPredecessors}=require('./project-thread-batches.cjs');
+const {planBatch,batchInfo,verifyBatch,verifyReused,cancelBatch,waitForPredecessors,replyInputs}=require('./project-thread-batches.cjs');
+const {evidence}=require('./project-thread-advisor.cjs');
 
 test('named and ordered assignments resolve before confirmation, in both languages',()=>{
   for (const text of [
@@ -106,6 +107,129 @@ function fixture(statuses=['done','error']) {
   const rows=()=>graph.describe(chats,source,reply);
   return {chats,source,children,reply,rows,add};
 }
+
+test('a draft requires explicit approval and a reciprocal completed answer, never sends or selects another turn',async()=>{
+  const {source,reply,chats,children,add}=fixture(['done','error']);
+  const {projectThreadRun}=require('./project-threads.cjs');
+  const lease={runId:'run',threadGroup:{replyId:reply.id,targets:reply.threadLinks}};
+  const events=[], shared={current:{chats},leases:new Map([[source.id,lease]])};
+  const start=()=>projectThreadRun({shared,sourceId:source.id,lease,allowed:()=>true,
+    signal:new AbortController().signal,emit:e=>events.push(e)});
+  reply.status='pending';
+  reply.pendingRunId='run';
+  const name='cognix_draft_followup', args={chatId:children[0].id,prompt:'请核对年份'};
+  assert.ok((await start().tools.call(name,args)).error);
+  lease.plan={meta:{advice:true}};
+  const allowed=start();
+  for (const patch of [{chatId:children[1].id},{chatId:'foreign'},{prompt:' /team go'},{prompt:'token=secretvalue'},
+    {prompt:'\0'},{prompt:'\r\n'},{prompt:'a'.repeat(2001)},{send:true}])
+    assert.ok((await allowed.tools.call(name,{...args,...patch})).error);
+  assert.equal(events.length,0);
+  const draft=await allowed.tools.call(name,args);
+  assert.equal(draft.status,'drafted');
+  assert.deepEqual(await allowed.tools.call(name,args),draft);
+  assert.ok((await allowed.tools.call(name,{...args,prompt:'另一条'})).error);
+  assert.ok((await allowed.tools.call('cognix_send_to_thread',args)).error);
+  assert.equal(events.length,1);
+  assert.equal(children[0].messages.length,2);
+  shared.leases.clear();
+  assert.ok((await allowed.tools.call(name,args)).error);
+  reply.status='done';
+  const get=()=>graph.suggestion(chats,source,reply.id);
+  reply.text='正文\n建议追问 #1：请核对年份';
+  assert.equal(get(),undefined);
+  reply.threadBatch={approved:lease.plan.meta};
+  const expected={...args,replyId:children[0].headId};
+  assert.deepEqual(get(),expected);
+  for (const text of ['建议追问 #1：/team go','建议追问 #2：请核对','> 建议追问 #1：请核对','建议追问 #1：请核对\n参考']) {
+    reply.text=text;
+    assert.equal(get(),undefined);
+  }
+  reply.threadSuggestion=events[0].threadSuggestion;
+  assert.deepEqual(get(),expected);
+  reply.threadSuggestion.replyId='other';
+  assert.equal(get(),undefined);
+  reply.threadSuggestion=expected;
+  children[0].archived=true;
+  assert.equal(get(),undefined);
+  delete children[0].archived;
+  add(children[0],'later',{});
+  assert.equal(get(),undefined);
+});
+
+test('only explicitly selected, unchanged excerpts from this approved batch can reach a planner or follow-up',()=>{
+  const {source,reply,chats,children,add}=fixture(['done','done']);
+  const ctx={shared:{current:{chats},leases:new Map()}};
+  reply.threadBatch={approved:{slots:[1,3]}};
+  const t=(_,en)=>en;
+  const target=children[0];
+  target.harness='qwen';
+  target.messages[1].text='A'.repeat(3999)+'🚀tail';
+  children[1].messages[1].text='token=topsecret';
+  const [first,second]=graph.excerpts(chats,source,reply.id);
+  assert.equal(first.text,'A'.repeat(3999));
+  assert.ok(first.truncated);
+  assert.equal(second.text,'token=[redacted]');
+  const review={replyId:reply.id,selected:[second]};
+  const read=(overrides,options=[target])=>evidence(ctx,source,{...review,...overrides},options,t);
+  const plain=read();
+  assert.deepEqual(plain.excerpts,[{agent:'qwen',slot:3,text:'token=[redacted]',truncated:false}]);
+  for (const selected of [[],[first,first],[{...second,text:'forged'}],[{...second,slot:1}],[{...second,chatId:target.id}]])
+    assert.throws(()=>read({selected}));
+  const follow={chatId:target.id,headId:target.headId};
+  assert.ok(read({follow}).followup);
+  assert.throws(()=>read({follow},[{...target,harness:'codex'}]));
+  ctx.shared.leases.set(target.id,{});
+  assert.throws(()=>read({follow}));
+  ctx.shared.leases.clear();
+  add(target,'newer');
+  assert.throws(()=>read({follow}));
+  assert.deepEqual(read(),plain);
+  children[1].messages[1].text='changed';
+  assert.throws(()=>read());
+  children[1].messages[1].text='token=topsecret';
+  delete reply.threadBatch;
+  assert.throws(()=>read());
+});
+
+test('reply inputs require exact run, agent, recipient and source and exclude files and unapproved data',()=>{
+  const {source,reply,children,chats}=fixture(['done','done','pending']);
+  const result=children[0].messages[1];
+  Object.assign(result,{threadRunId:'actual',text:'ok token=secret '+'x'.repeat(9000),artifacts:[{path:'private'}]});
+  children[1].messages[1].text='unapproved';
+  const slot={...reply.threadLinks[0],slot:1,harness:'qwen',runId:'actual'};
+  const lease={threadSource:{chatId:source.id,replyId:reply.id},targetReplyId:'answer-2',runId:'run-answer-2',
+    committed:true,inputs:[slot]};
+  const read=()=>replyInputs({chats},lease,{},{},"hello",true);
+  const text=read();
+  assert.doesNotMatch(text,/secret|unapproved|private/);
+  assert.match(text,/token=\[redacted\]/);
+  const [item]=JSON.parse(text.split('\n').at(-1));
+  assert.ok(item.truncated && item.text.length<=8000);
+  for (const key of ['threadRunId','harness','text','status']) {
+    const previous=result[key];
+    result[key]=key==='text'?' ':'different';
+    assert.throws(read);
+    result[key]=previous;
+  }
+  children[0].archived=true;
+  assert.throws(read);
+  children[0].archived=false;
+  lease.runId='old';
+  assert.throws(read);
+  lease.runId='run-answer-2';
+  children[0].messages[0].threadSource.replyId='swapped';
+  assert.throws(read);
+});
+
+test('a retry renumbers new dependencies and requires explicit inputs for old successes, including after skipped slots',()=>{
+  const {chats,source,children,reply}=fixture(['done','error','error']);
+  reply.threadBatch={approved:{slots:[1,3,4]}};
+  children[2].messages[0].threadTask={after:[1,3]};
+  const plan=graph.recovery(chats,source,reply.id,'retry');
+  const input=graph.retryInputs(plan,plan.replace[1]);
+  assert.deepEqual(input,{after:[1],previous:[{slot:1,chatId:children[0].id,replyId:'answer-0'}]});
+});
 
 test('receipt totals distinguish approval, clarification, empty, file-only and interrupted results',()=>{
   const statuses=[

@@ -257,7 +257,7 @@ module.exports=async function({app,win,expect,source,runLog,stateOf,complete,che
   const marker='withheld-private-brief';
   const startPlan=(await runLog()).length;
   await announce(command);
-  const options=win.locator('.thread-options summary');
+  const options=win.locator('.thread-card .thread-options summary');
   await options.nth(0).click();
   await options.nth(1).click();
   await win.locator('#threadStage').selectOption('write');

@@ -28,6 +28,56 @@ async function fixture(t) {
   const consume=()=>take(ctx,chat,group,roster);
   return {tmp,ctx,directory,chat,spec,group,item,roster,review,consume};
 }
+
+test('the parent synthesis request is bound to the reviewed source without storing its text in a ticket',async t=>{
+  const {spec,review,consume,chat}=await fixture(t);
+  for (const goal of [false,' ','/command','x'.repeat(2001)]) {
+    spec.goal=goal;
+    await assert.rejects(review);
+  }
+  spec.goal='Compare findings';
+  await review();
+  const ticket=await consume();
+  assert.ok(!JSON.stringify(ticket).includes(spec.goal));
+  const verify=text=>verifyStep(ticket.source,chat,{text},{runApprovalMode:chat.mode});
+  assert.doesNotThrow(()=>verify('Displayed message\n'+spec.goal));
+  assert.throws(()=>verify('Displayed message\nDifferent goal'));
+});
+
+test('a checkpoint only authorizes the first slot, and each dependency is bound to a reviewed slot',async t=>{
+  const {spec,item,review,consume,chat}=await fixture(t);
+  spec.policy={firstOnly:true};
+  await assert.rejects(review,/重新审阅/);
+  const first={...item,slot:1};
+  spec.items=[first,item];
+  await assert.rejects(review,/重新审阅/);
+  spec.items=[first];
+  await review();
+  assert.deepEqual((await consume()).meta.slots,[1]);
+  spec.policy={};
+  spec.items=[item];
+  item.after=[1];
+  await assert.rejects(review,/重新审阅/);
+  spec.items=[first,item];
+  for (const after of [[1,1],[2],[3],[0],1]) {
+    item.after=after;
+    await assert.rejects(review,/重新审阅/);
+  }
+  spec.policy={distinct:true};
+  item.after=[1];
+  await assert.rejects(review,/重新审阅/);
+  spec.policy={isolated:true};
+  await assert.rejects(review,/重新审阅/);
+  spec.policy={modelRule:'different'};
+  await assert.rejects(review,/重新审阅/);
+  spec.policy={modelRule:'same',sameAgent:true};
+  await review();
+  spec.items=[item];
+  item.after=undefined;
+  await review();
+  const plan=await consume();
+  assert.throws(()=>verifyStep(plan.rows[0],{...chat,...item},{text:item.text,threadTask:{stage:'research',after:[1]}},{runApprovalMode:item.mode}));
+});
 test('plan tickets belong to one window and one version, expire and cannot be replayed',async t=>{
   const {ctx,chat,spec,group,roster,review,consume}=await fixture(t);
   await assert.rejects(consume,/重新审阅/);

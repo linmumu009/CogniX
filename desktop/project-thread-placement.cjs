@@ -5,6 +5,7 @@ const graph = require('../renderer/project-thread-state.js');
 const {listDeliveries,readDelivery,verifyDelivery} = require('./artifact-delivery.cjs');
 const {deliveryPath,directoryKey} = require('./project-thread-workspaces.cjs');
 const plan = require('./project-thread-plan.cjs');
+const advisor = require('./project-thread-advisor.cjs');
 const {isDeepStrictEqual:equal} = require('node:util');
 
 const changed = '项目、材料或任务已变化，未向智能体发送。请重新确认。';
@@ -128,6 +129,8 @@ async function prepare(ctx,input) {
 async function placement(ctx,action,input) {
   const {store,entry,projects,workspace,shared,terminals,dialog,t,shell}=ctx;
   if (!input || typeof input!=='object') throw Error(changed);
+  if (action==='stop-planning') return advisor.cancel(entry,input.requestId);
+  if (action==='suggest') return advisor.advise(ctx,input,()=>source(ctx,input));
   await shared.read();
   const chat=source(ctx,input);
   if (action==='show' || action==='remove') {

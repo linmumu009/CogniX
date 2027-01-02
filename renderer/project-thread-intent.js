@@ -136,7 +136,7 @@ const CognixProjectThreadIntent = (() => {
   }
   const omission=/^(?:但)?(?:不要(?:用|使用)?|排除|不含|不包括|不用|不使用|除了?|except\b|exclude\b|excluding\b|without\b)\s*(.+?)(?:以外|之外)?$/i;
   function routed(input,result) {
-    if (!/(?:cli|智能体|代理|agent|排除|不要|不含|不包括|不用|不使用|除|except|exclude|excluding|without|分别用|分别使用|[、+]|(?:使用|用|with|using).{1,64}(?:和|与|及|\band\b))/i.test(input)) return;
+    if (!/(?:cli|智能体|模型|厂商|供应商|models?|providers?|代理|agent|排除|不要|不含|不包括|不用|不使用|除|except|exclude|excluding|without|分别用|分别使用|[、+]|(?:使用|用|with|using).{1,64}(?:和|与|及|\band\b))/i.test(input)) return;
     const clauses = [],separators=[];
     let start=0, close;
     for (let i=0;i<input.length;i++) {
@@ -151,13 +151,17 @@ const CognixProjectThreadIntent = (() => {
     }
     clauses.push(input.slice(start).trim());
     const include=[],exclude=[],parts=[];
-    let distinct=false, invalid=false, mode;
+    let distinct=false, invalid=false, comparing=false, mode;
     for (const [index,part] of clauses.entries()) {
       if (!part) continue;
       const clause=part.replace(/[。.!！]$/,'').trim();
-      const different=/^(?:每|各|分别|用|使用|选择|不同|不一样|智能体|cli|代理|each\b|with\b|use\b|using\b|different\b|distinct\b|one\b)/i.test(clause) &&
-        /cli|智能体|代理|agent/i.test(clause) && /不同|不一样|不重复|不能重复|different|distinct|unique/i.test(clause);
+      const different=/^(?:每|各|分别|用|使用|选择|找|不同|不一样|智能体|cli|代理|each\b|with\b|use\b|using\b|different\b|distinct\b|one\b)/i.test(clause) &&
+        (relation(clause,'cli|智能体|代理|agents?')==='different' ||
+         !/模型|供应商|models?|providers?/i.test(clause) && /cli|智能体|代理|agent/i.test(clause) && /不同|不一样|不重复|不能重复|different|distinct|unique/i.test(clause));
       if (different) {distinct=true;mode=null;continue;}
+      if (result.count>1 && /^(?:每个(?:线程)?|都|各|分别|使用|选用|用|选择|with |use |using )*(?:(?:同一个|相同|不同|同一|同一家|不一样|same |different |distinct )的?(?:智能体|模型|供应商|厂商|CLI|agents?|models?|providers?))[、\s]*(?:(?:同一个|相同|不同|同一|同一家|不一样)的?(?:智能体|模型|供应商|厂商|CLI))?$/i.test(clause)) {
+        comparing=true;mode=null;continue;
+      }
       const omit=omission.exec(clause);
       const use=/^(?:(?:分别|各自)?(?:使用|用|选择|指定)|(?:using|with|use)\s+)\s*(.+)$/i.exec(clause);
       const names=nameList((omit || use)?.[1] || clause);
@@ -184,7 +188,7 @@ const CognixProjectThreadIntent = (() => {
       mode=null;
       parts.push((parts.length ? separators[index-1] || '' : '')+part);
     }
-    if (!distinct && !include.length && !exclude.length && !invalid) {
+    if (!distinct && !include.length && !exclude.length && !invalid && !comparing) {
       const head=clauses.find(Boolean) || '';
       if (!(result.count > 1 && /(?:cli|智能体|agent)/i.test(head) &&
           !/^(?:分别)?(?:询问|问|发|ask|send)/i.test(head) && !firstTask.test(head.replace(/^分别\s*/,'')))) return;
@@ -194,7 +198,7 @@ const CognixProjectThreadIntent = (() => {
     if (close || !payload && parts.length) invalid=true;
     const literal=quotes[payload[0]] && payload.at(-1)===quotes[payload[0]];
     if (literal) payload=payload.slice(1,-1);
-    else if (/^(?:它|他|她)们?是谁[？?]?$/.test(payload)) payload='你是谁？';
+    else if (/^(?:它|他|她)们?是谁[。？?]?$/.test(payload)) payload='你是谁？';
     else if (/^who (?:they are|it is)[?]?$/i.test(payload)) payload='Who are you?';
     if (result.harness) include.unshift(result.harness);
     if (include.length>1 && result.count===0) result.count=include.length;
@@ -218,7 +222,7 @@ const CognixProjectThreadIntent = (() => {
 
   // A missing quantity (0) or a plural assignment must be resolved by the
   // user. Do not truncate a larger requested number to the local concurrency cap.
-  function parse(text) {
+  function commandIntent(text) {
     if (typeof text !== 'string') return null;
     let input=text.trim();
     const en=/^[a-z]/i.test(input);
@@ -329,6 +333,154 @@ const CognixProjectThreadIntent = (() => {
     const aside=!delimited && /[（(—]|\bbut\b/i.test(input);
     return done(input, implicit || ambiguous || aside || /[\r\n]|[，,；;。!！?？].|然后|并且|等待|再把|是对的吗|这样可以吗|\band (?:then|wait|send)\b/i.test(input));
   }
-  return {parse,plan};
+  // Only text outside quoted payloads may change the routing of a request.
+  // This is a local opt-in check. A positive match only *offers* the planner.
+  function outside(text) {
+    let result='',close;
+    for (let i=0;i<text.length;i++) {
+      const c=text[i];
+      if (close) {
+        if (c===close && text[i-1]!=='\\') close=null;
+      } else if (quotes[c] && (c!=="'" || !/[a-z]/i.test(text[i-1] || ''))) {
+        close=quotes[c];
+        result+='…';
+      } else result+=c;
+    }
+    return result;
+  }
+  const reviewOnly=(count,extra={})=>({action:'create',prompt:'',count,confirm:true,suggest:true,...extra});
+  const threadCount=/(?:新建|另建|新开|另开|创建|开启|开设|(?<!打)开|发起)\s{0,12}(\d{1,9}|[一二两三四五六七八九十几多]{0,3})\s{0,12}[个条]?\s{0,12}(?:新的?)?(?:独立的?|单独的?)?(?:项目)?\s{0,12}(?:线程|对话|会话|聊天)(?!框|窗口|池|列表|记录)|\b(?:open|create|start|launch)\s+(?:(\d+|one|two|three|four|five|six|a|an|several)\s+)?(?:new |independent |separate |project )*(threads?|chats?|conversations?)\b/i;
+  const explanation=/(?:如何|怎么|为什么|想问|请问|假设|假如|讨论|例如|比如|举例|翻译|解释|测试用例|用户说|用户输入|是否|能不能|能否|这句话|对话框|(?:吗|对吧)[？?。!！]*$)/;
+  const negative=/(?:不|别|勿|禁止|无需|不用|不要|不必|不许)(?:再|实际|真的|直接|自动|立即|帮我|替我|给我|现在|在(?:本|这个|当前)项目下){0,4}(?:新开|打开|开|创建|新建|另|发起|分工|协作|派发)/;
+  const about=/(?:^|[，,。\s])(?:比如|假如|如果|举例|如何|怎么|为什么|能否|能不能|是否|你能|请问|解释|翻译|测试用例)|[？?]$|这句话|什么意思|会怎样|(?:其他|另一个)项目|\b(?:example|if|how|can you|could you|why|explain|translate|another project)\b/i;
+  const programming=/线程池|并发编程|子线程|主线程|线程安全|死锁|生产者|消费者|套接字|互斥|消息队列|信号量|接收消息|写入数据库|发送信号|监听端口|执行函数|线程执行|代码中|编程语言|\b(?:pthread|threading|mutex|socket|stdout|stdin|producer|consumer|queue|deadlock|java|python|javascript|callback|worker thread)\b/i;
+  const modelWords=/(?:模型|供应商|服务商|厂商|智能体|cli|agents?|models?|providers?)/i;
+  // Product feedback and examples may contain the exact wording of a request.
+  // Only inspect the lead-in and the immediate suffix, never a quoted task.
+  function discussing(text) {
+    const match=threadCount.exec(text) || teamRequest.exec(text);
+    if (!match) return false;
+    const before=text.slice(Math.max(0,match.index-72),match.index);
+    const after=text.slice(match.index+match[0].length).trimStart();
+    return /(?:用户|有人|提示|例子)(?:要求|想要|希望|说|输入|指明|提到|写着|让你)?[\s，,:：]*$|(?:不同意|不想|不建议|不应该|没让|不允许|没有让|反对|不需要|不希望|最好不要|我觉得|涉及|说到|提到|支持|实现|处理|允许)(?:你|他|它|我们|用户|可以|应该|去|再|帮我|给我|直接|自动|\s){0,6}$/.test(before) ||
+      /^(?:的(?:功能|逻辑|按钮|代码|流程|设计|方式|入口|问题|需求|示例|情况|实现|界面|时候|意思|场景)|时[，,。]|失败了|报错了|没反应)/.test(after) ||
+      /(?:写|编写|实现|开发)(?:个|一个|一段)?(?:程序|函数|脚本|代码)[，,：: ]*(?:在(?:这个|当前|本)项目中)?$|\b(?:you can|i think|example|ability to|support for|implement|allow users to|let users|users? (?:can|may|will|want to))\s*$/i.test(before);
+  }
+  const depends=/(?:等|待).{1,60}(?:答复|回答|完成|交稿|结果)(?:之后|以后|后|再)|(?:根据|参考|汇总|合并|核对|看完|读取|引用|比较).{0,24}(?:答复|回答|结果)|wait for .{1,50} repl/i;
+  function relation(text,noun) {
+    const subject='(?:'+noun+')';
+    const kind=pattern=>new RegExp('(?:'+pattern+')\\s*(?:的)?\\s*'+subject+'|'+subject+'\\s*(?:都|各|必须|要|is|are)?\\s*(?:'+pattern+')','i').test(text);
+    if (kind('不同|不一样|不重复|各异|不能重复|different|distinct|unique')) return 'different';
+    if (kind('同一个|同一款|同一家|同一|相同|(?<!不)一样|same|identical')) return 'same';
+  }
+  function constraints(text) {
+    if (!modelWords.test(text)) return {};
+    const modelRule=relation(text,'模型|models?');
+    const providerRule=relation(text,'供应商|服务商|厂商|providers?');
+    const agentRule=relation(text,'智能体|cli|agents?');
+    return {...(modelRule && {modelRule}),...(providerRule && {providerRule}),
+      ...(agentRule==='same' && {sameAgent:true}),...(agentRule==='different' && {distinct:true})};
+  }
+  // This is a local invitation to plan, not a parser for the work itself.
+  // Require delegation language. Merely listing several agents or discussing
+  // a multi-agent product must stay in the current conversation.
+  const teamRequest=/(?:找|请|让|分配给|安排|交给|调用|选用|派|用)\s*(\d{1,9}|[一二两三四五六七八九十几多]{1,3})\s*[个名位家]?\s*(?:不同的?(?:(?:厂商|服务商|供应商)的?)?)?(智能体|模型|CLI|人(?=(?:分别|各自|独立|帮我|分工|互相)))\s*[,，]?\s*(?:来|去)?(?:分别|分工|各自|独立|一起|协作|并行|交叉|合作|帮我|负责|审阅|评审|核查|撰写|研究|调研|分析|写|检查)|\b(?:ask|assign|use|have|delegate to)\s+(\d{1,9}|one|two|three|four|five|six|several|multiple)\s+(?:different |distinct |independent )?(agents?|models?)\s+(?:from different providers )?(?:to |each |independently |work |review |research |check |write |in parallel)/i;
+  const named=new RegExp('^(?:'+actor+')','i');
+  const firstName=value=>aliases.get(key(named.exec(value.trim())?.[1] || ''));
+  function pause(text) {
+    const split=text.split(/(?:等|等待|待|经)我(?:的)?(?:确认|批准|同意)(?:之后|以后|后)?\s*[,，]?\s*再/);
+    if (split.length!==2) return;
+    const ids=split.map(part=>firstName(part.replace(/^(?:请|帮我|给我|先|然后){0,3}(?:让|叫|请|用|安排|交给)\s*/,'')));
+    if (ids.every(Boolean)) return ids;
+  }
+  function limits(text) {
+    const plain=outside(text);
+    const match=threadCount.exec(plain);
+    const team=teamRequest.exec(plain);
+    const stages=pause(plain);
+    const count=stages ? 2 : match ? countOf(match[1] ?? match[2],!!match[3]?.toLowerCase().endsWith('s')) :
+      team ? countOf(team[1] || team[3],true) : undefined;
+    const exclude=[],required=[...new Set(stages)];
+    let omitted=false;
+    for (const part of plain.split(/[，,。！？!?\n；;]/)) {
+      const clause=omission.exec(part.trim().replace(/^.*?(?=(?:不要|排除|不含|不包括|不用|不使用|\b(?:except|exclude|excluding|without)\b))/i,''));
+      if (clause || omitted && firstName(part) && nameList(part).every(Boolean)) {
+        const names=(clause?.[1] || part).replace(/^(?:开启|启动|选择|调用|使用|用)\s*/,'');
+        for (const id of names.split(/(?:、|\/|和|与|及|\band\b|\+)/i).map(firstName))
+          if (id && !exclude.includes(id)) exclude.push(id);
+        omitted=true;
+        continue;
+      }
+      omitted=false;
+      const assigned=/(?:^(?:分别|各自)?(?:使用|用|选择|指定|让|由)|交给|^(?:using|with|use|have)\s+)\s*(.+)$/i.exec(part.trim());
+      const value=assigned?.[1] || (/^(?:[^，,]{1,24})(?:写|核对|负责|拟定|做|检查)/.test(part) ? part : '');
+      if (value) for (const id of value.split(/(?:、|\/|和|与|及|\band\b|\+)/i).map(firstName))
+        if (id && !required.includes(id)) required.push(id);
+    }
+    const isolated=/(?:别|不要|不允许|禁止|不能|不|不得)(?:让他们|让它们)?(?:互相|相互|彼此)(?:看|参|阅|沟通|交|传|分享)|独立(?:评审|审阅|审查)|independent(?:ly)? review|without (?:sharing|seeing)/i.test(plain);
+    const rules=constraints(plain);
+    if (team && !match && !rules.sameAgent && !/模型|model/i.test(team[2] || team[4])) rules.distinct=true;
+    return {...rules,...(count!==undefined && {count}),...(stages && {firstOnly:true,order:stages}),...(exclude.length && {exclude}),
+      ...(required.length && {required}),...(isolated && {isolated:true})};
+  }
+  function parse(text) {
+    if (typeof text!=='string' || !text.trim()) return null;
+    const raw=text.trim();
+    const explicit=/^\/team(?:\s+|$)/i.exec(raw);
+    if (explicit) {
+      const brief=raw.slice(explicit[0].length);
+      return reviewOnly(0,{...limits(brief),brief});
+    }
+    if (/^[/>#\x60]|^\[|^【|^\s*[-*]\s/.test(raw)) return null;
+    const plain=outside(raw);
+    const direct=commandIntent(raw);
+    if (direct?.action==='followup') return direct;
+    if (discussing(plain)) return null;
+    const proposed=()=>reviewOnly(0,{...limits(plain),brief:raw});
+    const request=plain.replace(/(?:不要用|不要使用|不用|不使用)\s*([^，,。！？!?；;\n]+)/gi,
+      (match,names)=>nameList(names.trim()).every(Boolean) ? '' : match);
+    if (raw.length<=12000 && !/[\r\n\x60]/.test(raw) && !about.test(plain) && !explanation.test(plain) &&
+        !negative.test(plain) && !programming.test(plain) &&
+        !/(?:不要|不必|禁止|无需|(?<!分)别|不许|不用|暂不|先不)(?:再|真的|实际|自动|直接|帮我|给我|你)?(?:找|叫|请|让|安排|调用|使用|选用|用|派)|招聘|招募|招人|联系人|邮件|示例|如果|假设|可以考虑|必要时|\b(?:not|never|hire|recruit|email|employees)\b/i.test(request) &&
+        (pause(plain) || !direct && teamRequest.test(plain) && !noDispatch(plain))) return proposed();
+    if (negative.test(plain) || noDispatch(plain)) return null;
+    // A programming instruction isn't authorization to delegate. A question
+    // explicitly *sent* to a project chat can of course be about programming.
+    if (programming.test(plain) && !/(?:问|询问|发消息给它|原样发送|逐字发送|\bask\b|\bsend (?:it |each )?["…])/i.test(plain)) return null;
+    if (direct) {
+      if (direct.count>1 && !explanation.test(plain) && !/(?:逐字|原样|发送|询问|问问|\bask\b|\bsend\b)/i.test(plain) &&
+          (depends.test(plain) ||
+           direct.unresolved && limits(plain).exclude?.length)) return proposed();
+      if ((direct.unresolvedTasks || direct.unresolved || !direct.tasks) &&
+          /(?:分工|你来安排|先让|等.+(?:答复|回答|完成)后|互相看|独立评审|divide the work|wait for .+ reply)/i.test(plain) &&
+          !explanation.test(plain) && !/(?:逐字|原样|发送|询问|问问|\bask\b|\bsend\b)/i.test(plain))
+        return reviewOnly(direct.count,{...limits(plain),brief:raw});
+      const rules=constraints(plain.split(/(?:询问|问问?|发送|原样|逐字|\bask\b|\bsend\b)/i)[0]);
+      if (direct.tasks && limits(plain).isolated) rules.isolated=true;
+      if (rules.isolated) return {...direct,...rules,confirm:true,requirePlan:true};
+      if (direct.count>1 && (rules.modelRule || rules.providerRule || rules.sameAgent))
+        return {...direct,...rules,...(rules.sameAgent && !rules.distinct && !direct.include?.length && {distinct:false}),confirm:true,requirePlan:true};
+      return direct;
+    }
+    if (raw.length>32000 || /[\r\n\x60]/.test(raw) || about.test(plain) || explanation.test(plain) ||
+        /(?:只|先)(?:分析|考虑|说说)|\b(?:not|never|without|draft only)\b/i.test(plain)) return null;
+    const match=threadCount.exec(plain);
+    if (!match) return null;
+    const strong=/项目|对话|会话|聊天|智能体|分工|帮我|分别让|独立线程|(?:^|[,， ])(?:codex|claude|qwen|zcode|gemini|antigravity|deepseek|step code|cli)\b|\b(?:chat|conversation|agent|project)s?\b/i.test(plain);
+    const linkedWork=match.index===0 && depends.test(plain) && /(?:前[一两二三]|第[一二三四1234]|分别|最后一个)/.test(plain);
+    if ((!strong && !linkedWork) || /(?:另一个|其他)项目|(?:解释|例子|教程|如下|示例|翻译|这段话|指令是什么意思)/.test(plain) ||
+        /引用/.test(plain) && !depends.test(plain)) return null;
+    const prefix=raw.slice(0,match.index).trim().replace(/(?:请|麻烦)?(?:帮我|替我|给我)?(?:在(?:当前|这个|本)项目下)?$/,'').replace(/[，,。 ]+$/,'');
+    const tail=raw.slice(match.index+match[0].length).trim();
+    // A trailing "open two chats" can be normalized losslessly. Never
+    // reorder a quoted string, a compound workflow or a pasted transcript.
+    if (raw===plain && prefix && /^[。.!！]?$/.test(tail)) {
+      const reordered=commandIntent(match[0]+'，'+prefix);
+      if (reordered?.tasks && !reordered.unresolved)
+        return {...reordered,...constraints(plain),confirm:true};
+    }
+    return reviewOnly(0,{...limits(plain),brief:raw});
+  }
+  return {parse,plan,limits,agents};
 })();
 if (typeof module !== 'undefined') module.exports = CognixProjectThreadIntent;

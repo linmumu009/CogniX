@@ -20,7 +20,7 @@ const {StorageCache} = require('./storage-cache.cjs');
 const {LibraryStore} = require('./library.cjs');
 const {ProjectStore} = require('./projects.cjs');
 const {checkThreadStart,projectThreadRun} = require('./project-threads.cjs');
-const {cancelBatch,waitForPredecessors} = require('./project-thread-batches.cjs');
+const {cancelBatch,waitForPredecessors,replyInputs} = require('./project-thread-batches.cjs');
 const {ThreadWorkspaces} = require('./project-thread-workspaces.cjs');
 const {placement} = require('./project-thread-placement.cjs');
 const threadPlan = require('./project-thread-plan.cjs');
@@ -711,6 +711,7 @@ function installHandlers() {
   workbench('review',(cwd,op,chatId) => reviews.action(cwd,chatId,op));
   withWindow('threads:placement',(entry,action,input)=>placement({
     shared,projects,workspace,entry,privacy,store:projects.threadWorkspaces,terminals,artifacts,dialog,shell,t:shellText,
+    providers,catalog:threadCatalog,detected:()=>lastDetection?.items || [],
   },action,input));
   handle('run:cancel-batch',input=>cancelBatch({shared,runs},input));
   withWindow('run:reserve', async (entry, request) => {
@@ -898,12 +899,13 @@ function installHandlers() {
   });
   handle('providers:info', () => ({templates:providerTemplates, protocols, compatibility:supportedProtocols}));
   const compatibleHarnesses = row => Object.keys(supportedProtocols).filter(id => supportsConnection(id,row));
-  handle('providers:list', async () => {
+  async function threadCatalog() {
     const [local, {accounts,active}] = await Promise.all([providers.list(), chatgpt.list()]);
     return [...local.map(row => ({...row,kind:'api',authMethod:'api-key',authState:row.hasKey ? 'key-saved' : 'no-key',
       catalogState:'ready',harnesses:compatibleHarnesses(row)})),
       ...accounts.map(row => ({...row,active:row.id === active})),...qwenAccount.list()];
-  });
+  }
+  handle('providers:list',threadCatalog);
   handle('providers:probe', (url,protocol) => providers.probe(url,protocol));
   handle('providers:preview', (url, protocol, model) => {
     const endpoints = providerEndpoints(url, protocol, model);
@@ -1081,7 +1083,7 @@ function installHandlers() {
       const delegated=Boolean(lease?.threadGroup || lease?.threadSource);
       if (delegated && !privacy.prefs.internalThreads) throw new Error('项目线程协作已关闭。');
       const intent=!delegated && threadIntent.parse(instruction);
-      if (intent?.action==='create' && (chat?.projectId || intent.distinct || intent.include?.length || intent.exclude?.length || intent.unresolved))
+      if (intent?.action==='create' && (chat?.projectId || intent.suggest || intent.distinct || intent.include?.length || intent.exclude?.length || intent.unresolved))
         throw new Error('请从项目输入框或「新建线程」发起协作。未转交终端执行。');
       if (lease?.threadGroup || lease?.threadSource) {
         if (lease.started) throw new Error('此线程任务已提交，请勿重复发送。');
@@ -1337,6 +1339,11 @@ function installHandlers() {
         if (lease.threadSource) {
           if (!privacy.prefs.internalThreads || !privacy.prefs.historyEnabled) throw new Error('项目线程协作已关闭。');
           checkThreadStart(shared.current.chats.find(c=>c.id===chat.id),lease,request,initialReplyId);
+          if (lease.inputs?.length) {
+            const extra=replyInputs(shared.current,lease,connection?.modelInfo,system.prefs,request.prompt,paths.english);
+            request={...request,prompt:request.prompt+extra};
+            validateRun(request);
+          }
         }
         if (threadReport) {
           // No awaits between revalidating the group and handing it to the CLI.

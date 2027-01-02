@@ -97,24 +97,36 @@ async function reselect(win,submit,task,key='') {
   await expect(submit).toBeEnabled();
 }
 
-async function review(win,tasks) {
-  await win.locator('#projectThreadShortcut').click();
-  await win.locator('#threadCount').selectOption(String(tasks.length));
+async function review(win,tasks,planner) {
   const same=tasks.every(t=>t.harness===tasks[0].harness);
-  if (same) {
-    await expect(win.locator('#threadDistinct')).not.toBeChecked();
-    await win.locator('#threadRoute').selectOption(tasks[0].harness);
-  } else await win.locator('#threadDistinct').check();
-  await win.locator('#threadMode button').last().click();
+  if (planner) {
+    await win.locator('#prompt').fill('/team 新开'+tasks.length+'个线程，用不同智能体，最后一人核对第一人的答复');
+    await win.locator('#prompt').press('Enter');
+    await expect(win.locator('#threadAdvisorModel option:checked')).toContainText('Split '+planner+' / ');
+    await win.locator('#threadGenerate').click();
+    await expect(win.locator('#threadFrom'+(tasks.length-1)+'-1')).toBeChecked();
+  } else {
+    await win.locator('#projectThreadShortcut').click();
+    await win.locator('#threadCount').selectOption(String(tasks.length));
+    if (same) {
+      await expect(win.locator('#threadDistinct')).not.toBeChecked();
+      await win.locator('#threadRoute').selectOption(tasks[0].harness);
+    } else await win.locator('#threadDistinct').check();
+    await win.locator('#threadMode button').last().click();
+  }
   for (const [index,{id,harness,fields}] of tasks.entries()) {
     const key=index || '';
-    if (!same) await win.locator('#threadRoute'+key).selectOption(harness);
+    if (planner) await expect(win.locator('#threadRoute'+key)).toHaveValue(harness);
+    else if (!same) await win.locator('#threadRoute'+key).selectOption(harness);
     const prefix='Split '+id+' / ';
     const model=win.locator('#threadModel'+key);
     if (same) await pickModel(model,id);
     await expect(model.locator('option:checked')).toContainText(prefix);
-    await win.locator('.thread-card').nth(index).locator('summary').click();
-    for (const [field,text] of Object.entries(fields)) await win.locator('#thread'+field+key).fill(text);
+    if (!planner) await win.locator('.thread-card').nth(index).locator('summary').click();
+    for (const [field,text] of Object.entries(fields)) {
+      if (planner && field!=='Material') await expect(win.locator('#thread'+field+key)).toHaveValue(text);
+      else await win.locator('#thread'+field+key).fill(text);
+    }
   }
   const place=win.locator('#threadPlacement');
   await expect(place).toHaveValue('copy');
@@ -181,7 +193,25 @@ async function exercise(win,projectId,gateways,[parent,...ids],reject=false) {
   await win.keyboard.press('Escape');
   await expect(submit).toBeHidden();
   assert.deepEqual(counts(),before);
-  const mode=await review(win,tasks);
+  const planned=!reject && !ids[1].endsWith('-second');
+  if (planned) {
+    gateways[parent].planOnce(input=>{
+      const spec=input.tools[0],name=spec.name || spec.function?.name || spec.functionDeclarations?.[0].name;
+      const prompt=input.input || input.messages?.[0]?.content || input.contents[0].parts[0].text;
+      const data=JSON.parse(prompt.split('\n').at(-1));
+      assert.equal(name,'cognix_propose_plan');
+      assert.equal(data.constraints.count,tasks.length);
+      assert.ok(data.constraints.distinct);
+      assert.doesNotMatch(prompt,/127\.0\.0\.1|split-|fixture-[a-f0-9]{8}-/);
+      return {name,args:{tasks:tasks.map(({harness,fields},i)=>({
+        route:data.list_models.find(r=>r.agent===harness).route,
+        prompt:fields.Prompt,role:fields.Role,deliverable:fields.Deliverable,
+        ...(i===tasks.length-1 && {after:[1]}),
+      }))}};
+    });
+    before[parent]++;
+  }
+  const mode=await review(win,tasks,planned ? parent : undefined);
   if (ids[1]==='codex-second') {
     const firstModel=await win.locator('#threadModel').inputValue();
     // Repeat the stale review, including hiding and restoring the second
@@ -217,6 +247,8 @@ async function exercise(win,projectId,gateways,[parent,...ids],reject=false) {
     assert.ok(after[id]>before[id]);
     expected[id]=id===failed?after[id]:before[id]+1;
     verifyBrief(gateways[id].requests.slice(before[id]),task,tasks);
+    if (planned) assert.equal(JSON.stringify(gateways[id].requests.at(-1)).includes('COGNIX-OK-'+ids[0]+'-END'),
+      index===tasks.length-1,'Only the approved dependent may receive the first reply');
     await expect(win.locator('#sidebar [data-chat-id="'+r.id+'"]').first()).toBeVisible();
   }
   assert.deepEqual(after,expected,'An unrelated provider was called or a task was duplicated');
@@ -271,7 +303,7 @@ async function exercise(win,projectId,gateways,[parent,...ids],reject=false) {
     assert.ok(gateway.routes.every(route=>route.authorized));
     assert.ok(!report.includes(gateway.apiKey));
   }
-  console.log('PASS',parent,'→',ids.join(', '),mode,failed?'retry only '+failed:'summary only');
+  console.log('PASS',parent,'→',ids.join(', '),mode,failed?'retry only '+failed:planned?'planned + dependent + summary':'summary only');
 }
 
 async function verifyProfile(builds,plan,dir) {

@@ -279,6 +279,8 @@ const CognixConversationTurn = (() => {
     if (event.type === 'delta') {reply.text += event.text; reply.note = '';}
     if (event.type === 'status') {
       reply.note = event.text;
+      if (reply.threadBatch?.approved?.advice && event.threadSuggestion && !reply.threadSuggestion)
+        reply.threadSuggestion=event.threadSuggestion;
       if (reply.threadLinks && typeof event.threadWaitTimedOut === 'boolean') {
         if (event.threadWaitTimedOut) reply.threadWaitTimedOut = true;
         else delete reply.threadWaitTimedOut;

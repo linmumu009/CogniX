@@ -8,7 +8,7 @@ const {createInteractions} = require('./codex-interaction.cjs');
 const {researchEvent} = require('../native/events.cjs');
 const {cumulativeUsage,codexSnapshot} = require('../native/turn-usage.cjs');
 const {pageTool,readBrowserTool} = require('./research-browser-tool.cjs');
-const {projectTools,codexProjectTools,codexProjectResult} = require('./cli-project-threads.cjs');
+const {projectToolName,codexProjectTools,codexProjectResult} = require('./cli-project-threads.cjs');
 const {codexPermissions} = require('./codex-permissions.cjs');
 const {offerPrediction} = require('./codex-prediction.cjs');
 
@@ -127,7 +127,7 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
     if (!message || typeof message !== 'object' || Array.isArray(message)) return unknown(undefined,'frame');
     if (message.method && message.id != null) {
       const p = message.params;
-      if (message.method === 'item/tool/call' && projectTools.some(tool=>tool.name === p?.tool)) {
+      if (message.method === 'item/tool/call' && projectToolName(p?.tool)) {
         // A resumed thread can remember a tool name. The capability always
         // comes from this live desktop turn, never from the saved declaration.
         const accepted = Boolean(threadTools && turnRequested && turnId && !terminal && !prediction &&

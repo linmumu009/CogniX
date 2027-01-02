@@ -158,16 +158,44 @@ window.CognixProjectThreadUI = (() => {
         if (!targetChatId && choices.length>1) route.add(new Option(t('请选择','Choose…'),''));
         for (const item of choices) route.add(new Option([item.name,item.model].filter(Boolean).join(' · '),item.id));
         route.value=targetChatId || (choices.length===1 ? choices[0].id : '');
+        route.disabled=Boolean(intent.draftedFor);
         prompt=CognixThreadEditor.field(fields,t('追问内容','Follow-up message'),'threadPrompt','textarea');
         prompt.rows=4;
         prompt.value=intent.prompt || '';
+        if (intent.draftedFor) {
+          const usage=Number.isSafeInteger(intent.proposalTokens) ?
+            t('本次规划 {n} token。','Planning used {n} tokens. ',{n:intent.proposalTokens.toLocaleString()}) : '';
+          fields.append(element('p','modal-note',usage+t('请核对内容，只有点「发送追问」才会发送。','Check the draft before sending.')));
+        }
         prompt.dataset.modalFocus='';
         prompt.setAttribute('aria-describedby','threadSendHelp');
       } else editor=CognixThreadEditor.create({chat,choices,intent,fields,refresh});
       const planner=!follow && CognixThreadPlan.create({fields,actions,submit,refresh,previous:intent.priorPlan});
+      if (!follow && !intent.merge && !intent.operation && !intent.resumeStep) {
+        const advise=button(intent.advisor ? t('修订分工','Revise plan') : t('智能分工','Plan a team'),'thread-new',()=>{
+          if (busy) return;
+          const current=selected();
+          if (current?.id!==sourceId || core().snapshot(current)!==snapshot || location(current)!==originalLocation)
+            return unavailable();
+          const draft={...editor.reviewOptions(),priorPlan:planner.previous};
+          window.CognixThreadAdvisor.open(current,{...intent,brief:intent.advisor?.brief ?? intent.brief ??
+            intent.originalText ?? draft.tasks[0]?.prompt},draft);
+        });
+        advise.id='threadSuggest';
+        project.append(advise);
+        if (intent.advisor) {
+          const {tokens,planner:route}=intent.advisor;
+          const usage=Number.isSafeInteger(tokens) ? t('本次规划 {n} token','Planning used {n} tokens',{n:tokens.toLocaleString()}) :
+            t('未返回规划用量','Planning usage unavailable');
+          const info=element('details','thread-options thread-brief-review');
+          info.append(element('summary','',t('分工要求','Brief')+' · '+route.model+' · '+usage),
+            element('p','modal-note',intent.advisor.brief));
+          fields.prepend(info);
+        }
+      }
       function read() {
         if (!follow) return editor.read();
-        const chosen=choices.find(item=>item.id===route.value);
+        const chosen=choices.find(item=>item.id===route.value && (!intent.draftedFor || item.id===intent.draftedFor));
         const issue=!chosen ? t('请选择要追问的对话。','Choose the chat for this follow-up.') :
           prompt.value.trimStart().startsWith('/') ? t('请发送普通文字，暂不转发斜杠命令。','Send plain text. Slash commands cannot be forwarded.') :
           prompt.value.length>32000 ? t('请将消息缩短至 32,000 个字符以内。','Shorten the message to 32,000 characters or fewer.') : '';
@@ -250,7 +278,7 @@ window.CognixProjectThreadUI = (() => {
             return;
           }
           if (planner?.active) settings.approved=planner.grant(current,data);
-          const ok=await core().submit(current,{...settings,originalText:intent.originalText},message=>{problem=message;},progress);
+          const ok=await core().submit(current,{...settings,originalText:intent.originalText,next:data.next},message=>{problem=message;},progress);
           if (ok && open()) closeModal();
           if (!ok && !problem && (committing || open())) problem=t('未能确认保存，请先在项目中查看。','Could not confirm the save. Check the project before retrying.');
         } catch (error) {problem=error.message;}

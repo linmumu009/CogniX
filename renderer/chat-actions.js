@@ -115,8 +115,11 @@ window.CognixChatActions = (() => {
     const add = (name,label,action) => rows.push({name,label,action});
     if (historyOn()) {
       add('aside',t('开启旁聊','Start a side chat'),() => openSideChat(chat));
-      if (window.CognixProjectThreads?.available(chat))
+      if (window.CognixProjectThreads?.available(chat)) {
         add('thread',t('新建独立线程并提问','Ask in a new thread'),() => window.CognixProjectThreadUI.compose(chat));
+        if (window.CognixPrivacy?.settings.internalThreads)
+          add('team',t('智能分工，先看方案','Plan a team before sending'),() => window.CognixThreadAdvisor.open(chat));
+      }
       add('threads',t('查看关联对话与子智能体','View linked chats and subagents'),() => window.CognixProjectThreadUI.open());
       add('tasks',t('运行记录与审批','Runs and approvals'),() => CognixTasks.open());
       add('remote',t('远程运行与按对话同步','Remote runs and chat sync'),() => window.CognixRemote.open());

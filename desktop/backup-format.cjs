@@ -160,6 +160,10 @@ function portableTask(message) {
   const prompt=str(task.prompt,32000,'线程任务');
   if (!prompt.trim() || prompt.trimStart().startsWith('/') || message.text.length>32000) fail('线程任务');
   const saved={prompt,english:task.english===true};
+  if (task.after!=null) {
+    if (!require('../renderer/project-thread-routing.js').validInputs(task.after,[1,2,3])) fail('引用任务');
+    saved.after=task.after;
+  }
   if (task.stage!=null) {
     if (!Object.hasOwn(threads.stages,task.stage)) fail('任务阶段');
     saved.stage=task.stage;

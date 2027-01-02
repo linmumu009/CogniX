@@ -12,6 +12,19 @@ window.CognixProjectThreads = (() => {
       state.chats.includes(chat));
   }
   const describe = (chat,reply) => graph.describe(state.chats,chat,reply);
+  const checkpoints=new WeakMap();
+  function nextStep(chat,reply) {
+    const next=checkpoints.get(reply);
+    if (!next || chat.id!==next.source || chat.headId!==reply.id || chat.projectId!==next.project ||
+        !available(chat) || activeIn(chat.id) || reservations.has(chat.id)) return;
+    const batch=graph.recovery(state.chats,chat,reply.id,'summary');
+    const row=batch?.rows[0];
+    if (batch?.reply!==reply || batch.rows.length!==1 || row.chat.archived || row.chatId!==next.chatId ||
+        row.replyId!==next.replyId || row.status!=='done' || row.fromReplyId) return;
+    return {resumeStep:true,requirePlan:true,reviewed:true,count:1,previous:reply.id,placement:'copy',
+      include:[next.harness],modelKeys:[next.modelKey],tasks:[next.task],
+      ...(next.input && {previousInputs:[[{slot:1,chatId:row.chatId,replyId:row.replyId}]]})};
+  }
   // Only pin an exact return position for this visit. Opening a sidebar row
   // or extending/changing the branch should use that branch's latest link.
   let anchor;
@@ -111,7 +124,7 @@ window.CognixProjectThreads = (() => {
     const intent = CognixProjectThreadIntent.parse(text);
     if (!intent) return false;
     if (!chat.projectId || chat.sideChat || chat.draftAssistant) {
-      if (!intent.distinct && !intent.include?.length && !intent.exclude?.length && !intent.unresolved) return false;
+      if (!intent.suggest && !intent.distinct && !intent.include?.length && !intent.exclude?.length && !intent.unresolved) return false;
       notice(t('请在普通项目对话中分配智能体。','Choose agents from a regular project chat.'));
       return true;
     }
@@ -135,6 +148,10 @@ window.CognixProjectThreads = (() => {
     const known = linked && new Set(chat.messages.flatMap(m => !m.inherited && Array.isArray(m.threadLinks) ?
       m.threadLinks.map(link => link?.chatId) : []));
     const data = {...intent,originalText:text};
+    if (intent.suggest) {
+      window.CognixThreadAdvisor.open(chat,data);
+      return true;
+    }
     if (intent.confirm || chat.threadWorkspace || intent.count !== 1 || (intent.harness && intent.harness !== chat.harness) ||
         (linked && (dest.length !== 1 || known.size !== 1 || !known.has(dest[0].id) || needsFollowupReview(dest[0]) ||
           !CognixStateSync.equal(turnRoute(dest[0]),turnRoute(chat))))) {
@@ -185,7 +202,7 @@ window.CognixProjectThreads = (() => {
   }
 
   async function submit(chat,{prompt,originalText,harness,harnesses,exclude=[],targetChatId,count=1,direct=false,
-    tasks,modelKeys,split=false,operation,previous,placement,base,merge,approved},onError,reviewProgress) {
+    tasks,modelKeys,split=false,independent=false,operation,previous,placement,base,merge,approved,summary:goal,next},onError,reviewProgress) {
     const reject = message => {
       if (onError) onError(message);
       else notice(message,{tone:'error'});
@@ -214,7 +231,7 @@ window.CognixProjectThreads = (() => {
     if (targetChatId && !target) return reject(changed());
     const agents = harnesses || Array(count).fill(target?.harness || harness || chat.harness);
     if (!Array.isArray(agents) || agents.length!==count ||
-        harnesses && (target || !operation && new Set(agents).size!==count) || agents.some(id=>exclude.includes(id)) ||
+        harnesses && (target || !operation && !(independent && approved) && new Set(agents).size!==count) || agents.some(id=>exclude.includes(id)) ||
         (modelKeys && (!Array.isArray(modelKeys) || modelKeys.length!==count)) ||
         (plan && plan.replace.some((row,i)=>row.reply.harness!==agents[i]))) return reject(changed());
     const routes=[];
@@ -251,7 +268,8 @@ window.CognixProjectThreads = (() => {
       target ? t('向关联对话追问','Ask the linked chat') :
       t('在此项目新建独立线程并提问','Ask in a new project thread')+(count > 1 ? ' × '+count : ''))+
       (split ? '\n'+items.map(brief).join('\n') :
-        ' · '+[...new Set(agents)].map(id=>provider(id).name).join(' / ')+'\n'+graph.taskText(items[0],english,{summary:true}));
+        ' · '+[...new Set(agents)].map(id=>provider(id).name).join(' / ')+'\n'+graph.taskText(items[0],english,{summary:true}))+
+      (approved && goal ? '\n\n'+t('原对话的汇总要求','Instructions for the original chat')+'\n'+goal : '');
     source.links = graph.combine(plan,children.map(link));
     source.batch = {...(placement && {placement}),...(split && {split:true}),
       ...(approved && {approved:approved.meta}),
@@ -319,6 +337,8 @@ window.CognixProjectThreads = (() => {
         const id = item.runId, chatId = item.chatId;
         const reply = state.chats.find(c => c.id === chatId).messages.find(m => m.id === item.replyId);
         runningTurns.set(id,{id,chatId,reply,sessionId:item.request.sessionId});
+        if (item===source && next && approved?.meta?.total===2 && children.length===1)
+          checkpoints.set(reply,{...next,...link(children[0]),source:chat.id,project:chat.projectId});
         pendingForks.delete(chatId);
       }
       for (const item of jobs) {
@@ -347,5 +367,5 @@ window.CognixProjectThreads = (() => {
       syncSend();
     }
   }
-  return {available,targets,describe,origin,enter,choices,snapshot,approval,needsFollowupReview,submit,intercept,workspace,providerLabel};
+  return {available,targets,describe,origin,enter,choices,snapshot,approval,needsFollowupReview,submit,intercept,workspace,providerLabel,nextStep};
 })();

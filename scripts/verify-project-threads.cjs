@@ -81,11 +81,16 @@ function installFixture() {
     };
     qa.pending.set(request.runId,{finish,emit});
     if (parent) {
-      void paths.projectThreadTools.call('cognix_wait_threads',{timeoutMs:0}).then(result => {
+      void paths.projectThreadTools.call('cognix_wait_threads',{timeoutMs:0}).then(async result => {
         if (result.status !== 'completed') return finish('error');
+        if (paths.projectThreadTools.advice) {
+          const draft=await paths.projectThreadTools.call('cognix_draft_followup',{
+            chatId:result.threads[1].chatId,prompt:'请核对第二份数据的年份。'});
+          if (draft.status!=='drafted') return finish('error');
+        }
         finish('done','已核对 '+result.threads.length+' 条关联回复');
       });
-    } else if (!request.prompt.includes('[hold]')) {
+    } else if (!request.prompt.includes('[hold]') && request.prompt!=='起草产业研究提纲，标注数据来源') {
       setImmediate(()=>finish(request.prompt === '[error]' ? 'error' : 'done','来自目标的回答 '+request.chatId));
     }
     return {closed,stop:async()=>finish('cancelled')};
@@ -157,6 +162,11 @@ async function verify() {
         await save(true);
         return c.id;
       },{projectId,harness});
+    }
+    if (process.argv.includes('--advisor')) {
+      await require('./verify-project-advisor.cjs')({app,win,expect,source,runLog,stateOf,complete,finish,profile});
+      assert.deepEqual(errors,[]);
+      return;
     }
     if (process.argv.includes('--rewind')) {
       await require('./verify-workspace-rewind.cjs')({app,win,expect,source,runLog,stateOf,complete,profile});

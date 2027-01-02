@@ -60,6 +60,7 @@ jobs:
         run: |
           node --test desktop/client-*.test.cjs desktop/{artifacts,artifact-delivery,chat-vault,projects,workspace-git,workspace-files,turn-file-actions}.test.cjs
           node scripts/verify-project-threads.cjs --batch-controls
+          node scripts/verify-project-threads.cjs --advisor
           node --test desktop/{workspace-rewind,workspace-review,workspace-tool-events,zcode-rewind}.test.cjs
           node scripts/verify-project-threads.cjs --rewind
           node scripts/verify-artifact-delivery.cjs
@@ -134,6 +135,7 @@ jobs:
         run: |
           node --test desktop/project-thread*.test.cjs desktop/client-*.test.cjs desktop/artifact*.test.cjs desktop/{shared-conversations,desktop-ipc}.test.cjs
           node scripts/verify-project-threads.cjs --batch-controls
+          node scripts/verify-project-threads.cjs --advisor
           node --test desktop/{workspace-rewind,workspace-review,workspace-tool-events,zcode-rewind}.test.cjs
           node scripts/verify-project-threads.cjs --rewind
           node scripts/verify-project-thread-ui.cjs

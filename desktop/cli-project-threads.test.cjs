@@ -40,6 +40,22 @@ test('only a verified interactive parent with a host grant may advertise project
     assert.ok(claudeProjectTools({...options,harnessVersion},request));
 });
 
+test('a draft tool is absent by default and cannot return a send receipt',async()=>{
+  const draft='cognix_draft_followup';
+  const params={chatId:row.chatId,prompt:row.prompt};
+  let calls=0;
+  const host=access(async()=>{calls++;return {status:'drafted',threads:[row]};});
+  assert.ok(!codexProjectTools(options,request).some(t=>t.name===draft));
+  assert.ok((await callProjectTool(host,draft,params,'call',active)).error);
+  assert.equal(calls,0);
+  host.advice=true;
+  assert.ok(codexProjectTools({...options,projectThreadTools:host},request).some(t=>t.name===draft));
+  assert.equal((await callProjectTool(host,draft,params,'call',active)).status,'drafted');
+  assert.ok((await callProjectTool(host,'cognix_send_to_thread',params,'call',active)).error);
+  host.call=()=>({status:'accepted',threads:[row]});
+  assert.ok((await callProjectTool(host,draft,params,'call',active)).error);
+});
+
 test('reject injected fields, foreign targets, failed responses and expired grants',async ()=>{
   let count=0;
   const host=access(async()=>{count++;return receipt(row);});
@@ -185,7 +201,9 @@ function codex(t,patch,input) {
 
 test('Codex registers alongside the page tool but rejects stale declarations and foreign calls',async t=>{
   const io=codex(t,{codexVersion:'0.117.0',browserTool:{}});
-  assert.equal(io.registration.length,5);
+  assert.equal(io.registration.length,1+projectTools.length);
+  for (const name of ['cognix_list_agents','cognix_list_models','cognix_get_artifacts'])
+    assert.ok(io.registration.some(spec=>spec.name===name));
   for (const patch of [{threadId:'elsewhere'},{turnId:'other'},{namespace:'plugin'}]) {
     io.invoke(patch);await flush();assert.equal(io.sent.at(-1).result.success,false);
   }

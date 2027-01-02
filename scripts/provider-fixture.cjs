@@ -13,6 +13,7 @@ async function startProviderFixture(protocol = 'openai-responses', apiVersion = 
   const routes = [];
   let failCatalog = false;
   let rejectGenerations = false;
+  let nextPlan;
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url,'http://localhost');
     const pathname = url.pathname;
@@ -39,7 +40,8 @@ async function startProviderFixture(protocol = 'openai-responses', apiVersion = 
     }
     const target = {'openai-chat':'/v1/chat/completions','openai-responses':'/v1/responses',
       'anthropic-messages':'/v1/messages',gemini:'/'+apiVersion+'/models/'+defaultModel+':streamGenerateContent'}[protocol];
-    if (req.method !== 'POST' || pathname !== target) {
+    const planning=nextPlan && pathname===target.replace(/:streamGenerateContent$/,':generateContent');
+    if (req.method !== 'POST' || pathname !== target && !planning) {
       res.writeHead(404).end(); return;
     }
     try {
@@ -49,6 +51,19 @@ async function startProviderFixture(protocol = 'openai-responses', apiVersion = 
       const model = protocol === 'gemini' ? defaultModel : input.model;
       if (!models.has(model)) { res.writeHead(400).end(); return; }
       const count = requests.push(input);
+      if (planning) {
+        const handler=nextPlan;
+        nextPlan=undefined;
+        const {name,args}=handler(input);
+        const call={name,arguments:JSON.stringify(args)};
+        const result=protocol==='openai-chat' ? {choices:[{message:{tool_calls:[{type:'function',function:call}]}}]} :
+          protocol==='openai-responses' ? {output:[{type:'function_call',...call}]} :
+          protocol==='gemini' ? {candidates:[{content:{parts:[{functionCall:{name,args}}]}}]} :
+          {content:[{type:'tool_use',name,input:args}]};
+        res.writeHead(200,{'content-type':'application/json'});
+        res.end(JSON.stringify(result));
+        return;
+      }
       // Reject actual generation attempts, not account checks or the model
       // catalogue. A CLI may repeat a rejected request before returning.
       if (rejectGenerations) {
@@ -143,6 +158,7 @@ async function startProviderFixture(protocol = 'openai-responses', apiVersion = 
   const url=await listenForFetch(server);
   return {baseUrl:url+'/'+apiVersion, apiKey, model:defaultModel, requests,routes,
     allowModel(id) { models.add(id); },
+    planOnce(handler) { nextPlan=handler; },
     failNextCatalog() {failCatalog = true;},
     rejectGenerations(value) {rejectGenerations = value === true;},
     close() { server.closeAllConnections(); return new Promise(resolve => server.close(resolve)); }};

@@ -19,14 +19,17 @@ function delegation(projectId,runId,create,prompt='Who are you?',text='Child ans
     {id,role:'assistant',status:'pending',pendingRunId:runId,threadLinks:[target]},
   ]};
   const question={id:randomUUID(),role:'user',text:prompt,threadSource:{chatId:sourceId,replyId:id}};
-  const linked={id:chatId,projectId,messages:[question,
-    {id:replyId,parentId:question.id,role:'assistant',status:'done',text},
+  const linked={id:chatId,projectId,headId:replyId,messages:[question,
+    {id:replyId,parentId:question.id,role:'assistant',status:'done',text,
+      harness:'qwen',providerId:'private-connection',model:'fixture-child',artifacts:[{evidence:'reported',path:'private-file'}]},
     {id:randomUUID(),role:'assistant',status:'done',text:'UNRELATED-TURN'},
   ]};
-  const lease={runId,threadGroup:{replyId:id,targets:[target]}};
+  const drafts=[];
+  const lease={runId,threadGroup:{replyId:id,targets:[target]},...(create && {plan:{meta:{advice:true}}})};
   const shared={current:{chats:[source,linked]},leases:new Map([[sourceId,lease]]),observe:()=>()=>{}};
-  const run=projectThreadRun({sourceId,lease,shared,projectName:'Study',signal:new AbortController().signal,allowed:()=>true});
-  return {...run,chatId,replyId,prompt,text};
+  const run=projectThreadRun({sourceId,lease,shared,projectName:'Study',signal:new AbortController().signal,allowed:()=>true,
+    emit:event=>{if (event.threadSuggestion) drafts.push(event.threadSuggestion);}});
+  return {...run,chatId,replyId,prompt,text,drafts};
 }
 
 async function isolatedPaths(library,harness,version,dir) {
@@ -52,7 +55,7 @@ async function isolatedPaths(library,harness,version,dir) {
 async function exercise(library,harness,version,create,dir) {
   const {paths,cwd}=await isolatedPaths(library,harness,version,dir);
   const project={kind:'app',projectId:randomUUID()},runId=randomUUID();
-  const {tools,chatId,replyId,prompt,text}=delegation(project.projectId,runId,create);
+  const {tools,chatId,replyId,prompt,text,drafts}=delegation(project.projectId,runId,create);
   paths.projectThreadTools=tools;
   const sessionId='sess_'+chatId;
   const sequence=harness==='zcode' ? [
@@ -63,7 +66,12 @@ async function exercise(library,harness,version,create,dir) {
     create ? {name:'cognix_create_thread',args:{prompt}} : {name:'cognix_send_to_thread',args:{chatId,prompt}},
     {name:'cognix_wait_threads',args:{timeoutMs:0}},
     {name:'cognix_read_thread',args:{chatId}},
+    {name:'cognix_list_agents',args:{}},
+    {name:'cognix_list_models',args:{}},
+    {name:'cognix_get_artifacts',args:{chatId}},
   ];
+  const draft=create && harness!=='zcode', question='Which source did you use?';
+  if (draft) sequence.push({name:'cognix_draft_followup',args:{chatId,prompt:question}});
   if (harness==='claude') for (const step of sequence) step.name='mcp__cognix__'+step.name;
   const protocol=harness==='codex'?'openai-responses':'anthropic-messages';
   const model={codex:'gpt-5.4',claude:'claude-sonnet-4-6',zcode:'deepseek-v4-flash'}[harness];
@@ -92,6 +100,8 @@ async function exercise(library,harness,version,create,dir) {
     assert.ok(gateway.routes.length && gateway.routes.every(route=>route.authorized));
     assert.ok(!JSON.stringify(events).includes(provider.apiKey));
     assert.equal(gateway.requests.length,sequence.length+1);
+    assert.deepEqual(drafts,draft?[{chatId,replyId,prompt:question}]:[]);
+    if (!draft) assert.ok(!gateway.requests[0].tools.some(t=>t.name?.endsWith('cognix_draft_followup')));
     for (const [i,step] of sequence.entries()) {
       assert.ok(gateway.requests[0].tools.some(t=>t.name===step.name),'Not registered: '+step.name);
       const input=gateway.requests[i+1];
@@ -101,6 +111,11 @@ async function exercise(library,harness,version,create,dir) {
       const output=JSON.stringify(result);
       assert.ok(output.includes(chatId) && output.includes(replyId),step.name+' receipt mismatch');
       assert.equal(output.includes(text),i===2,step.name+' unexpected reply visibility');
+      if (i===3) assert.ok(output.includes('qwen') && !output.includes('fixture-child'));
+      if (i===4) assert.ok(output.includes('fixture-child'));
+      if (i===5) assert.ok(output.includes('artifactCount'));
+      if (i===6) assert.ok(output.includes('drafted') && output.includes(question));
+      assert.doesNotMatch(output,/private-file|private-connection/);
       assert.ok(!output.includes('UNRELATED-TURN'));
     }
     if (create) {
@@ -119,7 +134,7 @@ async function exercise(library,harness,version,create,dir) {
       assert.ok(next.some(event=>event.type==='session' && event.sessionId===sessionId));
       if (index>1) {
         assert.equal(harness,'codex');
-        const stale=gateway.requests.at(-1).input.find(item=>item.call_id==='call_5' && item.type==='function_call_output');
+        const stale=gateway.requests.at(-1).input.find(item=>item.call_id==='call_'+(sequence.length+2) && item.type==='function_call_output');
         assert.ok(stale?.output.includes('outside the current user grant') && !stale.output.includes(text));
       }
     }

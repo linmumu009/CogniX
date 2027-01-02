@@ -1,6 +1,6 @@
 'use strict';
 
-const {projectTools,projectAccess,callProjectTool,identifier}=require('./cli-project-threads.cjs');
+const {toolsFor,projectAccess,callProjectTool,identifier}=require('./cli-project-threads.cjs');
 const {isDeepStrictEqual}=require('node:util');
 
 // Claude's SDK MCP requests are nested in the existing control channel. No
@@ -9,6 +9,7 @@ function claudeProjectTools(paths,request) {
   const access = projectAccess(paths,request);
   if (!access || !paths.interactiveApprovals ||
       !['2.1.345','2.1.348','2.1.352','2.1.354','2.1.358'].includes(paths.harnessVersion)) return;
+  const projectTools=toolsFor(access);
   const pending = new Map();
   // SDK control frames have no session ID of their own. Bind each invocation
   // to the matching top-level tool_use, including the approved arguments.

@@ -19,6 +19,7 @@ window.CognixThreadPlan=(()=>{
     role:t('角色','Role'),prompt:t('任务','Task'),deliverable:t('验收','Acceptance'),plannedFiles:t('拟改文件','Proposed edits'),
     files:t('材料文件','Files'),material:t('参考文字','Reference text'),placement:t('工作目录','Folder'),
     minutes:t('时限','Time limit'),recipients:t('执行范围','Selected stages'),summary:t('汇总方','Summary'),
+    after:t('引用答复','Reply inputs'),policy:t('分工要求','Constraints'),goal:t('汇总要求','Synthesis'),advice:t('追问建议','Follow-up suggestion'),
   })[k];
   const limit=minutes=>minutes ? t('{n} 分钟','{n} minutes',{n:minutes}) : t('不限时','No time limit');
   function row(label,value) {
@@ -36,17 +37,17 @@ window.CognixThreadPlan=(()=>{
       const mode=core.approval(route,readOnly ? {mode:'deepseek-read-only'} : parent);
       if (parent.invalid || mode.invalid) throw Error(t('无法保留当前权限，请重新核对。','Cannot preserve permissions. Review the plan again.'));
       return {...settingsOf(route,mode),text:graph.taskText(task,english),
-        slot:planner.slots[i],files:task.files || [],stage:task.stage || 'task'};
+        slot:planner.slots[i],files:task.files || [],stage:task.stage || 'task',after:task.after};
     });
     return {revision,headId:chat.headId,total:planner.total,minutes:planner.minutes,
       placement:settings.placement || '',base:settings.base,source:settingsOf(chat,parent),items,
-      operation:settings.operation,previous:settings.previous};
+      policy:settings.policy,goal:settings.summary,advice:settings.advice,operation:settings.operation,previous:settings.previous};
   }
 
   function changes(before,after) {
     if (!before) return [];
     const list=[];
-    for (const k of ['placement','minutes','recipients','summary'])
+    for (const k of ['placement','minutes','recipients','summary','policy','goal','advice'])
       if (before[k]!==after[k]) list.push(name(k));
     for (const step of after.rows) {
       const old=before.rows.find(r=>r.slot===step.slot);
@@ -58,11 +59,11 @@ window.CognixThreadPlan=(()=>{
   }
   function snapshot(spec,tasks,versions) {
     return {placement:JSON.stringify([spec.placement,spec.base]),minutes:spec.minutes,
-      recipients:JSON.stringify([spec.total,spec.items.map(item=>item.slot)]),summary:JSON.stringify(spec.source),
+      recipients:JSON.stringify([spec.total,spec.items.map(item=>item.slot)]),summary:JSON.stringify(spec.source),policy:JSON.stringify(spec.policy),goal:spec.goal,advice:spec.advice,
       rows:spec.items.map((item,i)=>({
         slot:item.slot,route:JSON.stringify([routeSettings(item),item.version,item.channel]),mode:item.mode,stage:item.stage,
         role:tasks[i].role,prompt:tasks[i].prompt,deliverable:tasks[i].deliverable,plannedFiles:tasks[i].plannedFiles,
-        files:JSON.stringify([item.files,versions[i]]),material:tasks[i].material,
+        files:JSON.stringify([item.files,versions[i]]),material:tasks[i].material,after:JSON.stringify(item.after),
       }))};
   }
   function create({fields,submit,actions,refresh,previous}) {
@@ -115,6 +116,19 @@ window.CognixThreadPlan=(()=>{
       const placement=fields.querySelector('#threadPlacement').selectedOptions[0].textContent;
       view.append(row(name('placement'),[placement,spec.base].filter(Boolean).join(' · ')),
         row(name('minutes'),limit(spec.minutes)),row(name('summary'),caption(spec.source)));
+      if (spec.goal) view.append(row(name('goal'),spec.goal));
+      if (spec.advice) view.append(row(name('advice'),t('汇总方可拟一条草稿，不会自动发送','The summary may draft one question. You decide whether to send it.')));
+      const policy=spec.policy || {};
+      const requirements=[policy.distinct && t('不同智能体','Different agents'),policy.sameAgent && t('相同智能体','Same agent'),
+        policy.isolated && t('独立作答，不共享答复','Independent tasks without reply sharing'),
+        policy.firstOnly && t('只执行第一步','First step only'),
+        policy.modelRule && (policy.modelRule==='same' ? t('相同模型 ID','Same model ID') : t('不同模型 ID','Different model IDs')),
+        policy.providerRule && (policy.providerRule==='same' ? t('相同供应商','Same provider') : t('不同供应商','Different providers'))].filter(Boolean);
+      if (requirements.length) view.append(row(name('policy'),requirements.join(' · ')));
+      if (spec.items.some(item=>item.after?.length))
+        view.append(element('p','modal-note thread-warning',t(
+          '引用会把指定线程的答复文字发送给接收方，可能包含材料摘录。每条最多 8,000 个字符。上游失败或无文字时不会启动接收方。',
+          'Linked reply text, including possible input excerpts, goes to the indicated recipients (up to 8,000 characters each). A failed or textless prerequisite blocks its recipient.')));
       if (spec.items.length!==spec.total) {
         const omitted=Array.from({length:spec.total},(_,i)=>i+1).filter(i=>!data.planner.slots.includes(i));
         view.append(element('p','modal-note thread-warning',
@@ -127,6 +141,7 @@ window.CognixThreadPlan=(()=>{
           element('span','',caption(item)));
         const text=element('div','thread-plan-text',task.prompt);
         card.append(top,text);
+        if (item.after?.length) card.append(row(name('after'),item.after.map(s=>'#'+s).join(' · ')));
         if (task.role) card.append(row(name('role'),task.role));
         card.append(row(name('plannedFiles'),task.plannedFiles || (item.stage==='research' ?
           t('要求不写入','No writes requested') : t('未指定','Unspecified'))));

@@ -19,11 +19,15 @@ def natural(value):
     return type(value) is int and value >= 0
 
 
-def meter(call, model, cap, key):
+def meter(call, model, cap, key, *, frozen=False):
     r = call["reply"]
     require(natural(call["us"]) and all(natural(r[k]) for k in FIELDS if k in r),
             key + " invalid meter")
     error = r.get("error", "")
+    if error == "timeout":
+        require(frozen and set(r) == {"error", "ms"} and 179000 <= r["ms"] < 200000
+                and call["us"] >= (r["ms"] - 5) * 1000, key + " unverified timeout")
+        return None
     if re.fullmatch(r"http-[1-5]\d\d", error):
         require(error not in ("http-401", "http-403") and set(r) <= {"ms", "error"},
                 key + " invalid HTTP receipt")
@@ -97,7 +101,7 @@ def check_event(e, tool, data, files, p, sources, kind, key):
             key + " public gate")
 
 
-def verify(path, uid, arm, model, p, sources, shared=None):
+def verify(path, uid, arm, model, p, sources, shared=None, *, frozen=frozenset()):
     """Derive the next allowed phase, request and end state from the registered arm."""
     require(path["id"] == uid, uid + " path id")
     calls, events, tools = path["calls"], path["events"], path["tools"]
@@ -127,7 +131,7 @@ def verify(path, uid, arm, model, p, sources, shared=None):
         c = calls[i]
         require(c["phase"] == phase and natural(c["limit"]) and c["limit"] == cap and
                 c["request"] == digest(q), key + " phase, limit or request digest")
-        spent = meter(c, model, cap, key)
+        spent = meter(c, model, cap, key, frozen=(uid, i) in frozen)
         funds = 0 if spent is None else funds - spent
         count += 1
         data, issue = parse(c["reply"], phase, p)

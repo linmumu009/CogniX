@@ -2,7 +2,7 @@
 
 [采集前约定](PROTOCOL.md) · [登记摘要](batch/seal.json) · [历史变更](work/README.md) · [资料与调用者](investigation/README.md) · [评分规则](judge/README.md)
 
-[揭盲前复核办法](AUDIT.md) · [附加修复检查](extension/README.md) · [调查读数复核](shadow/README.md) · [预算分析](budget.py)
+[揭盲前复核办法](AUDIT.md) · [附加修复检查](extension/README.md) · [调查读数复核](shadow/README.md) · [预算分析](budget.py) · [中断与恢复](RECOVERY.md)
 
 本实验把[单循环架构](../minimal/README.md)用于获得授权的开源模块片段和受控 JS 副本。保留上游版本、许可与必要移植说明，不代表整个仓库的构建或线上验收。
 

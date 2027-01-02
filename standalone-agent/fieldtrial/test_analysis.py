@@ -55,6 +55,19 @@ def row(key, arm, ok, delivery=True):
 
 
 class TestStatistics(TestCase):
+    def test_note_and_probe_are_not_repairs(self):
+        from .analysis import retried_after_check
+
+        broken = {"kind": "check", "fixable": True}
+        for phase in ("optional", "decision"):
+            path = {"calls": [{"phase": phase}, {}], "events": [broken]}
+            self.assertTrue(retried_after_check(path))
+            self.assertFalse(retried_after_check(dict(path, events=[{"kind": "read"}, broken])))
+            self.assertFalse(retried_after_check(dict(path, events=[dict(broken, fixable=False)])))
+        self.assertFalse(
+            retried_after_check({"calls": [{"phase": "note"}, {}], "events": [broken]})
+        )
+
     def test_same_repository_is_one_flip(self):
         rows = [
             dict(

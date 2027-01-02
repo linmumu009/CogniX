@@ -5,6 +5,7 @@ from datetime import datetime
 from discovery.record import digest
 from ..contract import schedule
 from .controls import control
+from .stops import check_stops
 from .trace import T, display, natural, require, verify
 
 MODELS = ("qwen4-max", "deepseek-v4.1-flash-1214")
@@ -79,9 +80,10 @@ def total(rows):
     return dict(n=len(rows), cost=cost, **{k: sum(r[k] for r in rows) for k in FLAGS})
 
 
-def recompute(seal, archive, scores, calibration, scoring, tasks, sources, spec):
+def recompute(seal, archive, scores, calibration, scoring, tasks, sources, spec, *, stops=()):
     """The published analysis is deliberately not an argument."""
     wall = registration(seal, archive)
+    frozen, pauses = check_stops(archive, stops)
     ready = [k for k, (p, q) in tasks.items()
              if q["expected"] == "submit" and p["files"] == q["reference"]]
     require(len(ready) == 1 and ready[0].startswith("b"), "registered unchanged delivery task")
@@ -104,13 +106,13 @@ def recompute(seal, archive, scores, calibration, scoring, tasks, sources, spec)
         branches, heads = {}, {}
         if prefix is not None:
             require(tools.keys() == p["sources"].keys(), gid + " sources")
-            common = verify(prefix, gid, "prefix", model, p, tools)
+            common = verify(prefix, gid, "prefix", model, p, tools, frozen=frozen)
             shared.update(common)
             physical.update(common)
             models[model].update(common)
         for i, (plan, path) in enumerate(zip(g["rows"], record["rows"], strict=True), 1):
             uid, arm = plan["id"], plan["arm"]
-            local = verify(path, uid, arm, model, p, tools, prefix)
+            local = verify(path, uid, arm, model, p, tools, prefix, frozen=frozen)
             expense = local + common
             require(expense["output"] <= T, uid + " branch output")
             physical.update(local)
@@ -159,7 +161,8 @@ def recompute(seal, archive, scores, calibration, scoring, tasks, sources, spec)
     checked = dict(registered=digest(seal), archive=digest(archive), grades=digest(scoring),
                    physical=display(physical), shared=display(shared), wall_seconds=wall,
                    per_model={m: display(c) for m, c in models.items()}, panels=panels, rows=rows)
-    return checked, dict(first_registered=first, logical=display(logical), controls=controls)
+    return checked, dict(first_registered=first, logical=display(logical), controls=controls,
+                         stops=pauses)
 
 
 def compare(actual, expected, location="analysis"):

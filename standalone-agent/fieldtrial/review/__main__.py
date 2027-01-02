@@ -26,7 +26,14 @@ def run(root, detail=False):
     tools, spec = (registered("investigation/" + k + ".json") for k in ("tools", "authority"))
     records, scores, calibration, scoring = (load(base / (k + ".json")) for k in
                                              ("records", "scores", "calibration", "scoring"))
-    expected, extra = recompute(seal, records, scores, calibration, scoring, tasks, tools, spec)
+    stops = []
+    for path in sorted((base / "stops").glob("*.json")):
+        stop = load(path)
+        require(type(stop["count"]) is int and path.name == f"{stop['count']:03d}.json",
+                "pause filename")
+        stops.append(stop)
+    expected, extra = recompute(seal, records, scores, calibration, scoring, tasks, tools, spec,
+                                stops=stops)
     compare(load(base / "analysis.json"), expected)
     if not detail:
         del extra["controls"]["detail"], expected["rows"]

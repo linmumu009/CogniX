@@ -2,6 +2,8 @@
 
 ## 独立智能体 · 2027-01-02
 
+- 保存工程盲测[中断时的 174 笔登记](standalone-agent/fieldtrial/batch/stops/174.json)及[恢复说明](standalone-agent/fieldtrial/RECOVERY.md)。保留超时未交，不重发、不给未知用量补零，按原额度继续独立路径。揭盲前修正把准备后的首次提交误计作修复重试的辅助统计。
+
 - 揭盲前补充[离线复核办法](standalone-agent/fieldtrial/AUDIT.md)，包括 84 项修复压力检查、151 个固定合法输入、调查来源对照、相同请求的重复波动与分段输出上限核算。与事前登记和主成绩分开。
 
 - 采集前锁定[真实工程原型 01](standalone-agent/fieldtrial/PROTOCOL.md)的委托、执行、匿名验收与[分组摘要](standalone-agent/fieldtrial/batch/seal.json)。登记 6 道历史修复、6 道调查与 4 道独立校准题。对两种解释器复验 566 项判定，以模拟连接跑通 344 个请求位置、176 条路径和中断后对账。实验只写临时副本和本批记录。

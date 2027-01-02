@@ -54,6 +54,17 @@ def cost(calls, tools):
     return result
 
 
+def retried_after_check(path):
+    calls, events = path["calls"], path["events"]
+    return bool(
+        len(calls) == 2
+        and calls[0]["phase"] in ("decision", "optional")
+        and events
+        and events[0]["kind"] == "check"
+        and events[0]["fixable"]
+    )
+
+
 def split(records, schedule, grades, extra, shadows):
     out = []
     for g, group in zip(schedule, records, strict=True):
@@ -79,7 +90,7 @@ def split(records, schedule, grades, extra, shadows):
             shadow = shadows.get(key)
             check((panel == "a") == bool(ext) and (panel == "b") == bool(shadow), "lost supplement")
             note_fail = bool(local and local[0]["phase"] == "note" and local[0]["issue"])
-            retry = bool(len(local) == 2 and r["events"] and r["events"][0]["kind"] == "check")
+            retry = retried_after_check(r)
             prefix = shared["reason"] if shared else ""
             row = dict(
                 id=key,

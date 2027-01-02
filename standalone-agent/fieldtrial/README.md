@@ -2,6 +2,8 @@
 
 [采集前约定](PROTOCOL.md) · [登记摘要](batch/seal.json) · [历史变更](work/README.md) · [资料与调用者](investigation/README.md) · [评分规则](judge/README.md)
 
+[揭盲前复核办法](AUDIT.md) · [附加修复检查](extension/README.md) · [调查读数复核](shadow/README.md) · [预算分析](budget.py)
+
 本实验把[单循环架构](../minimal/README.md)用于获得授权的开源模块片段和受控 JS 副本。保留上游版本、许可与必要移植说明，不代表整个仓库的构建或线上验收。
 
 - [任务与提示](contract.py)只取可见清单。A 组直接、失败后再修、自由准备和指定计划使用一致的交付接口。B 组在同一次模型调查后，分别用完整工具对话、最近一条回执或单独的观察记录继续。

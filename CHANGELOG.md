@@ -2,6 +2,8 @@
 
 ## 独立智能体 · 2027-01-02
 
+- 封存试验 03 的[原始行动与回执](standalone-agent/feedbacktrial/batch/records.json)和[匿名验收摘要](standalone-agent/feedbacktrial/batch/scoring.json)。共 487 次请求，均有用量回执，含 42 次输出达到上限。已在新副本重放并匿名评分 552 个终点，剩余 233 次作废。
+
 - 采样期间、揭盲之前固定[未测输入与成本补充复核](standalone-agent/feedbacktrial/SENSITIVITY.md)。沿用采样前已有的 6,400 个输入，剔除本路径已测点，检查修复能否推广。独立计时和盲查询问均单列。
 
 - 封存[试验 03 的独立校准](standalone-agent/feedbacktrial/batch/calibration.json)。两个桌面部署共计 18 次请求，三种模式均通过公开校准，两部署各三份 none 回执的推理计量均为零。依照采集前约定，正式对照选用默认与 none。

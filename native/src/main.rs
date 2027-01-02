@@ -30,16 +30,22 @@ fn quote(value: &str) -> String {
     out
 }
 
+// Catalog refresh shares a 25 s bridge deadline. CLI adapters which already
+// run --help (up to 16 s) only get a short second probe. For the other three
+// --version is the only process, including on a cold system PATH lookup.
+fn version_probe_policy(id: &str, catalog: bool, source: &str) -> (bool, u64) {
+    let version_only = catalog && matches!(id, "codex" | "stepcode" | "qwen");
+    let require_live = version_only && !matches!(source, "系统 PATH" | "本机 npm");
+    (require_live, if version_only { 16 } else { 4 })
+}
+
 fn probe_entry(id: &str, catalog: bool) -> String {
     let program = match discovery::resolve(id) {
         Ok(program) => program,
         Err(reason) => return format!(r#"{{"id":"{id}","available":false,"detail":{}}}"#, quote(&reason)),
     };
-    // The other three adapters already run a real capability check. When
-    // refreshing the catalog, a stale manifest alone cannot prove these start.
-    let check_version = catalog && matches!(id, "codex" | "stepcode" | "qwen")
-        && !matches!(program.source, "系统 PATH" | "本机 npm");
-    let live_version = if check_version { discovery::version_output(&program, 16) } else { None };
+    let (check_version, version_seconds) = version_probe_policy(id, catalog, program.source);
+    let live_version = if check_version { discovery::version_output(&program, version_seconds) } else { None };
     let status = if check_version && live_version.is_none() {
         Err("当前 CLI 无法启动或返回版本，请重新安装后检测。".to_owned())
     } else { discovery::readiness(id, &program) };
@@ -57,7 +63,7 @@ fn probe_entry(id: &str, catalog: bool) -> String {
         let _ = write!(item, r#","version":{}"#, quote(&version));
     } else if let Some(manifest) = &program.manifest {
         let _ = write!(item, r#","versionManifest":{}"#, quote(&manifest.to_string_lossy()));
-    } else if let Some(version) = (!check_version).then(|| discovery::version_output(&program, 4)).flatten() {
+    } else if let Some(version) = (!check_version).then(|| discovery::version_output(&program, version_seconds)).flatten() {
         let _ = write!(item, r#","version":{}"#, quote(&version));
     }
     item.push('}');
@@ -704,6 +710,22 @@ fn codex_app_server(mode: &str) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn catalog_allows_cold_version_probes_without_trusting_external_tools() {
+        for id in ["codex", "stepcode", "qwen"] {
+            assert_eq!(version_probe_policy(id, true, "随应用安装"), (true, 16));
+            for source in ["系统 PATH", "本机 npm"] {
+                assert_eq!(version_probe_policy(id, true, source), (false, 16));
+            }
+        }
+        for id in ["claude", "deepseek", "gemini", "antigravity", "zcode"] {
+            assert_eq!(version_probe_policy(id, true, "系统 PATH"), (false, 4));
+        }
+        for id in discovery::IDS {
+            assert_eq!(version_probe_policy(id, false, "随应用安装"), (false, 4));
+        }
+    }
 
     #[test]
     fn project_probe_checks_only_the_participants_once() {

@@ -1313,6 +1313,6 @@ const CognixTasks = (() => {
       if (document.activeElement === document.body || $('taskDialog').contains(document.activeElement)) current?.focus({preventScroll:true});
     });
   }
-  return {wire,composer,open,openGoal,sync,syncRequest,requestPrefill,clearRequests,waiting,status,pendingLabel,respond,responseState,supportsGoals,goalOperation,renderActivity,renderChanges,changeSummary,subagents,agentIcon,agentCount};
+  return {wire,composer,open,openGoal,sync,syncRequest,requestPrefill,clearRequests,waiting,status,pendingLabel,respond,responseState,supportsGoals,goalOperation,renderActivity,renderChanges,changeSummary,subagents,agentIcon,agentCount,duration};
 })();
 window.CognixTasks = CognixTasks;

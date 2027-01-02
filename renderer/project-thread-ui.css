@@ -70,6 +70,25 @@
 .thread-commands:not(:empty) {border-top:1px solid var(--line);padding-top:4px;margin-top:4px;gap:4px}
 .thread-commands .thread-new {color:var(--ink)}
 .thread-commands .thread-stop-all {color:var(--danger-fg)}
+.thread-usage {padding:4px var(--menu-pad-x) 0;color:var(--muted);font-size:var(--type-caption);line-height:1.55;
+  border-top:1px solid var(--line);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.thread-usage summary {display:flex;align-items:center;gap:4px;min-height:var(--menu-row);list-style:none;cursor:pointer}
+.thread-usage summary:hover {color:var(--ink)}
+.thread-usage summary svg {flex:none;width:var(--menu-check);height:var(--menu-check)}
+.thread-usage[open] summary svg {transform:rotate(90deg)}
+.thread-usage-row {display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:0 10px;color:var(--ink);
+  border-top:1px solid var(--line);padding:5px 0;margin-top:4px}
+.thread-usage small {display:block;font-size:inherit;color:var(--muted)}
+.thread-usage-note {margin:4px 0}
+.thread-rate-unit,.thread-rates label:not([hidden]) {display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.thread-rate-unit select {width:auto}
+.thread-rates {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(9rem,100%),1fr));gap:10px;padding:10px;
+  border:1px solid var(--line);border-radius:var(--control-radius);min-width:0;margin:12px 0;font-size:var(--type-control)}
+.thread-rates legend {overflow-wrap:anywhere;max-width:100%;color:var(--muted)}
+.thread-rates input[type=text] {min-width:0;width:100%}
+.thread-rate-toggle,.thread-rates output {grid-column:1/-1}
+.thread-rate-toggle {font-size:var(--type-caption);color:var(--muted)}
+.thread-estimate-total {font-weight:550;font-variant-numeric:tabular-nums}
 .thread-delivery {display:flex;align-items:baseline;padding:9px var(--menu-pad-x);gap:10px;cursor:pointer;
   overflow-wrap:anywhere;font-size:var(--type-control);border-radius:var(--control-radius)}
 .thread-delivery:hover {background:var(--work-hover)}

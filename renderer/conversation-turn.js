@@ -78,7 +78,7 @@ const CognixConversationTurn = (() => {
     reply.status = event.type;
     if (at !== undefined) reply.finishedAt = at;
     if (event.type === 'done' && event.nativeTurnId) reply.nativeTurnId = event.nativeTurnId;
-    const usage = event.type === 'done' && normalizeUsage(event.usage);
+    const usage = normalizeUsage(event.usage);
     if (usage) reply.usage = usage;
     delete reply.pendingRunId; delete reply.runApprovalMode; delete reply.liveModes; delete reply.threadWaitTimedOut;
     delete reply.canSteer; delete reply.canFollowUp; delete reply.nativeQueue; delete reply.controlImages; delete reply.desktopQueue;
@@ -284,6 +284,10 @@ const CognixConversationTurn = (() => {
       }
     }
     if (event.type === 'capabilities') {
+      if (reply.threadRunId && isCount(event.threadLaunchedAt)) {
+        reply.threadLaunchedAt ??= event.threadLaunchedAt;
+        return {reply,activity:true,saveNow:true};
+      }
       if (event.liveModes) reply.liveModes = event.liveModes;
       if (event.activeMode) reply.runApprovalMode = event.activeMode;
       if (typeof event.steer === 'boolean') reply.canSteer = event.steer;

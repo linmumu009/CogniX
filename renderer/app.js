@@ -2125,6 +2125,9 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
     // A project dispatch validates every route first and reserves the entire
     // group in one host transaction. Do not mutate any chat before that point.
     if (thread) {
+      // Keep the attempt identity after pendingRunId is cleared. Waiting for
+      // peers (or for a serial slot) is not itself a model invocation.
+      reply.threadRunId=id;
       if (thread.source) {
         question.threadSource = thread.source;
         if (approvalMode==='deepseek-read-only') question.threadReadOnly=true;

@@ -383,7 +383,8 @@ window.CognixProjectThreadUI = (() => {
     }
     controls ||= controlsFor(chat);
     const actions=CognixThreadActions.controls(chat,message,links,controls.busy);
-    paint(host,[controls.id,controls.busy,message.status,message.threadWaitTimedOut,links,links.map(controls.follow),actions],() => {
+    const usage=CognixThreadUsage.task(state.chats,chat,message,readable);
+    paint(host,[controls.id,controls.busy,message.status,message.threadWaitTimedOut,links,links.map(controls.follow),actions,usage],() => {
       host.setAttribute('aria-label',t('关联对话','Linked chats'));
       const header = button('','thread-panel-link',() => open());
       header.append(CognixIcon('layers'),element('span','',t('关联对话','Linked chats')),CognixIcon('chevron-right'));
@@ -396,7 +397,8 @@ window.CognixProjectThreadUI = (() => {
       }
       header.setAttribute('aria-controls','workspaceDialog');
       const [totals,commands]=CognixThreadActions.bar(chat,message,actions,action);
-      return [action(header,'panel'),totals,...links.map(link => result(controls,link)),commands];
+      return [action(header,'panel'),totals,...links.map(link => result(controls,link)),
+        ...CognixThreadUsageUI.render(usage,message.id,action),commands];
     });
   }
 

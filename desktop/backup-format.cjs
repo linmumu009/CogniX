@@ -5,6 +5,7 @@ const path = require('node:path');
 const {validateAttachment,maxFileBytes,isBinaryAttachment} = require('./files.cjs');
 const {sourceURL} = require('./artifacts.cjs');
 const threads = require('../renderer/project-thread-state.js');
+const {normalizeUsage}=require('../renderer/conversation-turn.js');
 
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const fail = label => {throw new Error('备份内容无效：'+label);};
@@ -215,6 +216,13 @@ function cleanChat(c, images, legacy) {
       if (!m.inherited && message.status === 'done' && ['helpful','unhelpful'].includes(m.feedback)) message.feedback = m.feedback;
       if (m.privacyContextReset === true) message.privacyContextReset = true;
       message.harness = harness(m.harness || c.harness);
+      // Numeric snapshots only. Never restore a live lease or a billing identity.
+      const usage=normalizeUsage(m.usage);
+      if (usage) message.usage=usage;
+      if (m.threadRunId && !m.inherited) {
+        message.threadRunId=id(m.threadRunId);
+        if (m.threadLaunchedAt!=null) message.threadLaunchedAt=num(m.threadLaunchedAt,'threadLaunchedAt');
+      }
       for (const key of ['note','contextNote','artifactNote','model']) if (m[key]) message[key] = str(m[key],65536,key);
       if (m.providerName && !accountLabel(m)) message.providerName = str(m.providerName,65536,'providerName');
       if (m.remoteHostLabel) message.remoteHostLabel = str(m.remoteHostLabel,80,'远程主机名称');

@@ -122,6 +122,34 @@ async function verify() {
     await expect(locator('.thread-receipt')).toContainText('你是谁？');
     await expect(locator('.thread-receipt')).not.toContainText('另一个问题');
     await fit();await shot('wide');
+    await win.evaluate(()=>{
+      Object.assign(selected().messages[1],{providerId:'rates-fixture',providerName:'测试网关',
+        usage:{turn:{total:300,input:200,output:100,cacheRead:80,cacheWrite:10},session:{total:9000}}});
+      CognixProjectThreadUI.sync();
+    });
+    const usage=locator('.thread-usage');
+    await expect(usage.locator('summary')).toContainText('300 token · 1 次未上报');
+    await usage.locator('summary').press('Enter');
+    await expect(usage).toContainText('缓存读取 80');
+    await expect(usage).not.toContainText('9,000');
+    await fit();await shot('task-usage');
+    await usage.getByRole('button',{name:'按 API 单价试算费用'}).click();
+    await locator('.thread-rates input[type=text]').nth(0).fill('2');
+    await locator('.thread-rates input[type=text]').nth(1).fill('3');
+    await expect(locator('.thread-estimate-total')).toContainText('1/2 次 · CNY 0.0007');
+    await locator('.thread-rate-toggle input').check();
+    await expect(locator('.thread-estimate-total')).toContainText('暂无可计算');
+    await locator('.thread-rates input[type=text]').nth(2).fill('1');
+    await locator('.thread-rates input[type=text]').nth(3).fill('4');
+    await expect(locator('.thread-estimate-total')).toContainText('1/2 次 · CNY 0.00064');
+    await shot('task-rate');
+    await win.keyboard.press('Escape');
+    await expect(locator('#modal')).toBeHidden();
+    await usage.locator('summary').press('Enter');
+    await win.evaluate(()=>{
+      for (const key of ['providerId','providerName','usage']) delete selected().messages[1][key];
+      CognixProjectThreadUI.sync();
+    });
     const preview=locator('.thread-preview');
     await expect(preview.locator('p')).toBeHidden();
     await preview.locator('summary').press('Enter');

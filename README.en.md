@@ -18,6 +18,8 @@ CogniX is a desktop workspace for coding, writing, and research on Windows and m
 
 **Development preview · Unreleased** · Assign a different brief and model to each thread. Use separate file copies or Git worktrees. Retry only failed assignments, redo a summary or combine selected file versions in a new folder. [Assignments and recovery](docs/project-thread-batches.md) · [Working folders](docs/project-thread-workspaces.md) · [Delivery history](docs/artifact-delivery.md) · [Update sources and activation](docs/client-update-sources.md) (Chinese)
 
+Expand **Task usage** to see reported tokens, missing reports and runtime across assignments, retries and summaries. Enter the applicable API prices for a cost estimate.
+
 **System icons** · Open **Desktop settings → Appearance and reading → System icon appearance** to match CogniX (default), follow the system, or choose a fixed light or dark icon for the Windows taskbar and tray or the Mac Dock. The macOS menu bar symbol adapts to its background. Windows may retain the original icon on pinned shortcuts.
 
 While a task runs, use your send shortcut to queue up to 20 follow-ups. Edit, reorder or restore them above the composer. Supported versions of Codex, Step Code, Claude Code, Qwen Code 0.x, ZCode, DeepSeek Harness and Antigravity also let you **Steer** the current task. Gemini CLI queues follow-ups for the next turn. If a message shows **Not delivered**, restore it to your draft or queue it as a follow-up. [Versions and delivery conditions for eight agents (Chinese)](docs/agent-queue-audit.md)

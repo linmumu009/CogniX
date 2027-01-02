@@ -1301,6 +1301,7 @@ function installHandlers() {
           validateRun(request);
           threadReport = null;
         }
+        if (delegated) emit({type:'capabilities',threadLaunchedAt:Date.now()});
         child = launchTurn({...paths,loadImage:image => state.loadImage(image),
           onTransportReady:() => receive({type:'capabilities',desktopQueue:true})},request,cwd,receive,connection);
       }

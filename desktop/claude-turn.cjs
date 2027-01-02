@@ -246,9 +246,12 @@ function launchClaudeTurn({paths,request,cwd,emit,blocks,provider},killTree) {
       if (request.compact && !compacted) return fail('Claude Code 未确认压缩完成。');
       if (!gotText) emitText(request.compact ? '已压缩 Claude Code 上下文。' : frame.result);
       if (!gotText) return fail('Claude Code 已结束，未返回助手文本。');
-      const {input_tokens:input,output_tokens:output}=frame.usage || {};
-      const usage=Number.isSafeInteger(input) && Number.isSafeInteger(output) && input>=0 && output>=0 ?
-        {turn:{input,output,total:input+output}}:undefined;
+      // Messages reports uncached input separately from cache creation/read.
+      const {input_tokens:uncached,output_tokens:output,cache_read_input_tokens:cacheRead,
+        cache_creation_input_tokens:cacheWrite}=frame.usage || {};
+      const input=uncached+(cacheRead ?? 0)+(cacheWrite ?? 0);
+      const usage=[uncached,output,cacheRead ?? 0,cacheWrite ?? 0,input+output].every(n=>Number.isSafeInteger(n) && n>=0) ?
+        {turn:{input,output,total:input+output,...(cacheRead!=null && {cacheRead}),...(cacheWrite!=null && {cacheWrite})}}:undefined;
       const done={type:'done',...(nativeTurnId && !request.compact && {nativeTurnId}),...(usage && {usage})};
       if (!predict || sensitive) return finish(done);
       // Closing the input lets Claude drain its optional post-result event and

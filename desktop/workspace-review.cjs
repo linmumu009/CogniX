@@ -8,6 +8,8 @@ const {structuredPatch} = require('diff');
 const {relativeFile,identity} = require('./artifacts.cjs');
 const {installedProgram} = require('./workspace-git.cjs');
 const {workspacePath} = require('./workspace-files.cjs');
+const checkpoints = require('./workspace-checkpoints.cjs');
+const {WorkspaceRewind,route} = require('./workspace-rewind.cjs');
 
 const exec = promisify(execFile);
 const maxFiles = 64, maxFileBytes = 128 * 1024, maxPatch = 64000;
@@ -55,7 +57,17 @@ async function gitState(cwd) {
   let root;
   try {root = (await git(cwd,['rev-parse','--show-toplevel'])).toString().trimEnd();}
   catch (error) {
-    return {rows:new Map(),note:error.code === 'ENOENT' || error.message.includes('找不到程序') ? '本机未找到 Git。' :
+    const unavailable=error.code === 'ENOENT' || error.message.includes('找不到程序');
+    // An ordinary documents folder does not require Git. Without Git never
+    // assume a repo, worktree, or folder under an unreadable ancestor is safe.
+    if (unavailable) {
+      for (let dir=cwd; ;dir=path.dirname(dir)) {
+        try {await fs.lstat(path.join(dir,'.git'));break;}
+        catch (e) {if (e.code!=='ENOENT') break;}
+        if (dir===path.dirname(dir)) return {rows:new Map(),note:''};
+      }
+    }
+    return {rows:new Map(),note:unavailable ? '本机未找到 Git。' :
       String(error.stderr).includes('not a git repository') ? '' : 'Git 状态不可读。'};
   }
   const prefix = path.relative(root,cwd).split(path.sep).join('/');
@@ -64,9 +76,10 @@ async function gitState(cwd) {
     state.head = (await git(cwd,['rev-parse','--verify','HEAD'])).toString().trim();
   } catch {state.head = null;}
   try {
-    const raw = await git(root,['status','--porcelain=v2','-z','--no-renames','--ignore-submodules=all','--untracked-files=all','--',prefix || '.']);
+    const raw = await git(root,['status','--porcelain=v2','--branch','-z','--no-renames','--ignore-submodules=all','--untracked-files=all','--',prefix || '.']);
     for (const record of raw.toString('utf8').split('\0')) {
       if (!record) continue;
+      if (record.startsWith('# branch.head ')) {state.branch=record.slice(14);continue;}
       // With rename detection off there is exactly one NUL-terminated path.
       const fields = record.split(' '), type = fields[0];
       const at = type === '?' ? 1 : type === '1' ? 8 : type === 'u' ? 10 : -1;
@@ -116,8 +129,9 @@ class WorkspaceReviews {
         PRIMARY KEY(run,path,section,position)
       );
       UPDATE workspace_reviews SET outcome='interrupted' WHERE outcome='running';`);
+    this.rewind=new WorkspaceRewind(this.db,gitState);
   }
-  async begin(cwd,{runId,chatId,harness}) {
+  async begin(cwd,{runId,chatId,harness},context) {
     const turn = {id:runId,cwd,reports:new Map(),patchBytes:0,overlap:false};
     for (const peer of this.active.values()) if (inside(peer.cwd,cwd) || inside(cwd,peer.cwd)) {
       turn.overlap = peer.overlap = true;
@@ -125,6 +139,13 @@ class WorkspaceReviews {
     this.active.set(runId,turn);
     try {
       const before = turn.before = await gitState(cwd);
+      if (context?.enabled && context.replyId && context.chat?.projectId && context.chat.id===chatId &&
+          context.chat.harness===harness && !context.chat.sealed && !context.chat.historyOnly && !turn.overlap) {
+        turn.route=route(context.chat);
+        turn.replyId=context.replyId;
+        turn.generation=this.rewind.generation;
+        turn.checkpoints=await checkpoints.baseline(cwd,before,git).catch(()=>null);
+      }
       const prior = [...before.rows.values()];
       turn.texts = new Map();
       // Read dirty worktree contents before the harness starts. Clean tracked
@@ -137,8 +158,12 @@ class WorkspaceReviews {
       return turn;
     } catch (error) {this.active.delete(runId);throw error;}
   }
+  beforeWrite(turn,filename) {
+    if (turn?.checkpoints) checkpoints.beforeWrite(turn,relative(turn.cwd,filename));
+  }
   report(turn,event) {
     const name = relative(turn.cwd,event.path);
+    checkpoints.report(turn,event,name);
     if (!name || excluded.test(name)) return;
     if (turn.reports.size >= maxFiles && !turn.reports.has(name)) {turn.body.limited=true;return;}
     const patches = turn.reports.get(name) || [];
@@ -149,6 +174,21 @@ class WorkspaceReviews {
     }
     else turn.body.limited = true;
     turn.reports.set(name,patches);
+  }
+  observe(turn,event) {
+    if (!turn?.checkpoints) return;
+    if (checkpoints.shellStep(event)) turn.shell=true;
+    if (event.type==='session' && turn.route.harness==='zcode' && event.sessionId) {
+      const id=checkpoints.hash(event.sessionId);
+      if (turn.session && turn.session!==id) turn.checkpoints.uncertain=true;
+      turn.session=id;
+    }
+  }
+  running(cwd) {
+    return [...this.active.values()].some(turn=>inside(turn.cwd,cwd) || inside(cwd,turn.cwd));
+  }
+  overlaps(cwd,other) {
+    return Boolean(other && (inside(other,cwd) || inside(cwd,other)));
   }
   async finish(turn,observed,outcome) {
     if (!turn) return;
@@ -194,9 +234,11 @@ class WorkspaceReviews {
         body.files.push(row);
       }
       if (after.note) body.note = [body.note,after.note].filter(Boolean).join(' ');
+      try {await this.rewind.save(turn,after,outcome);} catch { /* A missing checkpoint never enables undo. */ }
     } catch {body.note = '结束时未能完整读取工作目录，已保留采集到的记录。';}
     finally {
       body.overlap = turn.overlap;
+      delete turn.checkpoints;
       this.active.delete(turn.id);
       this.db.prepare('UPDATE workspace_reviews SET outcome=?,body=? WHERE id=?').run(outcome,JSON.stringify(body),turn.id);
     }

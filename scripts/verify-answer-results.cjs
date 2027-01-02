@@ -177,6 +177,10 @@ async function verify() {
     await beforeAfter('01-file-cards-light');
     await north.press('Enter');
     await expect(pane.locator('.answer-preview-text')).toContainText('北区,12');
+    if (!beforeCards) {
+      await expect(pane.locator('.delivery-info summary')).toContainText('工具报告写入');
+      await expect(pane.locator('.delivery-tab')).toHaveCount(0);
+    }
     await expect(win.locator('#canvas')).toHaveAttribute('data-preview-mode','split');
     await beforeAfter('02-csv-split');
     await returnToMessage.press('Enter');
@@ -184,6 +188,8 @@ async function verify() {
     if (beforeCards) return;
 
     await expect(north.locator('.artifact-format')).toHaveText('CSV 表格');
+    await expect(north.locator('.artifact-evidence')).toHaveText('工具报告写入');
+    await expect(card('site-1.html').locator('.artifact-evidence')).toHaveText('本轮输出目录');
     await expect(south.locator('.artifact-card-location')).toHaveText('south');
     await expect(doc.locator('.artifact-format')).toHaveText('DOCX 文件');
     await expect(archive.locator('.artifact-format')).toHaveText('ZIP 压缩包');

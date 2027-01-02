@@ -7,7 +7,8 @@ const {version,compare} = require('./maintenance.cjs');
 const {latestRelease,downloadAsset,verifyFile,failure,suffixes,baseNames,legacyMacBase} = require('./client-release.cjs');
 
 const minute = 60000;
-const reasons = new Set(['offline','limited','unavailable','invalid','missing-asset','integrity','download','disk','install','manual','busy']);
+const invalidRelease=new Set(['signature','expired','conflict','rollback','invalid','missing-asset','manual']);
+const reasons = new Set([...invalidRelease,'offline','limited','unavailable','integrity','download','disk','install','busy']);
 function reason(error,fallback) {
   if (['ENOSPC','EDQUOT','EROFS'].includes(error?.code)) return 'disk';
   if (error?.code === 'MANUAL_UPDATE') return 'manual';
@@ -33,13 +34,34 @@ function cachedPackage(name) {
   if (match && version(match[1])) return {version:match[1],partial:Boolean(match[3]),resumable:match[3]?.length===64};
 }
 
+function matchesPackage(a,b) {
+  return a && b && a.name===b.name && a.version===b.version && a.size===b.size && a.sha256===b.sha256;
+}
+
+// A Mac update may have switched to a verified DMG after a ZIP outage.
+// Reuse only files described by this fresh release. Keep a resumed download
+// bound to its format so a background check cannot delete it in favour of ZIP.
+async function cachedTarget(target,directory) {
+  const image=target?.fallbackImage;
+  if (!image) return target;
+  for (const partial of [false,true]) for (const item of [target,image]) {
+    const name=item.name+(partial ? '.'+item.sha256+'.part' : '');
+    const file=await fs.lstat(path.join(directory,name)).catch(error=>{if (error.code!=='ENOENT') throw error;});
+    if (!file) continue;
+    if (!file.isFile() || file.nlink!==1) throw failure('manual');
+    if (!partial || file.size>0 && file.size<=item.size) return item;
+  }
+  return target;
+}
+
 // One owner for every window. A renderer may select an action and the version
 // it saw, never a package location, command, hash, file path or installation mode.
 class ClientUpdates {
   constructor({currentVersion,userData,packageDirectory,validateCache,packaged,platform=process.platform,arch=process.arch,exePath=process.execPath,
-    fetchImpl=globalThis.fetch,detect=packageKind,prepare=platformPrepare,notify=()=>{},english=()=>false,restart,migrateMacBase}) {
+    fetchImpl=globalThis.fetch,detect=packageKind,prepare=platformPrepare,notify=()=>{},english=()=>false,restart,migrateMacBase,
+    updateKeys}) {
     this.env = {currentVersion,userData,packaged,platform,arch,exePath};
-    Object.assign(this,{fetchImpl,prepare,notify,english,restart,migrateMacBase});
+    Object.assign(this,{fetchImpl,prepare,notify,english,restart,migrateMacBase,updateKeys});
     this.root = path.join(userData,'client-updates');
     // Only downloads follow the storage setting. Boot receipts, preferences
     // and the restart helper must stay accessible at the fixed profile path.
@@ -64,6 +86,11 @@ class ClientUpdates {
     await this.ensureCache();
     const saved = await this.prefs.read().catch(()=>null);
     this.autoDownload = saved?.autoDownload === true;
+    const seen=saved?.latestSeen;
+    if (typeof seen?.version==='string' && seen.version && version(seen.version)===seen.version) {
+      this.latestSeen={version:seen.version};
+      if (typeof seen.assetHash==='string' && /^[a-f0-9]{64}$/.test(seen.assetHash)) this.latestSeen.assetHash=seen.assetHash;
+    }
     this.skipped = version(saved?.skipped);
     this.paused = version(saved?.paused);
     const last=saved?.lastTransfer;
@@ -71,7 +98,8 @@ class ClientUpdates {
         ['delta','fallback','full'].includes(last.transferMode) &&
         [last.downloadedBytes,last.resumedBytes].every(value=>Number.isSafeInteger(value) && value>=0)) {
       const {sha256,transferMode,downloadedBytes,resumedBytes}=last;
-      this.lastTransfer={sha256,transferMode,downloadedBytes,resumedBytes};
+      this.lastTransfer={sha256,transferMode,downloadedBytes,resumedBytes,
+        ...(['site','github'].includes(last.downloadSource) && {downloadSource:last.downloadSource})};
     }
     const recovery = path.join(this.root,'recovery.json');
     const failed = await new JsonFile(recovery).read().catch(()=>null);
@@ -149,7 +177,7 @@ class ClientUpdates {
   snapshot() {
     const t=this.target;
     return {currentVersion:this.env.currentVersion,kind:this.kind,autoDownload:this.autoDownload,
-      ...(t && {version:t.version,notes:t.notes,size:t.size,skipped:this.skipped===t.version}),...this.state};
+      ...(t && {version:t.version,notes:t.notes,size:t.size,skipped:this.skipped===t.version}),...this.discovery,...this.state};
   }
 
   publish(next) {
@@ -160,7 +188,8 @@ class ClientUpdates {
 
   async save() {
     await this.ensureCache();
-    return this.prefs.write({autoDownload:this.autoDownload,skipped:this.skipped,paused:this.paused,lastTransfer:this.lastTransfer});
+    return this.prefs.write({autoDownload:this.autoDownload,skipped:this.skipped,paused:this.paused,
+      lastTransfer:this.lastTransfer,latestSeen:this.latestSeen});
   }
 
   async command(action,selected) {
@@ -202,7 +231,18 @@ class ClientUpdates {
     return this.snapshot();
   }
 
-  latest() { return latestRelease(this.fetchImpl,this.env.currentVersion,this.kind,this.english()); }
+  latest() {
+    return latestRelease(this.fetchImpl,this.env.currentVersion,this.kind,this.english(),{
+      keys:this.updateKeys,previous:this.latestSeen,onChecked:async ({record,source,signed})=>{
+        if (this.closed) return;
+        if (record.version!==this.latestSeen?.version || record.assetHash!==this.latestSeen?.assetHash) {
+          this.latestSeen=record;
+          await this.save();
+        }
+        this.discovery={releaseSource:source,releaseSigned:signed};
+      },
+    });
+  }
 
   async check(manual) {
     if (this.transfer || this.install || this.closed) return this.snapshot();
@@ -222,9 +262,10 @@ class ClientUpdates {
     const old = this.state, previous=this.target;
     if (this.userCheck || !this.target) this.publish({phase:'checking'});
     try {
-      const target=await this.latest();
+      const release=await this.latest();
       if (this.closed) return;
       await this.ensureCache();
+      const target=await cachedTarget(release,this.directory);
       this.failures=0;
       this.target=target;
       if (!target) {
@@ -254,8 +295,12 @@ class ClientUpdates {
       if (this.skipped!==v && this.paused!==v && this.autoDownload && !this.closed) this.startDownload();
     } catch (error) {
       this.failures++;
-      const code=reason(error,'unavailable');
-      if (['missing-asset','invalid','manual'].includes(code)) this.target=null;
+      let code=reason(error,'unavailable');
+      if (!invalidRelease.has(code) && this.target?.expiresAt && this.target.expiresAt<=Date.now()) code='expired';
+      if (invalidRelease.has(code)) {
+        this.target=null;
+        this.discovery=null;
+      }
       if (!this.userCheck && this.target && ['available','ready'].includes(old.phase)) this.publish(old);
       else this.publish({phase:'error',reason:code,retry:'check'});
     }
@@ -263,13 +308,19 @@ class ClientUpdates {
 
   statsFor(target) {
     if (this.lastTransfer?.sha256!==target.sha256) return {};
-    const {transferMode,downloadedBytes,resumedBytes}=this.lastTransfer;
-    return {transferMode,downloadedBytes,resumedBytes,downloadSize:downloadedBytes,received:target.size};
+    const {transferMode,downloadedBytes,resumedBytes,downloadSource}=this.lastTransfer;
+    return {transferMode,downloadedBytes,resumedBytes,downloadSource,downloadSize:downloadedBytes,received:target.size};
   }
 
   startDownload() {
     if (this.transfer || this.install || this.closed) return;
-    const target=this.target;
+    let target=this.target;
+    if (target.expiresAt && target.expiresAt<=Date.now()) {
+      this.target=null;
+      this.discovery=null;
+      this.publish({phase:'error',reason:'expired',retry:'check'});
+      return;
+    }
     this.skipped='';
     this.paused='';
     const controller=this.transfer=new AbortController();
@@ -280,8 +331,10 @@ class ClientUpdates {
         receipt:this.lastTransfer?.sha256,fetchImpl:this.fetchImpl,migrate:this.migrateMacBase,
         preparing:()=>this.publish({phase:'migrating',...stats})}),
       validateCache:()=>this.ensureCache(),
+      onImage:image=>{this.target=target=image;},
       progress:(received,details)=>{
-        const changed=stats.transferMode!==details.transferMode || stats.resumedBytes!==details.resumedBytes;
+        const changed=stats.transferMode!==details.transferMode || stats.resumedBytes!==details.resumedBytes ||
+          stats.downloadSource!==details.downloadSource;
         stats=details;
         if (!changed && Date.now()-last<160 && received<target.size) return;
         last=Date.now();
@@ -289,12 +342,16 @@ class ClientUpdates {
       },
       verifying:()=>this.publish({phase:'verifying',received:target.size,...stats}),
     })).then(()=>{
-      this.lastTransfer={sha256:target.sha256,transferMode:stats.transferMode,
+      this.lastTransfer={sha256:target.sha256,transferMode:stats.transferMode,downloadSource:stats.downloadSource,
         downloadedBytes:stats.downloadedBytes,resumedBytes:stats.resumedBytes};
       this.publish({phase:'ready',received:target.size,...stats});
     },error=>{
       if (controller.signal.aborted) this.publish({phase:'available'});
-      else {
+      else if (error.code==='expired') {
+        this.target=null;
+        this.discovery=null;
+        this.publish({phase:'error',reason:'expired',retry:'check'});
+      } else {
         this.paused=target.version;
         this.publish({phase:'error',reason:reason(error,'download'),retry:'download'});
       }
@@ -312,8 +369,9 @@ class ClientUpdates {
     try {
       // A release can be withdrawn or replaced after it has been downloaded.
       await this.ensureCache();
-      const fresh=await this.latest();
-      if (!fresh || fresh.sha256!==sha256 || fresh.name!==name) {
+      const release=await this.latest();
+      const fresh=[release,release?.fallbackImage].find(asset=>matchesPackage(asset,this.target));
+      if (!fresh) {
         this.target=null;
         return this.publish({phase:'error',reason:'unavailable',retry:'check'});
       }
@@ -334,6 +392,11 @@ class ClientUpdates {
       this.publish({phase:'ready',...this.statsFor(this.target)});
     } catch (error) {
       const code=reason(error,'install');
+      if (invalidRelease.has(code)) {
+        this.target=null;
+        this.discovery=null;
+        return this.publish({phase:'error',reason:code,retry:'check'});
+      }
       this.publish({phase:'error',reason:code,retry:code==='integrity'?'download':'install'});
     } finally { await prepared?.dispose?.().catch(()=>{}); }
   }

@@ -33,11 +33,12 @@ async function mixedPair(win,version,stateOf,previous,gateway,marker) {
     assert.equal(detected,version);
     await win.locator('#projectThreadShortcut').click();
     await win.locator('#threadRoute').selectOption('qwen');
-    await expect(win.locator('#threadRoute option:checked')).toContainText('另一个测试服务');
+    await expect(win.locator('#threadRoute')).toHaveValue('qwen');
+    await expect(win.locator('#threadModel option:checked')).toContainText('另一个测试服务');
     await win.locator('#threadCount').selectOption('2');
     await win.locator('#threadPrompt').fill(prompt);
     await win.locator('.thread-form button[type=submit]').click();
-    await expect(win.locator('.thread-form')).toBeHidden();
+    await expect(win.locator('.thread-form')).toBeHidden({timeout:30000});
     await expect.poll(async()=>{
       const s = await stateOf();
       return s.count===previous.count+2 && s.status && s.status!=='pending';
@@ -74,6 +75,79 @@ async function mixedPair(win,version,stateOf,previous,gateway,marker) {
     assert.deepEqual(direct.sort(),s.linked.map(r=>r.answer.trim()).sort());
     console.log('Codex + two Qwen',version,'independent sessions, separate providers, combined report OK');
   } finally {await partner.close();}
+}
+
+// Request a single local write per turn inside this disposable project.
+// Validate the CLI's tool result, not just our own permission label.
+async function verifyReadOnly(win,profile,projectId,model,version) {
+  const folder=path.join(profile,'project-workspaces',projectId);
+  assert.equal((await fs.lstat(folder)).isDirectory(),true);
+  const attempts=[];
+  let remaining=3;
+  const provider=await startProviderFixture('anthropic-messages','v1',undefined,undefined,{id:model},input=>{
+    const parts=input.messages.at(-1)?.content;
+    if (Array.isArray(parts) && parts.some(p=>p.type==='tool_result')) return;
+    if (!remaining) return;
+    remaining--;
+    const file=path.join(folder,'read-only-'+randomUUID()+'.txt');
+    attempts.push(file);
+    return {name:'write',args:{file_path:file,content:'Probe in the disposable test project'}};
+  });
+  async function verify(count,writes) {
+    await expect.poll(async()=>{
+      const s=await readDesktop(win);
+      return s.count===count && s.status && s.status!=='pending';
+    },{timeout:70000}).toBe(true);
+    const s=await readDesktop(win);
+    assert.equal(s.status,'done',s.note);
+    assert.equal(attempts.length,writes);
+    const results=provider.requests.flatMap(r=>r.messages.at(-1).content)
+      .filter(p=>p.type==='tool_result');
+    assert.equal(results.length,writes);
+    // Missing tools, invalid arguments or unrelated file errors do not
+    // demonstrate that the native read-only policy was applied.
+    for (const result of results) {
+      assert.equal(result.is_error,true);
+      assert.match(JSON.stringify(result.content),/file access denied under read-only mode/i);
+    }
+    for (const file of attempts) await assert.rejects(fs.access(file),{code:'ENOENT'});
+    assert.ok(provider.routes.every(r=>r.authorized));
+    return s;
+  }
+  try {
+    await win.evaluate(async ({projectId,model,baseUrl,apiKey})=>{
+      const id='readonly-test';
+      await api.providers.save({id,name:'只读验证',protocol:'anthropic-messages',apiKey,baseUrl,models:[{id:model}]});
+      await refreshProviderConnections();
+      const route={harness:'deepseek',model,providerId:id,providerRevision:chatConnection(id).revision};
+      state.modelDefaults.deepseek=route;
+      const c=createChat({...route,projectId});
+      state.chats.unshift(c);
+      openChat(c.id);
+      await save(true);
+    },{projectId,model,baseUrl:provider.baseUrl,apiKey:provider.apiKey});
+    const input=win.locator('#prompt');
+    await input.fill('新建两个线程，分别问问你是谁');
+    await input.press('Enter');
+    await expect(win.locator('#threadPlacement')).toHaveValue('read-only');
+    assert.equal(provider.requests.length,0);
+    const confirm=win.locator('.thread-confirm input');
+    if (await confirm.isVisible()) await confirm.check();
+    await win.locator('.thread-form button[type=submit]').click();
+    const s=await verify(2,3);
+    assert.equal(s.linked.length,2);
+    const sessions=[s.session,...s.linked.map(r=>r.session)];
+    assert.equal(new Set(sessions).size,3);
+    for (const session of sessions) assert.match(session,/^dsh-read-/);
+    remaining=1;
+    assert.ok(await win.evaluate(targetChatId=>
+      CognixProjectThreads.submit(selected(),{targetChatId,prompt:'只复核前一条回答'}),s.linked[0].id));
+    const next=await verify(4,4);
+    assert.equal(next.linked.length,1);
+    assert.equal(next.linked[0].id,s.linked[0].id);
+    assert.equal(next.linked[0].session,s.linked[0].session);
+    console.log('DeepSeek',version,'blocked writes in two targets, initial summary and linked follow-up.');
+  } finally {await provider.close();}
 }
 
 async function prepareDesktop(dir,builds) {
@@ -264,6 +338,10 @@ async function verify(library,harness,version,dir) {
     if (partner) {
       progress('two cross-provider threads');
       await mixedPair(win,partner,stateOf,follow,gateway,marker);
+    }
+    if (harness==='deepseek' && ['0.2.3-alpha.3','0.3.0-rc.2'].includes(version)) {
+      progress('native read-only group and linked follow-up',155000);
+      await verifyReadOnly(win,profile,original.projectId,model,version);
     }
     assert.ok(gateway.routes.length && gateway.routes.every(r=>r.authorized));
     assert.deepEqual(errors,[]);

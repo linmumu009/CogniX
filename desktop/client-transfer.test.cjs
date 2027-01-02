@@ -35,6 +35,30 @@ function partial(headers={}) {
   return new Response(rest,{status:206,headers:{'Content-Range':range,...headers}});
 }
 
+test('online release check compares bounded suffixes and never reads a full response',async t=>{
+  const {resumeSample}=require('../scripts/verify-update-sources.cjs');
+  const {target}=await fixture(t);
+  const asset={size:4096,name:target.name,browser_download_url:target.url};
+  const suffix=Buffer.alloc(1024,7);
+  const headers={'content-range':'bytes 3072-4095/4096','content-length':'1024'};
+  for (const mirror of [false,true]) {
+    const sample=await resumeSample(async (url,init)=>{
+      assert.equal(init.headers.Range,'bytes=3072-');
+      assert.equal(url,mirror ? 'https://cognixdesk.com/downloads/0.50.0/'+asset.name : target.url);
+      return new Response(suffix,{status:206,headers});
+    },asset,mirror);
+    assert.deepEqual(sample,suffix);
+  }
+  let cancelled=false,pulled=false;
+  const full=new ReadableStream({pull(controller){pulled=true;controller.close();},cancel(){cancelled=true;}},{highWaterMark:0});
+  await assert.rejects(resumeSample(async()=>new Response(full),asset,true),/Range not honored/);
+  assert.equal(cancelled,true);
+  assert.equal(pulled,false);
+  for (const [body,overrides] of [[Buffer.alloc(1023),{}],[Buffer.alloc(1025),{}],
+    [suffix,{'content-range':'bytes 0-1023/4096'}],[suffix,{'content-encoding':'gzip'}]])
+    await assert.rejects(resumeSample(async()=>new Response(body,{status:206,headers:{...headers,...overrides}}),asset,false));
+});
+
 test('all four package formats resume after cancellation and only request the missing bytes from the CDN',async t=>{
   const requests=[];
   const server=http.createServer((request,response)=>{
@@ -127,7 +151,7 @@ test('a complete checkpoint is verified offline and a corrupt prefix costs at mo
 
 test('reject invalid full responses and digest mismatches without leaving poisoned checkpoints',async t=>{
   const f=await fixture(t);
-  for (const response of [partial(),new Response(prefix),new Response(Buffer.alloc(size)),
+  for (const response of [partial(),new Response(null),new Response(prefix),new Response(Buffer.alloc(size)),
     new Response(Buffer.alloc(size+1)),new Response(payload,{headers:{'Content-Length':String(offset)}})]) {
     await assert.rejects(f.run({fetchImpl:()=>response}),{code:'integrity'});
     assert.deepEqual(await fs.readdir(f.directory),[]);

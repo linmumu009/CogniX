@@ -5,6 +5,7 @@ const {validateAttachment,isBinaryAttachment} = require('./files.cjs');
 const {hash,missingChatImage} = require('./backup-format.cjs');
 const {catalogFor,cleanCatalog,insertCatalog} = require('./backup-catalog.cjs');
 const {maxBody} = require('./chat-vault-crypto.cjs');
+const {captureEvidence,restoreEvidence} = require('./artifact-delivery.cjs');
 
 const {chatAttachments:filesOf} = require('./chat-attachments.cjs');
 const artifactIds=chat=>new Set(chat.messages.flatMap(m=>(m.artifacts || []).map(a=>a.id)));
@@ -42,11 +43,13 @@ function capture(stores,chat,images,stateVersion) {
     if (portableChat.sideChat?.chatId===chat.id) portableChat.sideChat.chatId=portableChat.id;
     for (const review of catalog.reviews) review.chat=portableChat.id;
   }
-  const rows={files:[],sites:[],comments:[],reviews:[],notes:[]};
+  const rows={files:[],sites:[],comments:[],reviews:[],notes:[],deliveries:[]};
   for (const id of artifactIds(chat)) {
     const file=db.prepare('SELECT * FROM turn_files WHERE id=?').get(id);
     if (!file) continue;
     rows.files.push(file);
+    const delivery=captureEvidence(db,id,chat.id);
+    if (delivery) rows.deliveries.push(delivery);
     const site=db.prepare('SELECT * FROM turn_file_sites WHERE artifact_id=?').get(id);
     if (site) rows.sites.push(site);
     if (has(db,'turn_file_comments')) rows.comments.push(...db.prepare('SELECT * FROM turn_file_comments WHERE artifactId=?').all(id));
@@ -58,7 +61,8 @@ function capture(stores,chat,images,stateVersion) {
   return {local:{chat,rows,images},portable:{format:'cognix.backup',version:1,kind:'chat',chats:[portableChat],catalog,images}};
 }
 
-function dropRows(db,files,reviews) {
+function dropRows(db,files,reviews,deliveries=[]) {
+  for (const id of deliveries) db.prepare('DELETE FROM turn_file_evidence WHERE artifactId=?').run(id);
   for (const id of files) {
     if (has(db,'turn_file_sites')) db.prepare('DELETE FROM turn_file_sites WHERE artifact_id=?').run(id);
     db.prepare('DELETE FROM turn_files WHERE id=?').run(id);
@@ -68,7 +72,10 @@ function dropRows(db,files,reviews) {
 function hideRows(db,current,chat,rows) {
   const other=new Set();
   for (const c of current.chats) if (c.id!==chat.id) for (const id of artifactIds(c)) other.add(id);
-  dropRows(db,rows.files.map(f=>f.id).filter(x=>!other.has(x)),rows.reviews.map(r=>r.id));
+  // Another branch can retain the ordinary file record. The private copy
+  // still belongs exclusively to the source chat being locked.
+  dropRows(db,rows.files.map(f=>f.id).filter(x=>!other.has(x)),rows.reviews.map(r=>r.id),
+    rows.deliveries.map(d=>d.artifactId));
 }
 
 function restoreRows(db,rows) {
@@ -82,6 +89,11 @@ function restoreRows(db,rows) {
     }
   }
   const added=new Set(files);
+  const deliveries=[];
+  for (const entry of rows.deliveries || []) {
+    restoreEvidence(db,entry);
+    deliveries.push(entry.artifactId);
+  }
   for (const s of rows.sites) if (added.has(s.artifact_id))
     db.prepare('INSERT INTO turn_file_sites(artifact_id,url) VALUES(?,?)').run(s.artifact_id,s.url);
   for (const c of rows.comments) if (added.has(c.artifactId))
@@ -93,7 +105,7 @@ function restoreRows(db,rows) {
   }
   for (const n of rows.notes) db.prepare('INSERT INTO workspace_review_notes(run,path,section,position,text) VALUES(?,?,?,?,?)')
     .run(n.run,n.path,n.section,n.position,n.text);
-  return {files,reviews};
+  return {files,reviews,deliveries};
 }
 
 // Decrypted imports are untrusted input even when the user knows a password.

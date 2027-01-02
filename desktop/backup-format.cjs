@@ -5,6 +5,7 @@ const path = require('node:path');
 const {validateAttachment,maxFileBytes,isBinaryAttachment} = require('./files.cjs');
 const {sourceURL} = require('./artifacts.cjs');
 const threads = require('../renderer/project-thread-state.js');
+const {normalizeUsage}=require('../renderer/conversation-turn.js');
 
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const fail = label => {throw new Error('备份内容无效：'+label);};
@@ -151,6 +152,32 @@ function accountLabel(message) {
     message.providerId.startsWith('chatgpt:') || !message.providerId && message.providerName.startsWith('ChatGPT · '));
 }
 
+// The original prompt includes serialized filenames and one-off excerpts.
+// Keep only the assignment a user can review before granting fresh inputs.
+// Never accept a second, hidden prompt distinct from the visible question.
+function portableTask(message) {
+  const task=record(message.threadTask,'线程分工');
+  const prompt=str(task.prompt,32000,'线程任务');
+  if (!prompt.trim() || prompt.trimStart().startsWith('/') || message.text.length>32000) fail('线程任务');
+  const saved={prompt,english:task.english===true};
+  if (task.stage!=null) {
+    if (!Object.hasOwn(threads.stages,task.stage)) fail('任务阶段');
+    saved.stage=task.stage;
+  }
+  if (task.plannedFiles!=null) str(task.plannedFiles,4096,'拟改文件');
+  for (const key of ['role','deliverable']) if (task[key]!=null) saved[key]=str(task[key],32000,'线程分工');
+  if (task.material!=null) str(task.material,32000,'任务节选');
+  if (task.files!=null) {
+    const names=array(task.files,'任务文件');
+    if (names.length>64) fail('任务文件');
+    for (const name of names) str(name,4096,'任务文件');
+  }
+  // A second export must still require new input, without any original paths.
+  if (task.files?.length || task.needsFiles===true) saved.needsFiles=true;
+  if (threads.taskText(task,saved.english)!==message.text) fail('线程分工与消息内容不一致');
+  return saved;
+}
+
 function cleanChat(c, images, legacy) {
   record(c,'聊天');
   const result = {id:id(c.id),title:str(c.title,65536,'标题'),draft:str(c.draft || '',32*1024*1024,'草稿'),harness:harness(c.harness),
@@ -158,6 +185,11 @@ function cleanChat(c, images, legacy) {
     updated:num(c.updated || 0,'更新时间'),pinned:c.pinned === true,archived:c.archived === true,
     unread:c.unread === true,group:str(c.group || '',1024,'分组'),messages:[]};
   if (c.titleCustomized === true) result.titleCustomized = true;
+  // Bindings identify a local directory, never a portable permission. Keep
+  // a tombstone even after repeated imports so execution cannot fall back to
+  // the project root, including for a single chat or a portable vault entry.
+  if (Object.hasOwn(c,'threadWorkspace'))
+    result.threadWorkspace={mode:c.threadWorkspace?.mode==='git' ? 'git' : 'copy',unavailable:true};
   if (c.branchSourceTitle) result.branchSourceTitle = str(c.branchSourceTitle,256,'分支来源');
   if (c.portableOriginId) result.portableOriginId = id(c.portableOriginId);
   if (['chat','work','codex'].includes(c.scene)) result.scene = c.scene;
@@ -173,6 +205,12 @@ function cleanChat(c, images, legacy) {
     const parentId = legacy ? result.headId : m.parentId;
     if (seen.has(mid) || (parentId !== null && !seen.has(parentId)) || !['assistant','user'].includes(m.role)) fail('消息版本树');
     const message = {id:mid,parentId,role:m.role,text:str(m.text,32*1024*1024,'消息')};
+    if (m.role==='user' && m.threadTask!=null) {
+      message.threadTask=portableTask(m);
+      message.text=threads.taskText(message.threadTask,message.threadTask.english);
+      if (!result.titleCustomized && result.title===m.text.replace(/\s+/g,' ').slice(0,40))
+        result.title=message.text.replace(/\s+/g,' ').slice(0,40);
+    }
     seen.add(mid);
     if (m.files) message.files = array(m.files,'附件名').map(name=>str(name,255,'附件名'));
     if (m.attachments) message.attachments = array(m.attachments,'附件').map(a=>attachment(a,images,true));
@@ -183,6 +221,13 @@ function cleanChat(c, images, legacy) {
       if (!m.inherited && message.status === 'done' && ['helpful','unhelpful'].includes(m.feedback)) message.feedback = m.feedback;
       if (m.privacyContextReset === true) message.privacyContextReset = true;
       message.harness = harness(m.harness || c.harness);
+      // Numeric snapshots only. Never restore a live lease or a billing identity.
+      const usage=normalizeUsage(m.usage);
+      if (usage) message.usage=usage;
+      if (m.threadRunId && !m.inherited) {
+        message.threadRunId=id(m.threadRunId);
+        if (m.threadLaunchedAt!=null) message.threadLaunchedAt=num(m.threadLaunchedAt,'threadLaunchedAt');
+      }
       for (const key of ['note','contextNote','artifactNote','model']) if (m[key]) message[key] = str(m[key],65536,key);
       if (m.providerName && !accountLabel(m)) message.providerName = str(m.providerName,65536,'providerName');
       if (m.remoteHostLabel) message.remoteHostLabel = str(m.remoteHostLabel,80,'远程主机名称');
@@ -259,6 +304,7 @@ function copyThreadLinks(raw,chats,projects) {
     const request=owner.source.messages[position(owner,message.parentId)];
     if (request?.role!=='user' || request.inherited) continue;
     for (const link of links) {
+      if (link && Object.hasOwn(link,'fromReplyId')) continue;
       const peer=peers.get(link?.chatId);
       if (!peer) continue;
       const answerAt=position(peer,link.replyId);
@@ -282,9 +328,101 @@ function copyThreadLinks(raw,chats,projects) {
       const saved=owner.chat.messages[i],reply=peer.chat.messages[answerAt];
       (saved.threadLinks ??= []).push({chatId:peer.chat.id,replyId:reply.id});
       peer.chat.messages[questionAt].threadSource={chatId:owner.chat.id,replyId:saved.id};
+      if (peer.source.messages[questionAt].threadReadOnly===true)
+        peer.chat.messages[questionAt].threadReadOnly=true;
       markInterrupted(owner.source.messages[i],saved);
       markInterrupted(peer.source.messages[answerAt],reply);
     }
+  }
+  for (const owner of peers.values()) {
+    if (!owner.source.messages.some(m=>m.threadBatch)) continue;
+    copyBatches(owner,peers,position,markInterrupted);
+  }
+}
+
+// A retry combines newly dispatched work with quotations. Reconstruct it
+// only from complete, verified batches on this exact branch. Walking the
+// version tree once avoids repeatedly searching long imported histories.
+function copyBatches(owner,peers,position,markInterrupted) {
+  const children=new Map(),active=new Map(),retried=new Set();
+  const messages=owner.chat.messages,source=owner.source.messages;
+  for (const [i,m] of messages.entries()) {
+    if (!children.has(m.parentId)) children.set(m.parentId,[]);
+    children.get(m.parentId).push(i);
+  }
+  function copy(i) {
+    const {threadBatch:batch,threadLinks:links}=source[i],saved=messages[i];
+    if (saved.role!=='assistant' || saved.inherited || !Array.isArray(links) ||
+        !links.length || links.length>4 || new Set(links.map(l=>l?.chatId)).size!==links.length) return;
+    const request=messages[position(owner,saved.parentId)];
+    if (request?.role!=='user' || request.inherited) return;
+    const meta={};
+    if (['copy','git','serial','read-only'].includes(batch?.placement)) meta.placement=batch.placement;
+    if (batch?.split===true) meta.split=true;
+    const retry=batch?.retryOf!=null,summary=batch?.summaryOf!=null;
+    const direct=saved.threadLinks || [];
+    if (!retry && !summary) {
+      if (direct.length!==links.length) return;
+    } else {
+      const previous=retry ? batch.retryOf : batch.summaryOf;
+      const at=active.get(previous), start=owner.chat.contextStart || 0;
+      if (at==null || retry && summary || at<start && i>=start ||
+          !['done','cancelled','error'].includes(source[at].status) ||
+          retry && (retried.has(previous) || messages[at].threadBatch?.summaryOf) ||
+          summary && (meta.placement || meta.split)) return;
+      const earlier=messages[at].threadLinks;
+      if (earlier.length!==links.length) return;
+      const ordered=[];
+      let completed=0,replaced=0;
+      for (const [slot,prior] of earlier.entries()) {
+        const peer=peers.get(prior.chatId),link=links[slot];
+        const replyAt=position(peer,prior.replyId),reply=peer.chat.messages[replyAt];
+        const status=threads.statusOf(reply);
+        if (peer.source.messages[replyAt].status==='pending') return;
+        if (status==='done') completed++;
+        if (retry && threads.failed({status})) {
+          const fresh=direct.find(l=>l.chatId===link?.chatId && l.replyId===link.replyId);
+          if (!fresh || earlier.some(l=>l.chatId===fresh.chatId)) return;
+          const target=peers.get(fresh.chatId);
+          const answer=target.chat.messages[position(target,fresh.replyId)];
+          if (answer.harness!==reply.harness || answer.parentId!==target.chat.messages[0].id) return;
+          ordered.push(fresh);
+          replaced++;
+        } else {
+          const fromReplyId=prior.fromReplyId || previous;
+          if (link?.chatId!==prior.chatId || link.replyId!==prior.replyId || link.fromReplyId!==fromReplyId) return;
+          ordered.push({chatId:prior.chatId,replyId:prior.replyId,fromReplyId});
+        }
+      }
+      if (retry ? !replaced : !completed) return;
+      saved.threadLinks=ordered;
+      if (retry) {meta.retryOf=previous;retried.add(previous);}
+      else meta.summaryOf=previous;
+      markInterrupted(source[i],saved);
+    }
+    const approval=batch?.approved;
+    if (!summary && Array.isArray(approval?.slots) && approval.slots.length===direct.length && direct.length &&
+        Array.isArray(approval.stages) && approval.stages.length===direct.length && approval.stages.every(s=>Object.hasOwn(threads.stages,s)) &&
+        Number.isInteger(approval.revision) && approval.revision>0 && approval.revision<=10000 &&
+        Number.isInteger(approval.total) && approval.total<=4 && [0,5,15,30,60,120].includes(approval.minutes) &&
+        approval.slots.every((n,j)=>Number.isInteger(n) && n>(approval.slots[j-1] || 0) && n<=approval.total)) {
+      const {revision,slots,total,stages,minutes}=approval;
+      meta.approved={revision,slots,total,stages,minutes};
+    }
+    if (Object.keys(meta).length) saved.threadBatch=meta;
+    active.set(saved.id,i);
+  }
+  const stack=(children.get(null) || []).map(i=>({i}));
+  while (stack.length) {
+    const {i,leave}=stack.pop(),message=messages[i];
+    if (leave) {
+      active.delete(message.id);
+      if (message.threadBatch?.retryOf) retried.delete(message.threadBatch.retryOf);
+      continue;
+    }
+    copy(i);
+    stack.push({i,leave:true});
+    for (const child of children.get(message.id) || []) stack.push({i:child});
   }
 }
 

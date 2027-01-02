@@ -7,12 +7,8 @@ const {reconstruct,maxBytes,headerSize} = require('./client-delta.cjs');
 const {randomUUID} = require('node:crypto');
 const {repository,releaseAPI,retrieve,compare,version} = require('./maintenance.cjs');
 
-const suffixes = Object.freeze({
-  installer:'win-x64-setup.exe',portable:'win-x64.zip',
-  arm64:'macos-arm64.dmg',x64:'macos-x64.dmg',
-});
-
-const macZipSuffixes=Object.freeze({arm64:'macos-arm64.zip',x64:'macos-x64.zip'});
+const {suffixes,macZipSuffixes} = require('./client-manifest.cjs');
+const {discover} = require('./client-discovery.cjs');
 
 function baseNames(kind,current) {
   if (!Object.hasOwn(suffixes,kind)) return [];
@@ -100,7 +96,7 @@ function legacyMacBase({kind,current,directory,target,receipt,fetchImpl,migrate,
   return {dmg,async prepare({base,old,signal,validateCache}) {
     signal.throwIfAborted();
     preparing();
-    const dmgSha256=receipt || await imageDigest(fetchImpl,current,kind,signal);
+    const dmgSha256=target.delta.imageSha256 || receipt || await imageDigest(fetchImpl,current,kind,signal);
     const output=base+'.'+randomUUID()+'.part';
     const convert=migrate || require('./client-mac-archive.cjs').migrateMacBase;
     await convert({dmg,dmgSha256,arch:kind,version:current,output,signal,validateCache});
@@ -122,44 +118,88 @@ function legacyMacBase({kind,current,directory,target,receipt,fetchImpl,migrate,
   }};
 }
 
-async function latestRelease(fetchImpl,current,kind,english) {
-  let response;
-  try { response = await retrieve(fetchImpl,releaseAPI); }
-  catch { throw failure('offline'); }
-  if (response.state !== 'ok') throw failure(response.state === 'limited' ? 'limited' : 'unavailable');
-  let data;
-  try { data = JSON.parse(response.text); } catch { throw failure('invalid'); }
-  return selectRelease(data,current,kind,english);
+async function latestRelease(fetchImpl,current,kind,english,{keys,previous,onChecked}={}) {
+  const {data,source,record,doc}=await discover(fetchImpl,current,kind,keys);
+  const v=version(data.tag_name);
+  if (compare(v,current)==='older' || previous && compare(v,previous.version)==='older') throw failure('rollback');
+  if (previous?.version===v && previous.assetHash && previous.assetHash!==record?.assetHash) throw failure('conflict');
+  const target=selectRelease(data,current,kind,english);
+  if (target) {
+    // Before signed publishing, the site serves the four manual installers.
+    // Never use an unsigned site response to decide which bytes to trust.
+    target.mirror=!!doc || target.name.endsWith(suffixes[kind]) ||
+      source==='github-web' && data.assets[0].mirror;
+    if (doc) target.expiresAt=doc.expiresAt;
+    target.preferSite=source==='site' || (source==='github-web' && !!data.assets[0].mirror);
+    if (Object.hasOwn(macZipSuffixes,kind) && target.name.endsWith(macZipSuffixes[kind])) {
+      // Never derive the fallback hash from the ZIP or from a website URL.
+      // Re-run the exact same package checks on the independently listed DMG.
+      try {
+        const image=selectPackage(data,current,v,suffixes[kind],english);
+        delete image.delta;
+        target.fallbackImage={...image,mirror:true,preferSite:true,...(doc && {expiresAt:doc.expiresAt})};
+      } catch (error) {
+        if (!['invalid','missing-asset'].includes(error.code)) throw error;
+      }
+    }
+    if (target.delta && doc) {
+      const patch=doc.assets.find(a=>a.name===target.name+'.from-'+current+'.delta');
+      const image=doc.assets.find(a=>a.name==='CogniX-'+v+'-'+suffixes[kind]+'.from-'+current+'.delta');
+      Object.assign(target.delta,{mirror:true,preferSite:target.preferSite,baseSha256:patch.baseSha256,
+        baseSize:patch.baseSize,imageSha256:image?.baseSha256});
+    } else if (target.delta && source==='github-web' && data.assets.some(a=>a.browser_download_url===target.delta.url && a.mirror)) {
+      target.delta.mirror=target.delta.preferSite=true;
+    }
+  }
+  await onChecked?.({record:record || {version:v},source,signed:!!doc});
+  return target;
 }
 
-async function downloadAsset({fetchImpl,target,directory,signal,progress=()=>{},verifying=()=>{},validateCache,legacyMac}) {
+async function downloadAsset({fetchImpl,target,directory,signal,progress=()=>{},verifying=()=>{},validateCache,legacyMac,onImage}) {
   const {delta,name,size}=target;
   const file=path.join(directory,name);
   const options={fetchImpl,directory,signal,validateCache};
   let spent=0;
   const download=async (asset,transferMode)=>{
-    const prior=spent;
-    const report=({received,downloadedBytes,resumedBytes})=>{
-      spent=prior+downloadedBytes;
-      const downloadSize=spent+asset.size-received;
-      progress(Math.floor(received/asset.size*size),{transferMode,downloadedBytes:spent,downloadSize,resumedBytes});
-    };
-    report({received:0,downloadedBytes:0,resumedBytes:0});
-    return transferFile({...options,target:asset,progress:report,verifying});
+    const start=spent;
+    const total=transferMode==='delta' ? size : asset.size;
+    const hasFallback=Boolean(target.fallbackImage || transferMode==='delta' && target.mirror);
+    const sources=asset.mirror ? [!!asset.preferSite,!asset.preferSite] : [false];
+    for (const [index,mirror] of sources.entries()) {
+      signal?.throwIfAborted();
+      if (target.expiresAt && target.expiresAt<=Date.now()) throw failure('expired');
+      const prior=spent;
+      const report=({received,downloadedBytes,resumedBytes})=>{
+        spent=prior+downloadedBytes;
+        const downloadSize=spent+asset.size-received;
+        // A retry on the second origin can reuse bytes transferred just now.
+        // Do not count those as pre-existing bytes as well.
+        const resumed=Math.max(0,resumedBytes-(prior-start));
+        progress(Math.floor(received/asset.size*total),{transferMode,downloadedBytes:spent,downloadSize,
+          resumedBytes:resumed,downloadSource:mirror?'site':'github'});
+      };
+      report({received:0,downloadedBytes:0,resumedBytes:0});
+      try {return await transferFile({...options,target:asset,progress:report,verifying,mirror,hasFallback});}
+      catch (error) {
+        signal?.throwIfAborted();
+        if (index+1===sources.length || !error.transferUnavailable) throw error;
+      }
+    }
   };
-  async function commit(temp) {
+  async function commit(temp,destination=file) {
     signal?.throwIfAborted();
     await validateCache?.();
-    await fs.rename(temp,file);
-    return file;
+    await fs.rename(temp,destination);
+    return destination;
   }
 
-  let fallback=false;
+  let fallback=false,transportError;
   if (delta) {
     const base=path.join(directory,delta.baseName);
     const regular=async filename=>{
-      const item=await fs.lstat(filename).catch(()=>null);
-      return item?.isFile() && item.nlink===1 && item.size>0 && item.size<=maxBytes;
+      const item=await fs.lstat(filename).catch(error=>{if (error.code!=='ENOENT') throw error;});
+      if (item && (!item.isFile() || item.nlink!==1)) throw failure('manual');
+      return item && item.size>0 && item.size<=maxBytes;
     };
     // Resume an interrupted full fallback in preference to re-fetching a bad delta.
     const canMigrate=legacyMac && await regular(legacyMac.dmg);
@@ -175,9 +215,13 @@ async function downloadAsset({fetchImpl,target,directory,signal,progress=()=>{},
         return ready;
       } catch (error) {
         signal?.throwIfAborted();
-        // Keep a usable partial on transport loss. Local I/O and cache
-        // validation errors must not trigger a second, larger transfer.
-        if (!['download','integrity','invalid','ENOENT'].includes(error.code)) throw error;
+        // Keep a partial delta on transport loss. Before any new bytes arrive,
+        // a site serving only full installers can still complete the update.
+        // A cache error must never select a different download or origin.
+        if (error.transferUnavailable) {
+          if (spent || error.code==='offline' && !target.mirror && !target.fallbackImage) throw error;
+          transportError=error.code;
+        } else if (error.code!=='integrity' && !(patch && error.code==='ENOENT')) throw error;
         fallback=true;
       } finally {
         // On cancellation or a disk error the verified patch is a complete
@@ -189,7 +233,18 @@ async function downloadAsset({fetchImpl,target,directory,signal,progress=()=>{},
       }
     }
   }
-  const temp=await download(target,fallback ? 'fallback' : 'full');
+  // A legacy GitHub-only delta may be blocked at the download CDN. Try the
+  // website first when the same full file is already trusted there.
+  const full=transportError==='offline' && !delta.mirror && target.mirror ? {...target,preferSite:true} : target;
+  let temp;
+  try {temp=await download(full,fallback ? 'fallback' : 'full');}
+  catch (error) {
+    const image=target.fallbackImage;
+    if (!image || !error.transferUnavailable || spent || fallback && !transportError) throw error;
+    signal?.throwIfAborted();
+    onImage?.(image);
+    return commit(await download(image,'fallback'),path.join(directory,image.name));
+  }
   return commit(temp);
 }
 

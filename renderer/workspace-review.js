@@ -2,6 +2,68 @@
 
 (() => {
   const outcomes = {done:'已完成',error:'失败',cancelled:'已停止',running:'运行中',interrupted:'上次中断'};
+  const reasons={
+    missing:['没有完整的本机副本，或副本已过期','Local copy missing or expired'],
+    scope:['对话版本、模型或工作目录已变化','Chat version, model or folder changed'],
+    busy:['仍有运行中的任务，或已关闭文件撤销','Work is still running or undo is off'],
+    shell:['本轮包含终端命令，无法核实所有写入','This turn ran commands with unverified writes'],
+    overlap:['有其他任务同时使用了这个目录','Another task used the same folder'],
+    index:['Git 分支、提交或暂存内容发生变化','Git branch, commit or index changed'],
+    incomplete:['运行未正常完成或记录不完整','Incomplete run or partial records'],
+    unverified:['无法核实本轮工具写入','Tool write not verified'],
+    unchanged:['没有可恢复的差异','No changes to restore'],
+    changed:['文件已更改、被替换或移走','File edited, replaced or moved'],
+    restore:['恢复原文件','Restore original'],remove:['移除本轮新增文件','Remove new file'],recreate:['恢复被删除的文件','Restore deleted file'],
+    cancelled:['已取消，未更改文件。','Cancelled. No files changed.'],
+    applied:['已撤销文件改动，对话未变。','File changes undone. The conversation is unchanged.'],
+    rolledBack:['写入未完成，已回退本次操作。请重新核对文件。','The undo could not finish and was rolled back. Check your files.'],
+    recovery:['文件发生冲突，未能完全回退。请检查下方恢复目录。','A conflict prevented a full rollback. Check the recovery folders below.'],
+    applying:['上次撤销中断。请核对文件和下方恢复目录，避免重复操作。','Undo was interrupted. Check files and recovery folders before acting.'],
+  };
+  const label=key=>uiText(...(reasons[key] || reasons.unverified));
+  function undo(api,id,signal) {
+    const box=element('section','wr-undo');
+    const result=element('div','wr-undo-result');
+    result.setAttribute('role','status');
+    const preview=button(uiText('检查能否撤销','Check undo'),'dialog-btn',()=>check());
+    const apply=button(uiText('撤销本轮文件改动…','Undo file changes…'),'dialog-btn',()=>check(token));
+    let token;
+    apply.hidden=true;
+    box.append(result,preview,apply);
+    async function check(ticket) {
+      token=undefined;
+      preview.disabled=apply.disabled=true;
+      result.replaceChildren(element('p','wb-muted',uiText('正在核对文件…','Checking files…')));
+      try {
+        const data=await api({type:ticket ? 'rewind-apply' : 'rewind-preview',runId:id,...(ticket && {token:ticket})});
+        if (signal.aborted || !box.isConnected) return;
+        result.replaceChildren();
+        if (data.reason && reasons[data.reason]) result.append(element('strong','',label(data.reason)));
+        if (!data.reason) {
+          result.append(element('strong','',data.canApply ?
+            uiText('可整批撤销，仅影响文件','All files can be undone. Chat stays unchanged.') :
+            uiText('有文件不能恢复，本轮不会写入任何文件。','Some files cannot be restored. Nothing will be written.')));
+          if (data.native) result.append(element('p','wb-muted',uiText('已核对 ZCode 原生检查点。','Verified ZCode checkpoints.')));
+          for (const row of data.rows) {
+            const line=element('div','wr-undo-row');
+            line.append(element('span','',row.path),element('span',row.reason ? 'wr-denied' : '',label(row.reason || row.action)));
+            result.append(line);
+          }
+        }
+        if (data.folders?.length) result.append(element('p','wr-denied',
+          uiText('请保留项目中的恢复目录，after 为撤销前的文件，before 为原始副本。','Keep recovery folders. “after” is the file before undo and “before” the original backup.')+'\n'+data.folders.join('\n')));
+        if (data.uncertain) result.append(element('p','wr-denied',uiText('未能保存最终记录，请先核对文件。','Final status could not be saved. Verify the files.')));
+        if (data.canApply) token=data.token;
+        preview.hidden=['applied','recovery','applying'].includes(data.reason);
+      } catch (error) {result.textContent=error.message;}
+      finally {
+        preview.disabled=apply.disabled=false;
+        apply.hidden=!token;
+        preview.textContent=uiText('重新检查','Check again');
+      }
+    }
+    return box;
+  }
   async function open(container,{context,openFile,runId,signal,diffSections,history=new Map()}) {
     const api = op => {
       const row = history.get(op.runId);
@@ -67,6 +129,7 @@
         content.append(element('p','wb-muted',running === 'running' ? uiText('本轮仍在运行，结束后刷新可查看差异。') :
           running === 'interrupted' ? uiText('上次退出时本轮尚未结束，仅保留了启动时的基线。') : uiText('本轮未记录到文件改动。')));return;
       }
+      if (!history.has(detail.id) && detail.sameDirectory) content.append(undo(api,detail.id,signal));
       const files = element('select');files.setAttribute('aria-label',uiText('选择审阅文件'));
       for (const f of detail.files) files.add(new Option(f.path+' · '+(f.reported ? uiText('工具报告写入') : uiText('来源未确认')),f.path));
       if (detail.files.some(f=>f.path===selectedFile)) files.value=selectedFile;
@@ -82,7 +145,7 @@
         else group.append(element('p','wb-muted',uiText('没有可显示的逐行补丁。')));
         content.append(group);
       }
-      if (file.unavailable) content.append(element('p','wb-muted',uiText('未取得可比较的两份文本。')));
+      if (file.unavailable) content.append(element('p','wb-muted',uiText('审阅记录中没有可供对比的文本。','No text comparison is available in this review.')));
       if (detail.sameDirectory) content.append(button(uiText('打开当前文件'),'dialog-btn',() => openFile(file.path,1)));
     }
     function drawPatch(group,file,section,patch) {

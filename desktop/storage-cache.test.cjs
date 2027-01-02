@@ -225,7 +225,7 @@ test('all four update formats use the custom package path but keep boot receipts
     const name = 'CogniX-'+v+'-'+suffix;
     const asset = {name,size:body.length,digest,state:'uploaded',browser_download_url:repository+'/releases/download/v'+v+'/'+name};
     let online=true,downloads=0,prepared;
-    const create = ()=>new ClientUpdates({userData:f.data,packageDirectory:f.paths.packages,currentVersion,packaged:true,
+    const create = ()=>new ClientUpdates({userData:f.data,updateKeys:[],packageDirectory:f.paths.packages,currentVersion,packaged:true,
       detect:async()=>kind,validateCache:()=>{if (!online) throw new Error('offline');},
       fetchImpl:async url=>{
         if (url===releaseAPI) return Response.json({tag_name:'v'+v,draft:false,prerelease:false,assets:[asset]});

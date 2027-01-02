@@ -122,6 +122,34 @@ async function verify() {
     await expect(locator('.thread-receipt')).toContainText('你是谁？');
     await expect(locator('.thread-receipt')).not.toContainText('另一个问题');
     await fit();await shot('wide');
+    await win.evaluate(()=>{
+      Object.assign(selected().messages[1],{providerId:'rates-fixture',providerName:'测试网关',
+        usage:{turn:{total:300,input:200,output:100,cacheRead:80,cacheWrite:10},session:{total:9000}}});
+      CognixProjectThreadUI.sync();
+    });
+    const usage=locator('.thread-usage');
+    await expect(usage.locator('summary')).toContainText('300 token · 1 次未上报');
+    await usage.locator('summary').press('Enter');
+    await expect(usage).toContainText('缓存读取 80');
+    await expect(usage).not.toContainText('9,000');
+    await fit();await shot('task-usage');
+    await usage.getByRole('button',{name:'按 API 单价试算费用'}).click();
+    await locator('.thread-rates input[type=text]').nth(0).fill('2');
+    await locator('.thread-rates input[type=text]').nth(1).fill('3');
+    await expect(locator('.thread-estimate-total')).toContainText('1/2 次 · CNY 0.0007');
+    await locator('.thread-rate-toggle input').check();
+    await expect(locator('.thread-estimate-total')).toContainText('暂无可计算');
+    await locator('.thread-rates input[type=text]').nth(2).fill('1');
+    await locator('.thread-rates input[type=text]').nth(3).fill('4');
+    await expect(locator('.thread-estimate-total')).toContainText('1/2 次 · CNY 0.00064');
+    await shot('task-rate');
+    await win.keyboard.press('Escape');
+    await expect(locator('#modal')).toBeHidden();
+    await usage.locator('summary').press('Enter');
+    await win.evaluate(()=>{
+      for (const key of ['providerId','providerName','usage']) delete selected().messages[1][key];
+      CognixProjectThreadUI.sync();
+    });
     const preview=locator('.thread-preview');
     await expect(preview.locator('p')).toBeHidden();
     await preview.locator('summary').press('Enter');
@@ -139,7 +167,7 @@ async function verify() {
     });
     await expect(preview.locator('summary')).toBeFocused();
     await expect(preview.locator('p')).toBeVisible();
-    await expect(locator('.thread-timeout')).toHaveText('等待超时');
+    await expect(locator('.thread-receipt :is(.thread-timeout,.thread-wait-note)')).toHaveCount(0);
     await expect(locator('.thread-receipt .thread-status')).toHaveText('已完成');
     await expect.poll(()=>win.evaluate(()=>[...(CSS.highlights.get('cx-private') || [])].some(range=>
       range.startContainer.parentElement?.matches('.thread-preview p') && range.toString()==='qa@example.test'))).toBe(true);
@@ -232,7 +260,7 @@ async function verify() {
     await expect(locator('#modal')).toBeHidden();
     await expect(prompt).toHaveValue('保留原草稿');
     assert.deepEqual(await win.evaluate(()=>JSON.parse(JSON.stringify(window.threadCalls))),[
-      ['parent',{prompt:'按原样转发 <literal> & 文字',harness:'codex',count:2}],
+      ['parent',{prompt:'按原样转发 <literal> & 文字',harness:'codex',count:2,placement:'copy'}],
     ]);
     await win.evaluate(()=>CognixProjectThreadUI.compose(selected(),undefined,{count:8,prompt:'等待明确选择'}));
     await expect(locator('#threadCount')).toHaveValue('');
@@ -260,6 +288,14 @@ async function verify() {
     await rejectChange(()=>{selected().model='changed-model';},()=>{selected().model='qwen4-max';});
     await rejectChange(()=>{window.originalProject=selected().projectId;selected().projectId=null;},
       ()=>{selected().projectId=window.originalProject;});
+    await win.evaluate(()=>{selected().cwd='changed-while-choosing-files';});
+    await locator('.thread-form button[type=submit]').click();
+    await locator('.thread-form button').filter({hasText:'重新确认'}).click();
+    await expect(locator('#threadSendHelp')).toContainText('请重新打开');
+    await expect(locator('.thread-form button[type=submit]')).toBeDisabled();
+    await expect(locator('#threadPrompt')).toHaveValue('等待明确选择');
+    assert.equal(await win.evaluate(()=>window.threadCalls.length),1);
+    await win.evaluate(()=>{selected().cwd='';});
     await win.keyboard.press('Escape');
 
     await win.evaluate(()=>{
@@ -290,10 +326,25 @@ async function verify() {
       ()=>{state.chats.find(c=>c.id==='child').headId='child-later';});
     await locator('#threadPrompt').fill('保持对话上下文吗？');
     await locator('.thread-form button[type=submit]').click();
-    assert.equal(await win.evaluate(()=>window.threadCalls[1][1].targetChatId),'child');
+    await expect.poll(()=>win.evaluate(()=>window.threadCalls[1]?.[1]?.targetChatId)).toBe('child');
+    await expect(locator('.thread-form')).toBeHidden();
+    // The receipt describes the original turn, even if the linked chat has
+    // switched to another connection with the same name and model ID.
     await win.evaluate(()=>{
-      delete state.chats.find(c=>c.id==='child').providerId;
-      connectionCatalog.providers=connectionCatalog.providers.filter(c=>c.id!=='qa-provider');
+      const answer=state.chats.find(c=>c.id==='child').messages[1];
+      connectionCatalog.providers.push({id:'qa-original',name:'本地模拟供应商'});
+      Object.assign(answer,{providerId:'qa-original',providerName:'本地模拟供应商'});
+      CognixProjectThreadUI.sync();
+    });
+    await expect(locator('.thread-receipt .thread-route')).toContainText('本地模拟供应商 · qa-original / qwen4-max');
+    await expect(locator('.thread-receipt .thread-route')).not.toContainText('qa-provider');
+    await win.evaluate(()=>{
+      const child=state.chats.find(c=>c.id==='child');
+      delete child.providerId;
+      delete child.messages[1].providerId;
+      delete child.messages[1].providerName;
+      connectionCatalog.providers=connectionCatalog.providers.filter(c=>!['qa-provider','qa-original'].includes(c.id));
+      CognixProjectThreadUI.sync();
     });
     const project=locator('.history-project-current');
     await project.press('ArrowLeft');
@@ -329,6 +380,7 @@ async function verify() {
 
     await project.hover();
     await locator('.project-history-new').click();
+    await expect.poll(()=>win.evaluate(()=>selected()?.messages.length)).toBe(0);
     const blank=await win.evaluate(()=>({id:selected().id,size:selected().messages.length}));
     assert.equal(blank.size,0);
     await expect(locator('#projectThreadShortcut')).toHaveText('新建线程');
@@ -336,7 +388,9 @@ async function verify() {
     await locator('#projectThreadShortcut').click();
     await locator('#threadPrompt').fill('这是新项目对话的第一条提问。');
     await locator('.thread-form button[type=submit]').click();
-    assert.equal(await win.evaluate(()=>window.threadCalls[2][0]),blank.id);
+    await expect.poll(()=>win.evaluate(()=>window.threadCalls[2]?.[0])).toBe(blank.id);
+    await expect(locator('.thread-form')).toBeHidden();
+    assert.equal(await win.evaluate(()=>window.threadCalls.length),3);
     await prompt.fill('/thread');
     await locator('#mentions [role=option]').filter({hasText:'/thread ·'}).click();
     await expect(locator('#threadPrompt')).toBeFocused();
@@ -439,7 +493,15 @@ async function verify() {
     console.log('PASS project threads, blank projects, sidebar filters, exact turns, masked previews, busy branches, focus, draft isolation, routes, stale confirmations, follow-up, approvals, targeted stop, language and sizing.');
   } catch (error) {
     console.error(errors);
-    if (win) await shot('failure').catch(()=>{});
+    if (win) {
+      await shot('failure').catch(()=>{});
+      console.error('Thread UI at failure',await win.evaluate(()=>({
+        help:document.querySelector('#threadSendHelp')?.textContent,
+        choices:document.querySelectorAll('.thread-form input:checked').length,
+        calls:window.threadCalls?.length,
+        selected:typeof selected==='function' && selected()?.id,
+      })).catch(()=>null));
+    }
     throw error;
   } finally {
     await view?.dispose();

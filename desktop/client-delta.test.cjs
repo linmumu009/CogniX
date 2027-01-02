@@ -35,7 +35,7 @@ async function setup(t,kind='installer',base=old,data=patch) {
   await fs.mkdir(cache,{recursive:true});
   if (base) await fs.writeFile(baseFile,base);
   const f={cache,release,baseFile,targetFile,requests:[],events:[],installed:false};
-  f.open=(currentVersion=previous)=>new ClientUpdates({userData,currentVersion,detect:async()=>kind,packaged:true,
+  f.open=(currentVersion=previous)=>new ClientUpdates({userData,currentVersion,updateKeys:[],detect:async()=>kind,packaged:true,
     notify:s=>f.events.push(s),fetchImpl:async(url,init)=>{
       if (url===releaseAPI) return Response.json(release);
       f.requests.push([url===delta.browser_download_url?'delta':'full',init.headers.Range]);

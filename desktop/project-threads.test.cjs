@@ -26,7 +26,8 @@ async function setup(t,ids=['one']) {
   const file = new ConversationFile(path.join(dir,'chats.json'));
   await file.write({version:2,selected:'parent',chats:[chat('parent'),chat('other')],modelDefaults:{}});
   const shared = new SharedConversations(file);
-  const plan = {chatId:'parent',runId:'run',headId:null,threadGroup:{replyId:'answer',targets:ids.map(target)}};
+  const plan = {chatId:'parent',runId:'run',headId:null,threadGroup:{replyId:'answer',targets:ids.map(target),
+    ...(ids.length>1 && {placement:'serial'})}};
   const before = await shared.read();
   const commit = async (fn,source=1) => {
     const base = await shared.read(), copy=structuredClone(base);
@@ -41,7 +42,8 @@ async function setup(t,ids=['one']) {
           providerId:c.providerId,providerRevision:c.providerRevision,model:c.model,runApprovalMode:'ask',...reply});
       c.headId=id;
     }
-    turn(get(s,p.chatId),replyId,p.runId,{}, {threadLinks:targets.map(link)});
+    turn(get(s,p.chatId),replyId,p.runId,{}, {threadLinks:targets.map(link),
+      ...(p.threadGroup.placement && {threadBatch:{placement:p.threadGroup.placement}})});
     for (const item of targets) {
       if (item.create) s.chats.push(chat(item.chatId));
       turn(get(s,item.chatId),item.replyId,item.runId,{threadSource:{chatId:p.chatId,replyId}});
@@ -217,7 +219,7 @@ test('project dispatch rechecks its lease and visibility before launching and cl
   // coordinator would miss an await between reading the answer and launching.
   const main=await fs.readFile(path.join(__dirname,'main.cjs'),'utf8');
   const handler=main.slice(main.indexOf("withWindow('run:start'"),main.indexOf("withWindow('run:control'"));
-  for (const phase of ['release-source','release-target','release-late','review','authorization','protected','revoked','cancelled','partial']) {
+  for (const phase of ['release-source','release-target','release-late','review','authorization','protected','revoked','disabled','cancelled','partial']) {
     const {shared,start,commit,finish,plan}=await setup(t,phase==='partial'?['one','two']:['one']);
     await commit(s=>{
       const c=get(s,'parent');
@@ -234,6 +236,7 @@ test('project dispatch rechecks its lease and visibility before launching and cl
       if (phase==='release-late') removing=shared.finishRun('run-one',1);
       if (phase==='partial') await remove();
       if (phase==='revoked') privacy.prefs.historyEnabled=false;
+      if (phase==='disabled') privacy.prefs.internalThreads=false;
       if (phase==='cancelled') void runs.get('run').stop();
       if (phase==='protected') await shared.enqueue(()=>{
         const chats=shared.current.chats.map(c=>c.id==='one' ? require('./chat-vault.cjs').lockedChat(c.id) : c);
@@ -243,7 +246,7 @@ test('project dispatch rechecks its lease and visibility before launching and cl
       if (phase==='authorization') removing=shared.commit({edits:[{id:'one',remove:true}]},{source:2});
     }
     vm.runInNewContext(handler,{
-      shared,projectThreadRun,checkThreadStart,AbortController,runs,
+      shared,projectThreadRun,checkThreadStart,AbortController,runs,threadPlan:require('./project-thread-plan.cjs'),
       externalIntent:require('./agent-boundary.cjs').externalIntent,threadIntent:require('../renderer/project-thread-intent.js'),
       withWindow:(_,fn)=>{dispatch=fn;},validateRun:require('./bridge.cjs').validateRun,extensions:{checkStart:none},profileKey:none,
       scheduleHost:{validateRequest:none,authorize},
@@ -299,6 +302,27 @@ test('project dispatch rechecks its lease and visibility before launching and cl
       assert.equal(events.at(-1).sessionId,'session');
     }
   }
+});
+
+test('two readers of a shared directory do not both claim the same output in the parent receipts',async t=>{
+  const {start,watch,finish,commit}=await setup(t,['one','two']);
+  await start();
+  const {collect,tools}=watch();
+  const result=collect();
+  await commit(s=>{
+    last(s,'one').artifacts=[{id:'write',path:'shared.md',evidence:'reported'}];
+    last(s,'two').artifacts=[{id:'link',path:'shared.md',evidence:'reference'},
+      {id:'other',path:'private.md',evidence:'observed'}];
+  });
+  await finish('one','');
+  await finish('two','核对完成');
+  const report=await result;
+  assert.match(report,/"artifactCount":1/);
+  assert.match(report,/"artifactCount":0,"relatedFileCount":2/);
+  assert.doesNotMatch(report,/shared\.md|private\.md/);
+  const b=await tools.call('cognix_read_thread',{chatId:'two'});
+  assert.equal(b.threads[0].artifactCount,0);
+  assert.equal(b.threads[0].relatedFileCount,2);
 });
 
 test('a wait observes the exact delegated answer even after a later reply or a queued turn',async t=>{

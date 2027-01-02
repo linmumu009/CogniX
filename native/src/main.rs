@@ -30,16 +30,22 @@ fn quote(value: &str) -> String {
     out
 }
 
+// Catalog refresh shares a 25 s bridge deadline. CLI adapters which already
+// run --help (up to 16 s) only get a short second probe. For the other three
+// --version is the only process, including on a cold system PATH lookup.
+fn version_probe_policy(id: &str, catalog: bool, source: &str) -> (bool, u64) {
+    let version_only = catalog && matches!(id, "codex" | "stepcode" | "qwen");
+    let require_live = version_only && !matches!(source, "系统 PATH" | "本机 npm");
+    (require_live, if version_only { 16 } else { 4 })
+}
+
 fn probe_entry(id: &str, catalog: bool) -> String {
     let program = match discovery::resolve(id) {
         Ok(program) => program,
         Err(reason) => return format!(r#"{{"id":"{id}","available":false,"detail":{}}}"#, quote(&reason)),
     };
-    // The other three adapters already run a real capability check. When
-    // refreshing the catalog, a stale manifest alone cannot prove these start.
-    let check_version = catalog && matches!(id, "codex" | "stepcode" | "qwen")
-        && !matches!(program.source, "系统 PATH" | "本机 npm");
-    let live_version = if check_version { discovery::version_output(&program, 16) } else { None };
+    let (check_version, version_seconds) = version_probe_policy(id, catalog, program.source);
+    let live_version = if check_version { discovery::version_output(&program, version_seconds) } else { None };
     let status = if check_version && live_version.is_none() {
         Err("当前 CLI 无法启动或返回版本，请重新安装后检测。".to_owned())
     } else { discovery::readiness(id, &program) };
@@ -57,17 +63,28 @@ fn probe_entry(id: &str, catalog: bool) -> String {
         let _ = write!(item, r#","version":{}"#, quote(&version));
     } else if let Some(manifest) = &program.manifest {
         let _ = write!(item, r#","versionManifest":{}"#, quote(&manifest.to_string_lossy()));
-    } else if let Some(version) = (!check_version).then(|| discovery::version_output(&program, 4)).flatten() {
+    } else if let Some(version) = (!check_version).then(|| discovery::version_output(&program, version_seconds)).flatten() {
         let _ = write!(item, r#","version":{}"#, quote(&version));
     }
     item.push('}');
     item
 }
 
-fn probe() {
+fn managed_probe_ids(args: impl Iterator<Item = String>) -> Result<Vec<&'static str>, String> {
+    let mut ids = Vec::new();
+    for name in args {
+        let id = discovery::IDS.into_iter().find(|id| *id == name)
+            .ok_or_else(|| "未知的项目智能体。".to_owned())?;
+        if !ids.contains(&id) { ids.push(id); }
+    }
+    if ids.is_empty() { return Err("项目线程需要指定智能体。".to_owned()); }
+    Ok(ids)
+}
+
+fn probe(ids: &[&'static str]) {
     // The separate CLI processes have independent startup times. Keep the
     // desktop deadline bounded by the slowest CLI.
-    let workers = discovery::IDS.map(|id| thread::spawn(move || probe_entry(id, true)));
+    let workers: Vec<_> = ids.iter().map(|&id| thread::spawn(move || probe_entry(id, true))).collect();
     let items: Vec<_> = workers.into_iter().map(|worker| worker.join().expect("CLI probe worker")).collect();
     println!(r#"{{"harnesses":[{}]}}"#, items.join(","));
 }
@@ -514,7 +531,11 @@ fn main() -> ExitCode {
         Some("deepseek-acp") if args.next().is_none() => managed_turn("deepseek",false),
         Some("claude-stream") if args.next().is_none() => managed_turn("claude",false),
         Some("claude-thread-stream") if args.next().is_none() => managed_turn("claude",true),
-        Some("probe") => { probe(); Ok(()) }
+        Some("probe") => { probe(&discovery::IDS); Ok(()) }
+        // Never broaden an empty, unknown or unscoped group to a full scan.
+        // Keep the same live version and approval checks as the full catalog.
+        Some("probe-managed") if env::var_os("COGNIX_MANAGED_ONLY").is_some_and(|v| v == "1") =>
+            managed_probe_ids(args).map(|ids| probe(&ids)),
         Some("maintenance-lock") => login::maintenance(args),
         Some("run-managed-qwen") => run_managed_qwen(args),
         Some("run") => Options::parse(args).and_then(run),
@@ -689,6 +710,31 @@ fn codex_app_server(mode: &str) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn catalog_allows_cold_version_probes_without_trusting_external_tools() {
+        for id in ["codex", "stepcode", "qwen"] {
+            assert_eq!(version_probe_policy(id, true, "随应用安装"), (true, 16));
+            for source in ["系统 PATH", "本机 npm"] {
+                assert_eq!(version_probe_policy(id, true, source), (false, 16));
+            }
+        }
+        for id in ["claude", "deepseek", "gemini", "antigravity", "zcode"] {
+            assert_eq!(version_probe_policy(id, true, "系统 PATH"), (false, 4));
+        }
+        for id in discovery::IDS {
+            assert_eq!(version_probe_policy(id, false, "随应用安装"), (false, 4));
+        }
+    }
+
+    #[test]
+    fn project_probe_checks_only_the_participants_once() {
+        let ids = |names: &[&str]| managed_probe_ids(names.iter().map(|name| name.to_string()));
+        assert_eq!(ids(&["qwen", "codex", "qwen"]).unwrap(), ["qwen", "codex"]);
+        assert_eq!(ids(&discovery::IDS).unwrap(), discovery::IDS);
+        assert!(ids(&[]).is_err());
+        assert!(ids(&["claude", "external-agent"]).is_err());
+    }
 
     #[test]
     fn deepseek_keeps_sandbox_and_approval_separate() {

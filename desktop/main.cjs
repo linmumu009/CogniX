@@ -20,6 +20,10 @@ const {StorageCache} = require('./storage-cache.cjs');
 const {LibraryStore} = require('./library.cjs');
 const {ProjectStore} = require('./projects.cjs');
 const {checkThreadStart,projectThreadRun} = require('./project-threads.cjs');
+const {cancelBatch,waitForPredecessors} = require('./project-thread-batches.cjs');
+const {ThreadWorkspaces} = require('./project-thread-workspaces.cjs');
+const {placement} = require('./project-thread-placement.cjs');
+const threadPlan = require('./project-thread-plan.cjs');
 const {cleanupQwenRunSettings} = require('./qwen-media-turn.cjs');
 const {bridgePaths, checkHarnessUpdate, installHarness, listHarnesses, openHarnessLogin, prepareImageDirectory, validateRun, launchTurn, withHarnessInUse, readCodexModelSettings} = require('./bridge.cjs');
 const {clearCodexModelCache} = require('./codex-models.cjs');
@@ -382,8 +386,8 @@ function installHandlers() {
   }
   // Content writes already in progress must finish before a restore/clear.
   // Keep the window flush handshake and read-only snapshot reads available.
-  const mutations = new Set(['state:commit','run:reserve','run:queue','projects:change',
-    'whiteboard:save','artifact:site-address','artifact:comments','library:save','library:change','study:save','study:update',
+  const mutations = new Set(['state:commit','run:reserve','run:queue','projects:change','threads:placement',
+    'whiteboard:save','artifact:site-address','artifact:comments','artifact:delivery','library:save','library:change','study:save','study:update',
     'providers:save','providers:set-dictation','providers:ensure-protocol','providers:update-model','providers:remove','workbench:terminal','workbench:git','workbench:review',
     'extensions:change','presets:save','presets:remove','schedules:save','schedules:state','schedules:manual','schedules:webhook-change',
     'remote:host','remote:pair','remote:peer','remote:sync','remote:job','collaboration:host','collaboration:preview','collaboration:publish','collaboration:join','collaboration:forget',
@@ -661,15 +665,43 @@ function installHandlers() {
     return snapshot;
   });
   function workbench(name, action) {
-    handle('workbench:'+name,async (context,op) => {
+    withWindow('workbench:'+name,async (entry,context,op) => {
       if (windows.exiting) throw new Error('CogniX 正在退出。');
       const chat = (await shared.read()).chats.find(c => c.id === context?.chatId);
       if (!chat || chat.sealed || (chat.cwd || '') !== (context.cwd || '') || (chat.projectId || null) !== (context.projectId || null))
         throw new Error('对话的工作目录已变化，请重新打开工作区。');
       // Historical annotations and patches belong to the chat. Reading them
       // still works after a checkout has moved or been deleted.
-      const directory = projects.runDirectory(chat,workspace);
-      const cwd = await (name === 'review' ? directory.catch(() => null) : directory);
+      if (name==='review') {
+        const resolve=async current=>{
+          const {directory}=projects.workingDirectory(current,workspace);
+          return current.threadWorkspace ? projects.threadWorkspaces.resolve(current,directory,{readOnly:true}) : directory;
+        };
+        const cwd=await resolve(chat).catch(()=>null);
+        if (!['rewind-preview','rewind-apply'].includes(op?.type)) return action(cwd,op,chat.id);
+        const current=()=>shared.current.chats.find(c=>c.id===chat.id);
+        const revision=vaultRevision;
+        const busy=()=>windows.exiting || entry.win.isDestroyed() || entry.closing || revision!==vaultRevision ||
+          !privacy.prefs.fileRewindEnabled || !privacy.prefs.historyEnabled || !cwd || shared.leases.has(chat.id) ||
+          reviews.running(cwd) || [...terminals.sessions.values()].some(s=>s.info.status==='running' && reviews.overlaps(cwd,s.info.cwd));
+        return reviews.rewind.action({entry,chatId:chat.id,current,cwd,busy,confirm:async rows=>{
+          if (busy() || !entry.win.isFocused()) return false;
+          const count=rows.filter(item=>item.action==='remove').length;
+          const answer=await dialog.showMessageBox(entry.win,{
+            type:'warning',defaultId:0,cancelId:0,noLink:true,
+            buttons:[shellText('取消','Cancel'),shellText('撤销文件改动','Undo file changes')],
+            message:shellText('确定撤销本轮的 '+rows.length+' 个文件改动？','Undo changes to '+rows.length+' files?'),
+            detail:shellText('将移除 '+count+' 个本轮新文件，其余文件恢复到运行前。对话和 Git 暂存区保持不变。没有自动重做。',
+              'Removes '+count+' newly created files and restores the others. Chat and the Git index stay intact. No automatic redo.')+
+              '\n\n'+cwd+'\n'+rows.map(row=>row.path).join('\n'),
+          });
+          if (answer.response!==1 || busy()) return false;
+          await shared.read();
+          return !busy() && Boolean(current()) && await resolve(current()).catch(()=>null)===cwd;
+        }},op);
+      }
+      if (reviews.rewind.writing && ['git','terminal'].includes(name)) throw new Error('正在撤销文件改动，请稍后重试。');
+      const cwd = await projects.runDirectory(chat,workspace);
       return action(cwd,op,chat.id);
     });
   }
@@ -677,18 +709,38 @@ function installHandlers() {
   workbench('git',(cwd,op) => runGitAction(cwd,op,{approvedDirectories:approved}));
   workbench('terminal',(cwd,op) => terminals.action(cwd,op));
   workbench('review',(cwd,op,chatId) => reviews.action(cwd,chatId,op));
+  withWindow('threads:placement',(entry,action,input)=>placement({
+    shared,projects,workspace,entry,privacy,store:projects.threadWorkspaces,terminals,artifacts,dialog,shell,t:shellText,
+  },action,input));
+  handle('run:cancel-batch',input=>cancelBatch({shared,runs},input));
   withWindow('run:reserve', async (entry, request) => {
     if (windows.exiting) throw new Error('CogniX 正在退出。');
     if (!privacy.prefs.historyEnabled) throw new Error('已关闭聊天历史，请使用临时聊天。');
     for (const run of runs.values()) if (run.chatId === request.chatId) run.prediction?.cancel();
+    let approved;
     if (request.threadGroup) {
+      if (!privacy.prefs.internalThreads) throw new Error('项目线程协作已关闭。');
       const paths=bridge();
       paths.env.COGNIX_MANAGED_ONLY='1';
-      const items=await listHarnesses(paths,true);
+      // Check the current installations just before reserving. Unrelated
+      // and explicitly excluded CLIs should never be started by this check.
+      const {sourceHarness,targets}=request.threadGroup;
+      const participants=[...new Set([sourceHarness,...targets.map(t=>t.harness)])];
+      const items=await listHarnesses(paths,true,participants);
       checkRoster(request.threadGroup,items,privacy.prefs.internalThreads);
+      if (request.threadGroup.targets.length>1 && !request.threadGroup.placement)
+        throw new Error('请先选择每个线程的工作目录或逐个执行。');
+      const {chats}=await shared.read();
+      approved=await threadPlan.take({entry,projects,workspace},chats.find(c=>c.id===request.chatId),request.threadGroup,items);
+      const prior=[request.chatId,...request.threadGroup.targets.filter(t=>!t.create).map(t=>t.chatId)];
+      for (const id of prior) {
+        const chat=chats.find(c=>c.id===id);
+        if (chat?.threadWorkspace) await projects.runDirectory(chat,workspace);
+      }
+      if (!privacy.prefs.internalThreads) throw new Error('项目线程协作已关闭。');
       if (!privacy.prefs.historyEnabled || entry.win.isDestroyed() || windows.exiting) throw new Error('线程请求已失效。');
     }
-    return shared.reserve(request,entry.id);
+    return shared.reserve(request,entry.id,approved);
   });
   handle('run:queue', request => {
     if (windows.exiting) throw new Error('CogniX 正在退出。');
@@ -749,11 +801,16 @@ function installHandlers() {
     if (!settings.tray && !windows.all().some(entry => entry.win.isVisible())) windows.show('main');
     return settings;
   });
-  handle('folder:current', context => projects.workingDirectory(context,workspace).directory);
+  async function currentDirectory(context) {
+    const chat=context?.id && (await shared.read()).chats.find(c=>c.id===context.id);
+    if (chat?.sealed) throw Error('此聊天已锁定。');
+    return chat?.threadWorkspace ? projects.runDirectory(chat,workspace) : projects.workingDirectory(context,workspace).directory;
+  }
+  handle('folder:current',currentDirectory);
   withWindow('folder:choose', async ({win}, context, includeName) => {
     let defaultPath;
     if (context) {
-      try {defaultPath = projects.workingDirectory(context,workspace).directory;} catch {}
+      try {defaultPath=await currentDirectory(context);} catch {}
     }
     const {canceled, filePaths} = await dialog.showOpenDialog(win, {
       title:shellText('选择工作目录','Choose working directory'), properties:['openDirectory', 'createDirectory'],
@@ -769,6 +826,16 @@ function installHandlers() {
   handle('source:open', url => shell.openExternal(sourceURL(url)));
   handle('artifact:site-address', (id, value) => artifacts.siteAddress(id, value));
   handle('artifact:preview', id => artifacts.preview(id));
+  withWindow('artifact:delivery', (entry,action,input) =>
+    require('./artifact-delivery.cjs').deliveryAction({artifacts,shared,projects,workspace,privacy,
+      async chooseDestination(name) {
+        const choice = await dialog.showSaveDialog(entry.win,{title:shellText('另存交付时版本','Save the delivered version'),defaultPath:name});
+        return choice.canceled || entry.win.isDestroyed() ? null : choice.filePath;
+      },
+      notify(id) {
+        for (const target of windows.all()) if (target.ready && !target.win.isDestroyed())
+          target.win.webContents.send('artifact:delivery-changed',id);
+      }},action,input));
   handle('artifact:comments', (id, op) => require('./artifact-comments.cjs').artifactComments(artifacts, id, op));
   withWindow('artifact:action', (entry, id, action) => {
     const host = {
@@ -930,7 +997,7 @@ function installHandlers() {
   });
   handle('harness:codex-model-settings', async ({chatId,cwd,projectId} = {}) => {
     const chat=chatId && (await shared.read()).chats.find(item => item.id===chatId);
-    const directory=await projects.runDirectory(chat?.sideChat ? chat : {cwd,projectId},workspace);
+    const directory=await projects.runDirectory(chat?.sideChat || chat?.threadWorkspace ? chat : {cwd,projectId},workspace);
     return inspectHarness('codex',() => readCodexModelSettings(bridge(),directory));
   });
   handle('account-usage:read', selection => {
@@ -942,8 +1009,9 @@ function installHandlers() {
     return shell.openExternal(usagePages[source]);
   });
   handle('harness:login', async (id, context) => {
+    const chat=context?.chatId && (await shared.read()).chats.find(c=>c.id===context.chatId);
     const directory = id === 'gemini' && context
-      ? await projects.runDirectory({cwd:context.cwd, projectId:context.projectId}, workspace) : workspace;
+      ? await projects.runDirectory(chat?.threadWorkspace ? chat : {cwd:context.cwd, projectId:context.projectId}, workspace) : workspace;
     return withHarnessInUse(id,()=>openHarnessLogin(bridge(), id, directory));
   });
   async function changeHarness(id,operation,version) {
@@ -982,11 +1050,13 @@ function installHandlers() {
     const requireLease = () => {
       if (!lease || shared.leases.get(request.chatId) !== lease) throw new Error('此请求的生成权限已失效。');
     };
+    let planExpired=false;
     const emit = event => {
       if (event.type === 'session' && request.forkFrom) {
         const lease = shared.leases.get(request.chatId);
         if (lease?.runId === request.runId) delete lease.forkSource;
       }
+      if (planExpired && event.type==='cancelled') event={...event,message:shellText('达到计划时限，已停止。','Stopped at the plan time limit.')};
       forwardRunEvent(owner,'run:event',{...event,runId:request.runId});
     };
     const notify = async reason => {
@@ -1017,6 +1087,17 @@ function installHandlers() {
         if (lease.started) throw new Error('此线程任务已提交，请勿重复发送。');
         lease.started = true;
       }
+      if (lease.after?.length) {
+        emit({type:'status',text:shellText('按顺序执行，正在等待前面的线程。','Queued behind earlier threads.')});
+        try { await waitForPredecessors(shared,lease,waiting.signal); }
+        catch (error) {
+          if (cancelled || windows.exiting) {emit({type:'cancelled'});return;}
+          throw error;
+        }
+        requireLease();
+        checkThreadStart(shared.current.chats.find(c=>c.id===chat.id),lease,request,initialReplyId);
+        if (!privacy.prefs.historyEnabled || !privacy.prefs.internalThreads) throw new Error('项目线程协作已关闭。');
+      }
       let projectThreadTools,threadReport,connection;
       async function finishUnstartedSummary(error) {
         // The parent CLI has not run. The previous native session is still
@@ -1033,7 +1114,7 @@ function installHandlers() {
         if (!project) throw new Error('原项目已不存在。');
         const coordination = projectThreadRun({shared,sourceId:chat.id,lease,projectName:project.name,
           signal:waiting.signal,emit,english:system.english(),
-          allowed:() => !cancelled && !windows.exiting && !owner.isDestroyed() && privacy.prefs.historyEnabled});
+          allowed:() => !cancelled && !windows.exiting && !owner.isDestroyed() && privacy.prefs.historyEnabled && privacy.prefs.internalThreads});
         try {
           // Start no parent CLI, file watcher or review until dispatch finishes.
           // The parent never occupies a CLI slot while its targets need one.
@@ -1057,7 +1138,9 @@ function installHandlers() {
         if (!lease || shared.leases.has(request.forkFrom.chatId)) throw new Error('原对话正在运行，请稍后再创建分支。');
         lease.forkSource = request.forkFrom.chatId;
       }
-      const cwd = await projects.runDirectory(chat?.sideChat ? chat : request, workspace);
+      if (chat?.threadWorkspace && ((chat.cwd || '')!==(request.cwd || '') || chat.projectId!==request.projectId))
+        throw new Error('此线程的工作目录已变化，请重新打开。');
+      const cwd = await projects.runDirectory(chat?.sideChat || chat?.threadWorkspace ? chat : request, workspace);
       extensions.checkStart(request,cwd);
       runs.get(request.runId).workspace = workspaceKey(request.harness,cwd);
       if (!projectThreadTools) connection = await connectionFor(request);
@@ -1068,7 +1151,7 @@ function installHandlers() {
       if (owner.isDestroyed() || !windows.record(owner)) throw new Error('桌面窗口已关闭。');
       const paths = bridge();
       paths.english=system.english();
-      if (delegated) paths.env.COGNIX_MANAGED_ONLY='1';
+      if (delegated || chat?.threadWorkspace) paths.env.COGNIX_MANAGED_ONLY='1';
       const agent=externalIntent(instruction);
       if (agent) {
         if (delegated || !privacy.prefs.externalAgentRequests || !entry.win.isFocused() || request.images?.length || instruction.length>2000)
@@ -1126,10 +1209,14 @@ function installHandlers() {
         paths.browserTool = turnPageAccess(browser,{ownerId:entry.id,chatId:request.chatId},request.browserTool,
           () => !cancelled && !windows.exiting && shared.owned(request.runId,entry.id,request.chatId));
       } else if (request.browserTool) throw new Error('此智能体未接入内置网页工具。');
-      let outputs = new TurnOutputs(cwd);
+      const outputsFor = replyId => new TurnOutputs(cwd,{chatId:request.chatId,replyId,
+        runId:request.runId,harness:request.harness});
+      let outputs = outputsFor(initialReplyId);
       // Capture the user's existing index and worktree before starting the CLI.
       // A tracking failure must allow the conversation to continue.
-      let review = await reviews.begin(cwd,request).catch(() => null);
+      const reviewContext=replyId=>({chat,replyId,enabled:privacy.prefs.fileRewindEnabled && privacy.prefs.historyEnabled});
+      if (reviews.rewind?.writing) throw new Error('正在撤销文件改动，请稍后重试。');
+      let review = await reviews.begin(cwd,request,reviewContext(initialReplyId)).catch(() => null);
       if (cancelled) {
         await reviews.finish(review,[],'cancelled').catch(() => {});
         if (threadReport) return finishUnstartedSummary();
@@ -1143,6 +1230,13 @@ function installHandlers() {
       paths.interactiveCodex = true;
       paths.interactiveApprovals = Boolean(initialReplyId);
       paths.interactiveStep = Boolean(stepInputs);
+      paths.observeRewind=Boolean(review?.checkpoints);
+      paths.noteFileStart=filename=>reviews.beforeWrite(review,filename);
+      paths.noteWorkspaceRisk=kind=>{
+        if (!review?.checkpoints) return;
+        if (kind==='shell') review.shell=true;
+        else review.checkpoints.uncertain=true;
+      };
       let terminal;
       async function finishSegment(last,changes,outcome) {
         let files;
@@ -1152,13 +1246,15 @@ function installHandlers() {
         try {
           await reviews.finish(changes,last.observed.values(),result.type);
           if (changes && (changes.body.files.length || changes.body.prior.length)) result.reviewId = changes.id;
-          if (changes?.body.files.length) result.changedPaths = changes.body.files.slice(0,12).map(file=>file.path);
+          const reportedPaths = changes?.body.files.filter(file=>file.reported).slice(0,12).map(file=>file.path);
+          if (reportedPaths?.length) result.changedPaths = reportedPaths;
           if (!changes) result.artifactNote = [result.artifactNote,'未能取得运行前的工作区基线。'].filter(Boolean).join(' ');
         } catch { result.artifactNote = [result.artifactNote,'本轮代码审阅记录未能保存。'].filter(Boolean).join(' '); }
         return result;
       }
       let boundary;
       const processEvent = event => {
+        if (review?.checkpoints) reviews.observe(review,event);
         if (request.harness === 'gemini' && event.type === 'error' &&
             /not running in a trusted directory|workspace (?:is )?not trusted/i.test(event.message || '')) {
           event = {...event,message:'Gemini CLI 尚未信任当前工作目录。在「智能体管理」中打开 Gemini 官方 CLI，在该目录确认信任后重试。'};
@@ -1182,7 +1278,7 @@ function installHandlers() {
         if (stepInputs?.lease.nativeQueue) event.replyId ||= stepInputs.replyId;
         else if (event.type === 'request' || event.type === 'requestResolved') event.replyId = initialReplyId;
         if (event.type === 'nativeDelivery' && event.mode === 'follow_up') {
-          const previous = outputs, next = new TurnOutputs(cwd);
+          const previous = outputs, next = outputsFor(event.replyId);
           // The existing Step process retains its output directory. Split the
           // watcher and timestamp range at the actual user-message boundary.
           previous.stopWatching();
@@ -1192,7 +1288,7 @@ function installHandlers() {
           boundary = Promise.resolve(boundary).then(async () => {
             const result = await finishSegment(previous,review,event.previousResult || {type:'done'});
             outputs = next;
-            review = await reviews.begin(cwd,{...request,runId:event.replyId}).catch(() => null);
+            review = await reviews.begin(cwd,{...request,runId:event.replyId},reviewContext(event.replyId)).catch(() => null);
             emit({...event,previousResult:result});
           });
         } else if (boundary) boundary = boundary.then(() => processEvent(event));
@@ -1229,6 +1325,7 @@ function installHandlers() {
       outputs.watch();
       try {
         await scheduleHost.authorize(entry.id,request);
+        if (lease.approvedDirectory) await threadPlan.verifyDirectory(lease,chat,cwd);
         if (threadReport || lease.threadSource) await shared.read(); // Drain earlier changes from other windows.
         if (cancelled || windows.exiting) {
           outputs.stopWatching();
@@ -1237,6 +1334,10 @@ function installHandlers() {
           emit({type:'cancelled'});return;
         }
         requireLease();
+        if (lease.threadSource) {
+          if (!privacy.prefs.internalThreads || !privacy.prefs.historyEnabled) throw new Error('项目线程协作已关闭。');
+          checkThreadStart(shared.current.chats.find(c=>c.id===chat.id),lease,request,initialReplyId);
+        }
         if (threadReport) {
           // No awaits between revalidating the group and handing it to the CLI.
           const current = shared.current.chats.find(c => c.id === chat.id);
@@ -1245,6 +1346,7 @@ function installHandlers() {
           validateRun(request);
           threadReport = null;
         }
+        if (delegated) emit({type:'capabilities',threadLaunchedAt:Date.now()});
         child = launchTurn({...paths,loadImage:image => state.loadImage(image),
           onTransportReady:() => receive({type:'capabilities',desktopQueue:true})},request,cwd,receive,connection);
       }
@@ -1282,7 +1384,14 @@ function installHandlers() {
       const turn = await starting;
       await turn?.stop();
     }});
+    const clearDeadline=threadPlan.limitRun(lease,()=>{
+      if (shared.leases.get(request.chatId)!==lease || cancelled) return;
+      planExpired=true;
+      shared.requestCancel(request.runId);
+      void runs.get(request.runId)?.stop().catch(()=>{});
+    });
     const retire = () => {
+      clearDeadline();
       waiting.abort();
       runs.delete(request.runId);
       void windows.retireHidden(entry);
@@ -1499,12 +1608,13 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
     reviews = new WorkspaceReviews(library);
     terminals = new WorkspaceTerminals(data,bridge().executable);
     artifacts = new ArtifactStore(library);
-    projects = new ProjectStore(library,{approvedDirectories:approved,readState:() => shared.read()});
     folders = new JsonFile(path.join(data, 'approved-folders.json'));
     for (const folder of (await folders.read()) || []) approved.add(folder);
     workspace = path.join(data, 'workspace');
     await fs.mkdir(workspace, {recursive:true, mode:0o700});
     workspace = await fs.realpath(workspace);
+    projects = new ProjectStore(library,{approvedDirectories:approved,readState:() => shared.read(),
+      threadWorkspaces:new ThreadWorkspaces({data,workspace})});
     temporary = new TemporaryTurns({directory:paths.temporary,validateCache,bridge,connectionFor,emit:(owner,event) => {
       const entry = windows?.entries.get(owner);
       if (entry && !entry.win.isDestroyed()) forwardRunEvent(entry.win.webContents,'temporary:event',event);
@@ -1618,12 +1728,12 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
       onSeal:id=>remoteHost.forgetChat(id)};
     stores.vault = vault = new ChatVault(stores);
     const backup = new PortableBackup(stores);
-    privacy = new PrivacyData({...stores,backup},{
+    privacy = new PrivacyData({...stores,backup,reviews},{
       flush:async purpose => {
         const saved = await Promise.all(windows.all().map(entry => windows.flush(entry,purpose)));
         if (saved.includes(false)) throw new Error(purpose==='vault' ? '请先结束临时聊天并确认各窗口的草稿已保存，再重试。' : '有窗口尚未保存草稿，请重试。');
       },
-      active:() => runs.size || remoteHost?.jobs.size || scheduleHost.deliveries.size || shared.leases.size || shared.handoffs.size || temporary.busy || media.busy ||
+      active:() => reviews.rewind.writing || runs.size || remoteHost?.jobs.size || scheduleHost.deliveries.size || shared.leases.size || shared.handoffs.size || temporary.busy || media.busy ||
         [...terminals.sessions.values()].some(s => s.info.status === 'running'),
       clearRemote:async scope => {
         await remoteHost.clear(scope);

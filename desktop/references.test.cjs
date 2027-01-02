@@ -9,7 +9,7 @@ const vm = require('node:vm');
 const {folderSnapshot} = require('./references.cjs');
 
 const renderer = name => readFileSync(path.join(__dirname,'../renderer',name),'utf8');
-const refs = vm.compileFunction(['conversation-turn.js','conversation.js','attachments.js'].map(renderer).join('\n') +
+const refs = vm.compileFunction(['turn-file-evidence.js','conversation-turn.js','conversation.js','attachments.js'].map(renderer).join('\n') +
   '\nreturn {chatReference, pageReference, turnPrompt};')();
 
 test('a chat mention snapshots completed turns from the selected branch and stays local to the receiving turn', () => {

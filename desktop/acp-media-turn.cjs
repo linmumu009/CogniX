@@ -29,6 +29,7 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
   const child = spawn(paths.executable, args, {cwd, env:paths.env, windowsHide:true,
     detached:process.platform !== 'win32', shell:false, stdio:['pipe','pipe','pipe']});
   const label = adapter.label;
+  const writes=require('./workspace-tool-events.cjs').track(cwd,emit,paths.noteWorkspaceRisk,adapter.agentName,paths.noteFileStart);
   const unknown = unknownProtocolMessages(emit,adapter.command);
   let sessionId = request.sessionId, phase = 'init', receivedText = false, terminal, diagnostic = '';
   let handshakeTimer, shutdownTimer, forcedShutdown = false, context, nativeTurnId;
@@ -164,7 +165,7 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
         if (adapter.requireApprovalInput && (!call.rawInput || JSON.stringify(call.rawInput).length>4000)) choices.clear();
         if (choices.size) {
           const id = randomUUID();
-          approvals.set(id,{messageId:message.id,choices});
+          approvals.set(id,{messageId:message.id,choices,permission:writes.permission(call)});
           guidance?.interaction?.(id,sessionId);
           const title = String(call?._meta?.qwen?.toolName || call?.title || label+' 请求操作批准').slice(0,500);
           const input = call?.rawInput;
@@ -225,6 +226,7 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
           detail:lines.join('\n').slice(0,4000),status:done===items.length ? 'done' : 'running'});
       } else if (u?.sessionUpdate === 'tool_call' || u?.sessionUpdate === 'tool_call_update') {
         if (typeof u.toolCallId !== 'string' || !u.toolCallId || u.toolCallId.length > 200) return;
+        writes.acp(u);
         const status = u.status === 'completed' ? 'done' : u.status === 'failed' ? 'error' : 'running';
         const prior = calls.get(u.toolCallId);
         if (status!=='running') calls.delete(u.toolCallId);
@@ -425,6 +427,7 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
     const result = approval.question ? approval.question.respond(action) : {outcome:action.decision === 'cancel' ?
       {outcome:'cancelled'} : {outcome:'selected',optionId:approval.choices.get(action.decision)}};
     approvals.delete(action.requestId);
+    approval.permission?.(action.decision);
     guidance?.respond?.(action.requestId);
     lastDecision = approval.question && action.decision === 'deny' ? 'cancel' : action.decision;
     send({id:approval.messageId,result});

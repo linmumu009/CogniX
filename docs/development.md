@@ -6,6 +6,8 @@
 
 ### 项目独立线程
 
+参见[分工、失败恢复、交付和更新源的验收步骤](project-thread-acceptance.md)。以下版本表与[配对脚本的固定样本](../scripts/verify-project-thread-pairs.cjs)对应。
+
 先执行 `npm run build:shared` 和 `npm run native`。以下桌面测试使用独立临时档案，通过 `COGNIX_PLAYWRIGHT_ROOT` 指向安装了 Playwright 的目录。执行测试无需打包或使用付费模型。
 
 - `node --test desktop/project-thread*.test.cjs desktop/cli-project-threads.test.cjs` 检查命令识别、精确授权、分支、回传预算、保存和恢复。
@@ -20,7 +22,7 @@
 | --- | --- | --- |
 | Codex | 0.180.0 | 0.181.0-alpha.34 |
 | Claude Code | 2.1.352 | 2.1.358 |
-| Qwen Code | 0.35.1 | 1.0.0-preview.2 |
+| Qwen Code | 0.36.0 | 1.0.0-preview.2 |
 | Gemini CLI | 0.74.1 | 0.75.0-preview.1 |
 | Step Code | 0.3.1 | — |
 | Antigravity | 1.6.7 | — |

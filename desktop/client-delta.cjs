@@ -46,6 +46,7 @@ async function reconstruct({base,patch,output,target,signal,validateCache,verify
     const count=header.readUInt32LE(80);
     let cursor=headerSize+count*8;
     if (!header.subarray(0,8).equals(magic) || !old.size || old.size>maxBytes ||
+        (target.delta.baseSha256 && (old.sha256!==target.delta.baseSha256 || old.size!==target.delta.baseSize)) ||
         header.readUInt32LE(76)!==target.size || header.toString('hex',40,72)!==target.sha256 ||
         !count || count>maxOperations || cursor>target.delta.size) throw failure('integrity');
     const table=Buffer.alloc(count*8);

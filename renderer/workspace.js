@@ -369,17 +369,20 @@
     const outputs=new Map();
     for (const reply of replies) {
       for (const file of reply.artifacts || []) {
-        if (file?.id && file.name && file.path && !outputs.has(file.id)) outputs.set(file.id,{file,reply});
+        if (file?.id && file.name && file.path && !outputs.has(file.id) && !CognixTurnFileEvidence.related(file))
+          outputs.set(file.id,{file,reply});
         if (outputs.size===4) break;
       }
       if (outputs.size===4) break;
     }
-    const key=JSON.stringify([document.documentElement.lang,...[...outputs.values()].map(({file,reply})=>[file.id,reply.id,file.name,file.path])]);
+    const key=JSON.stringify([document.documentElement.lang,...[...outputs.values()].map(({file,reply})=>[file.id,reply.id,file.name,file.path,file.evidence])]);
     if (files.dataset.items!==key) {
       files.dataset.items=key;
       const rows=[...outputs.values()].map(({file,reply})=>{
         const row=button('','thread-visit',()=>CognixAnswerResults.openArtifact(chat,reply,file,row));
-        row.append(CognixIcon('file'),element('span','thread-title',file.name));row.title=file.path;return row;
+        row.append(CognixIcon('file'),element('span','thread-title',file.name));
+        if (window.CognixArtifactDelivery) row.append(CognixArtifactDelivery.badge(chat,reply,file,true));
+        row.title=file.path;return row;
       });
       files.replaceChildren(...(rows.length ? rows : [element('p','thread-empty',uiText('暂无成果文件','No outputs yet'))]));
     }

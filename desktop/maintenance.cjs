@@ -1,7 +1,5 @@
 'use strict';
 
-const {SaxesParser} = require('saxes');
-
 const repository = 'https://github.com/linmumu009/CogniX';
 const releaseAPI = 'https://api.github.com/repos/linmumu009/CogniX/releases/latest';
 const sourceManifest = 'https://raw.githubusercontent.com/linmumu009/CogniX/main/package.json';
@@ -10,6 +8,7 @@ const protocols = ['openai-chat','openai-responses','anthropic-messages','gemini
 const stages = ['catalog','model','account','turn'];
 
 function version(value) {
+  if (typeof value!=='string') return '';
   const match = /^v?((?:0|[1-9]\d{0,6})\.(?:0|[1-9]\d{0,6})\.(?:0|[1-9]\d{0,6}))$/.exec(value);
   return match ? match[1] : '';
 }
@@ -43,6 +42,7 @@ async function retrieve(fetchImpl, url) {
 // GitHub's public Atom feed can establish an empty release channel even if
 // the anonymous REST API is rate-limited. A populated feed lacks asset metadata.
 function emptyReleaseFeed(xml) {
+  const {SaxesParser} = require('saxes');
   const parser = new SaxesParser({xmlns:true});
   let feed = false, entries = 0, matchingLink = false;
   parser.on('doctype',() => {throw new Error('Unexpected document type');});

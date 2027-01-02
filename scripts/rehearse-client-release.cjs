@@ -88,6 +88,12 @@ function testBoot(old,kind,api,repo,driveUI) {
   const {app}=require('electron');
   const fs=require('node:fs');
   const path=require('node:path');
+  // Only this disposable starting build consumes the one-package loopback
+  // fixture. The release candidate keeps its own bundled trust policy.
+  const updater=require('./client-updates.cjs');
+  updater.ClientUpdates=class extends updater.ClientUpdates {
+    constructor(options) {super({...options,updateKeys:[]});}
+  };
   const log=record=>fs.appendFileSync(process.env.COGNIX_TEST_LOG,JSON.stringify({...record,pid:process.pid})+'\n');
   const recovered=fs.existsSync(path.join(app.getPath('userData'),'client-updates','recovery.json'));
   const original=globalThis.fetch;
@@ -95,6 +101,8 @@ function testBoot(old,kind,api,repo,driveUI) {
     if (url===api || String(url).startsWith(repo+'/releases/download/'))
       return original(process.env.COGNIX_TEST_FEED+(url===api?'/latest':
         String(url).endsWith('-macos-'+kind+'.zip')?'/archive':'/package'),opts);
+    if (String(url).startsWith('https://cognixdesk.com/') || String(url).startsWith(repo+'/releases/'))
+      throw Error('Unexpected external update source during rehearsal');
     return original(url,opts);
   };
   log({event:'start',recovered,version:app.getVersion()});

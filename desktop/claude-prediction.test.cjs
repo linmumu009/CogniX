@@ -54,6 +54,14 @@ test('Claude streams visible text before the block finishes and suppresses only 
   assert.equal(events.at(-1).type,'done');
 });
 
+test('Claude includes both independent cache buckets exactly once in turn usage',async t=>{
+  const {turn,child,send,events}=fixture(t,{claudePrediction:false});
+  send({...success,usage:{...success.usage,cache_read_input_tokens:100,cache_creation_input_tokens:30}});
+  child.emit('close');
+  await turn.closed;
+  assert.deepEqual(events.at(-1).usage.turn,{input:141,output:8,total:149,cacheRead:100,cacheWrite:30});
+});
+
 test('Claude still accepts complete messages without stream events',async t=>{
   const {turn,child,send,events}=fixture(t,{claudePrediction:false});
   send({type:'assistant',message:{content:[{type:'text',text:'Whole'}]}},success);

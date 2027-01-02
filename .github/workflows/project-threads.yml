@@ -6,7 +6,7 @@ on:
       focus:
         description: Run all checks or a targeted desktop scenario
         type: choice
-        options: [all, managed-batch, codex, claude, qwen, zcode, deepseek, gemini, stepcode, antigravity]
+        options: [all, batch-controls, managed-batch, assignments, codex, claude, qwen, zcode, deepseek, gemini, stepcode, antigravity]
         default: all
       real_pairs:
         description: Check every compatible pair of published CLI builds
@@ -48,15 +48,30 @@ jobs:
       - name: Check project references, dispatch permissions, queues and recovery
         run: |
           cargo test --locked --manifest-path native/Cargo.toml
+          node --test --test-name-pattern='CLI detection reports' desktop/provider-runtime.test.cjs
           node --test desktop/project-thread*.test.cjs desktop/cli-project-threads.test.cjs desktop/{provider-loopback,provider-effort,qwen-prediction,external-harness-turn,desktop-ipc,shared-conversations,portable-backup,conversation,task-timeline,context-handoff,live-approvals,step-rpc}.test.cjs
       - name: Check project links, side panel, privacy and navigation
         if: ${{ !cancelled() }}
         run: |
           node scripts/verify-project-thread-ui.cjs
           node scripts/verify-workspace-dock.cjs
+      - name: Check thread workspaces, retained files and update-source failover
+        if: ${{ !cancelled() }}
+        run: |
+          node --test desktop/client-*.test.cjs desktop/{artifacts,artifact-delivery,chat-vault,projects,workspace-git,workspace-files,turn-file-actions}.test.cjs
+          node scripts/verify-project-threads.cjs --batch-controls
+          node --test desktop/{workspace-rewind,workspace-review,workspace-tool-events,zcode-rewind}.test.cjs
+          node scripts/verify-project-threads.cjs --rewind
+          node scripts/verify-artifact-delivery.cjs
+          node scripts/verify-artifact-delivery.cjs --no-reader-events
+          node scripts/verify-turn-files.cjs
+          node scripts/verify-client-updates.cjs --delta --signed
       - name: Check both channels and multi-window dispatch in Electron
         if: ${{ !cancelled() }}
         run: node scripts/verify-project-threads.cjs --all-pairs
+      - name: Check separate briefs and summary-only recovery against loopback models
+        if: ${{ !cancelled() }}
+        run: node scripts/verify-mac-project-threads.cjs --managed-batch
       - name: Check Codex and parallel Qwen chats against loopback models
         if: ${{ !cancelled() }}
         run: node scripts/verify-mac-project-threads.cjs --desktop --agent=codex
@@ -111,8 +126,22 @@ jobs:
       - name: Exercise managed multi-agent dispatch with loopback providers
         if: inputs.focus == 'managed-batch'
         run: node scripts/verify-mac-project-threads.cjs --managed-batch
+      - name: Exercise split assignments and failure recovery with published CLI builds
+        if: inputs.focus == 'assignments'
+        run: node scripts/verify-mac-project-threads.cjs --assignments
+      - name: Recheck batch controls, workspace copies, deliveries and update discovery
+        if: inputs.focus == 'batch-controls'
+        run: |
+          node --test desktop/project-thread*.test.cjs desktop/client-*.test.cjs desktop/artifact*.test.cjs desktop/{shared-conversations,desktop-ipc}.test.cjs
+          node scripts/verify-project-threads.cjs --batch-controls
+          node --test desktop/{workspace-rewind,workspace-review,workspace-tool-events,zcode-rewind}.test.cjs
+          node scripts/verify-project-threads.cjs --rewind
+          node scripts/verify-project-thread-ui.cjs
+          node scripts/verify-artifact-delivery.cjs
+          node scripts/verify-turn-files.cjs
+          node scripts/verify-client-updates.cjs --delta --signed
       - name: Exercise one agent with loopback providers
-        if: inputs.focus && inputs.focus != 'all' && inputs.focus != 'managed-batch'
+        if: inputs.focus && inputs.focus != 'all' && inputs.focus != 'managed-batch' && inputs.focus != 'assignments' && inputs.focus != 'batch-controls'
         env:
           AGENT: ${{ inputs.focus }}
         run: node scripts/verify-mac-project-threads.cjs --desktop --agent="$AGENT"

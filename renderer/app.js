@@ -157,9 +157,9 @@ async function synchronize(refresh,transaction) {
   const draftFiles = snapshot => snapshot.chats.flatMap(c => c.draftFiles || []);
   const images = await CognixStateSync.acknowledgedDraftImages(draftFiles(sent),draftFiles(disk));
   const now = localSnapshot(), later = CognixStateSync.diff(before,now);
-  const merged = structuredClone(CognixStateSync.rebase(disk,later,images,{recoverDraft:chat => ({
-    ...chat,id:uid(),title:'恢复的草稿 · '+chat.title,messages:[],headId:null,contextStart:0,displaySource:undefined,updated:Date.now(),
-  })}));
+  const merged = structuredClone(CognixStateSync.rebase(disk,later,images,{
+    recoverDraft:chat => CognixStateSync.recoverDraft(chat,uid()),
+  }));
   const ordinary = window.CognixVault.ordinary(merged.chats,disk.chats);
   const keep = ordinary.some(c => c.id === now.selected) ? now.selected :
     ordinary.find(c => c.id === merged.selected)?.id || ordinary[0]?.id || null;
@@ -238,7 +238,7 @@ function newChat() {
   const old = selected();
   const project = projectFor(old);
   const preferred = state.modelDefaults[old?.harness || 'codex'];
-  if (old && !old.archived && !old.group && !old.pinned && !old.unread && old.title === '新对话' &&
+  if (old && !old.threadWorkspace && !old.archived && !old.group && !old.pinned && !old.unread && old.title === '新对话' &&
       !old.messages.length && !old.draft && !files(old).length && !jobsFor(old).length &&
       (!project || old.cwd === (project.directory || ''))) {
     if (preferred) Object.assign(old,preferred);
@@ -661,7 +661,9 @@ function updateAssistant(row,chat,m) {
   }
   if (window.CognixMediaImages?.isResult(m)) window.CognixMediaImages.renderResult(content,chat,m);
   content.hidden = !text && !content.childElementCount;
-  const runtimeNote = m.note || (m.status === 'pending' && !text ? uiText('正在等待回复…'):'');
+  const runtimeNote = m.threadLinks?.length && !m.inherited && m.status==='cancelled' && m.note==='已停止生成。' ?
+    uiText('原对话已停止。请查看下方各线程的状态。','The original chat stopped. Check the individual thread statuses below.') :
+    m.note || (m.status === 'pending' && !text ? uiText('正在等待回复…'):'');
   status.textContent = [m.contextNote,runtimeNote,m.artifactNote].filter(Boolean).join(' · ');
   status.classList.toggle('error',m.status === 'error');
   status.hidden = !status.textContent;
@@ -706,17 +708,17 @@ function folderContext(chat) {
 }
 function renderWorkingDirectory(chat) {
   const project = projectFor(chat);
-  const key = chat.projectId ? 'project:'+chat.projectId : chat.sideChat ? 'side:'+chat.id : 'workspace';
-  if (!chat.cwd && api && defaultWorkingDirectory?.key !== key) {
+  const key = chat.threadWorkspace ? 'thread:'+chat.id : chat.projectId ? 'project:'+chat.projectId : chat.sideChat ? 'side:'+chat.id : 'workspace';
+  if ((!chat.cwd || chat.threadWorkspace) && api && defaultWorkingDirectory?.key !== key) {
     const lookup = defaultWorkingDirectory = {key};
     api.workingDirectory(folderContext(chat)).then(directory => {
       lookup.directory = directory;
       if (defaultWorkingDirectory === lookup && selected()) renderWorkingDirectory(selected());
     }).catch(() => {});
   }
-  const directory = chat.cwd || (defaultWorkingDirectory?.key === key ? defaultWorkingDirectory.directory : '');
+  const directory = (!chat.threadWorkspace && chat.cwd) || (defaultWorkingDirectory?.key === key ? defaultWorkingDirectory.directory : '');
   const choose = uiText('选择工作目录','Choose working folder');
-  const override = Boolean(chat.cwd && chat.cwd !== project?.directory);
+  const override = Boolean(!chat.threadWorkspace && chat.cwd && chat.cwd !== project?.directory);
   const label = chat.cwd ? (chat.cwd.split(/[\\/]/).filter(Boolean).pop() || chat.cwd) :
     chat.projectId ? (project?.directory ? uiText('项目本机目录','Local project folder') : uiText('项目默认目录','Project default folder')) :
     chat.sideChat ? uiText('旁聊目录','Side chat folder') : choose;
@@ -727,7 +729,7 @@ function renderWorkingDirectory(chat) {
   status.textContent = chat.cwd && project ? (override ? uiText('临时目录','Temporary') : uiText('项目默认','Project default')) : '';
   status.hidden = !status.textContent;
   const location = uiText('本机工作目录','Local working folder') + (directory ? ' · ' + directory : '');
-  control.title = chat.cwd || (directory ? location : label);
+  control.title = (!chat.threadWorkspace && chat.cwd) || (directory ? location : label);
   control.setAttribute('aria-label',choose + (directory ? ' · ' + location : label === choose ? '' : ' · ' + label));
   control.setAttribute('aria-description',[
     status.textContent,
@@ -767,6 +769,7 @@ function acceptPromptHistory(chat) {
 function syncSend() {
   composerPrediction?.sync();
   const c = selected();if (!c) return;
+  renderDraftRecovery(c);
   const running = activeIn(c.id);
   $('composer').dataset.running = String(Boolean(running));
   const materials = permittedContextFiles(files(c),c);
@@ -775,7 +778,7 @@ function syncSend() {
   const recalled = promptHistory.preview(c);
   const sendButton = $('send');
   const stopping = Boolean(running && stoppingRuns.has(running.id));
-  sendButton.disabled = !ready || reservations.has(c.id) || (running ? stopping :
+  sendButton.disabled = !ready || reservations.has(c.id) || (running ? stopping : c.threadWorkspace?.unavailable ||
     composingChatId === c.id || jobsFor(c).length > 0 || blockedImage || (!(recalled ?? c.draft).trim() && !files(c).length));
   const mode = running ? 'stop' : 'send';
   const dictationSend = $('dictationSend');
@@ -784,7 +787,10 @@ function syncSend() {
     sendButton.dataset.mode = mode;
     sendButton.replaceChildren(CognixIcon(running ? 'stop' : 'arrow-up'));
   }
-  const label = stopping ? uiText('正在停止…','Stopping…') : running ? uiText('停止生成') : uiText('发送消息');
+  const label = stopping ? uiText('正在停止…','Stopping…') :
+    running?.reply?.threadLinks && window.CognixProjectThreads?.describe(c,running.reply).some(CognixProjectThreadState.active) ?
+      uiText('停止等待，独立线程继续执行','Stop waiting and leave independent threads running') :
+      running ? uiText('停止生成') : uiText('发送消息');
   sendButton.setAttribute('aria-label',label);
   sendButton.title = running ? label : label + ' (' + (window.CognixPreferences.current.sendKey === 'ctrl-enter' ? 'Ctrl+Enter' : 'Enter') + ')';
   for (const id of ['pickModel','pickHarness']) {
@@ -1170,7 +1176,7 @@ function renderAgentManager(body) {
         launch.disabled=true;
         let message='已请求打开官方 CLI，请在新窗口中完成登录。';
         const chat = selected();
-        try {await api.openHarnessLogin(p.id, p.id === 'gemini' && chat ? {cwd:chat.cwd,projectId:chat.projectId} : undefined);}
+        try {await api.openHarnessLogin(p.id, p.id === 'gemini' && chat ? {chatId:chat.id,cwd:chat.cwd,projectId:chat.projectId} : undefined);}
         catch(e) {message=e.message || '无法打开官方 CLI。';}
         let feedback=r.querySelector('.login-feedback');
         if (!feedback) {feedback=element('p','provider-detail login-feedback');feedback.setAttribute('role','status');r.append(feedback);}
@@ -1237,7 +1243,7 @@ function supportsSessionCompact(chat) {
 }
 
 function nativeForkMode(source,branch,ref) {
-  if (!source || activeIn(source.id)) return;
+  if (!source || activeIn(source.id) || source.threadWorkspace && source.id!==branch.id) return;
   const caps = CognixModelCapabilities.cliCapabilities(branch.harness,availability.get(branch.harness)?.version);
   const connection = chatConnection(branch.providerId);
   if (!caps.fork || connection?.kind === 'qwen-subscription') return;
@@ -1263,20 +1269,86 @@ function availableFork(chat) {
   if (nativeForkMode(source,chat,ref)) return ref;
 }
 
-function branchFromReply(chat, headId) {
+function renderDraftRecovery(chat) {
+  let trigger=$('recoverWorkspaceDraft');
+  if (!chat.threadWorkspace?.unavailable || (!chat.draft && !files(chat).length) ||
+      window.CognixPrivacy?.settings.historyEnabled===false) {
+    if (trigger) trigger.hidden=true;
+    return;
+  }
+  if (!trigger) {
+    trigger=button('','compose-context-action',recoverWorkspaceDraft);
+    trigger.id='recoverWorkspaceDraft';
+    trigger.setAttribute('aria-haspopup','dialog');
+    $('previewHandoff').before(trigger);
+  }
+  trigger.textContent=uiText('取回草稿','Recover draft');
+  trigger.hidden=false;
+  trigger.disabled=!ready || jobsFor(chat).length>0 || reservations.has(chat.id);
+}
+
+function recoverWorkspaceDraft() {
+  const chat=selected(), project=projectFor(chat);
+  if (!chat?.threadWorkspace?.unavailable || (!chat.draft && !files(chat).length) ||
+      window.CognixPrivacy?.settings.historyEnabled===false) return;
+  if (!project) return notice(uiText('原项目不可用，草稿和附件仍保留在此对话。','Project unavailable. The draft and attachments remain here.'));
+  const cwd=project.directory || '';
+  const snapshot=()=>({draft:chat.draft,files:files(chat),assistant:chat.draftAssistant,route:routeSettings(chat)});
+  const before=structuredClone(snapshot());
+  confirmOriginalProject(chat,()=>{
+    const target=projectFor(chat);
+    if (!chat.threadWorkspace?.unavailable || !target || (target.directory || '')!==cwd ||
+        window.CognixPrivacy?.settings.historyEnabled===false ||
+        jobsFor(chat).length || reservations.has(chat.id) || !CognixStateSync.equal(before,snapshot()))
+      return notice(uiText('草稿或项目已变化，请重试。','The draft or project changed. Please try again.'));
+    const next=createChat({...before.route,projectId:chat.projectId,cwd});
+    if (chat.scene) next.scene=chat.scene;
+    next.draft=before.draft;
+    if (before.files.length) pendingFiles.set(next.id,before.files);
+    if (before.assistant) next.draftAssistant=before.assistant;
+    state.chats.unshift(next);
+    openChat(next.id);
+    void save(true);
+  },true);
+}
+
+function confirmOriginalProject(chat,proceed,copyDraft=false) {
+  const {headId,projectId,cwd}=chat;
+  openModal(uiText('回到原项目创建新对话？','Create a new chat in the original project?'),body=>{
+    body.append(element('p','modal-note',copyDraft ? uiText(
+      '将草稿和附件复制到原项目的新对话，不会自动发送。原草稿仍保留在这里。新对话不沿用工作副本或 CLI 会话，后续任务可能直接修改原项目。',
+      'Copy the draft and attachments to a new chat in the original project without sending. The original draft stays here. The new chat will not reuse the workspace or CLI session. Future tasks may edit the original project.') :
+      uiText('新对话将使用原项目目录，不带入工作副本中的文件或 CLI 会话。此后运行的任务可能直接修改原项目。',
+      'The new chat will use the original project. Files from the separate folder and the CLI session stay here. Future tasks may edit the original project.')));
+    const actions=element('div','dialog-actions');
+    actions.append(button(uiText('取消','Cancel'),'dialog-btn',closeModal),
+      button(uiText('在原项目继续','Continue in project'),'dialog-btn primary',()=>{
+        closeModal();
+        if (selected()!==chat || chat.headId!==headId || chat.projectId!==projectId || chat.cwd!==cwd || activeIn(chat.id))
+          return notice(uiText('对话已变化，请重试。','The chat changed. Please try again.'));
+        proceed();
+      }));
+    body.append(actions);
+  });
+}
+
+function branchFromReply(chat, headId,confirmed = false) {
+  if (chat.threadWorkspace && !confirmed) return confirmOriginalProject(chat,()=>branchFromReply(chat,headId,true));
   const next = createChat(chat);
   next.title = continuationTitle(chat,uiText('新分支 · ','New branch · '),uiText('新对话','New chat'));
   if (chat.scene) next.scene = chat.scene;
   if (chat.sideChat) next.sideChat = {...chat.sideChat};
   inheritExchanges(next,branchExchanges(chat,headId),uid,chat);
   linkDisplayHistory(next,chat,headId);
-  pendingForks.set(next.id,{chatId:chat.id,replyId:headId});
+  if (!chat.threadWorkspace) pendingForks.set(next.id,{chatId:chat.id,replyId:headId});
   state.chats.unshift(next);
   window.CognixNavigation.openConversation(next.id,{newTab:true});
   void save(true);
 }
 
-function continueChat(current,headId,route,{copyDraft,carry,remember,fork,exchanges} = {}) {
+function continueChat(current,headId,route,{copyDraft,carry,remember,fork,exchanges,confirmed} = {}) {
+  if (current.threadWorkspace && !confirmed) return confirmOriginalProject(current,()=>
+    continueChat(current,headId,route,{copyDraft,carry,remember,exchanges,confirmed:true}));
   const next = createChat({...route,cwd:current.cwd,projectId:current.projectId});
   if (current.scene) next.scene = current.scene;
   if (current.sideChat) next.sideChat = {...current.sideChat};
@@ -1607,6 +1679,9 @@ function renameChatDialog(c) {
 function deleteChatDialog(c) {
   openModal(uiText('删除这段对话？','Delete this chat?'),body => {
     body.append(element('p','modal-note',uiText('将删除「{title}」的本地聊天记录。','Local chat history for “{title}” will be deleted.',{title:c.title})));
+    if (c.threadWorkspace?.id) body.append(element('p','modal-note',uiText(
+      '删除对话不会删除工作副本。如要清理，请先在输入框上方打开独立副本，另存需要的文件后移除副本。',
+      'The working copy will remain. To remove it, open its controls above the composer and save any files you need first.')));
     const branches=state.chats.filter(row=>row.displaySource?.chatId===c.id && row.displaySource.snapshot);
     if (branches.length) body.append(element('p','modal-note',uiText('已有分支会保留所引用版本的文字快照。删除相关分支或清空历史后，未被引用的快照会一并移除。',
       'Existing branches keep text snapshots of the referenced versions. Removing the last branch or clearing history removes the snapshots.')));
@@ -1624,7 +1699,7 @@ function deleteChatDialog(c) {
   });
 }
 function canChangeChatWorkspace(chat,running = chat && activeIn(chat.id)) {
-  return ready && chat && !reservations.has(chat.id) && !running && !jobsFor(chat).length;
+  return ready && chat && !chat.threadWorkspace && !reservations.has(chat.id) && !running && !jobsFor(chat).length;
 }
 
 function changeComposerWorkspace(chat,{projectId,cwd},anchor,{outside=false}={}) {
@@ -1754,7 +1829,7 @@ async function chooseComposerFolder(anchor) {
   try {
     const cwd = await api.chooseDirectory(context);
     if (!cwd || !stillCurrent()) return;
-    const currentFolder = chat.cwd || await api.workingDirectory(context);
+    const currentFolder = !chat.threadWorkspace && chat.cwd || await api.workingDirectory(context);
     if (cwd !== currentFolder && stillCurrent()) changeComposerWorkspace(chat,{projectId:chat.projectId,cwd},anchor);
   } catch (error) {notice(error.message || uiText('无法读取工作目录。','Could not read the working folder.'));}
   finally {folderPickerOpen = false;}
@@ -1872,6 +1947,8 @@ async function send() {
   if (!ready || !c) return;
   const current = activeIn(c.id);
   if (current) {
+    if (current.reply.threadLinks && CognixProjectThreads.describe(c,current.reply).some(CognixProjectThreadState.active))
+      return CognixProjectThreadUI.stopWaiting(c,current.reply);
     return stopTurn(current.id,current.reply.id);
   }
   if (jobsFor(c).length) {notice('请等待材料导入完成，或移除失败的项目。');return;}
@@ -1897,6 +1974,10 @@ function startQueuedTurn(chat,reply,onError = notice) {
 }
 
 async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = false,replayRef,previousAssistant,queueId,scheduledRunId,researchChoice,directSend,fromComposer,thread,onError = notice}) {
+  if (c.threadWorkspace?.unavailable) {
+    onError(uiText('工作副本不可用，已保留历史。请从原项目新开对话。','This folder is unavailable. History is preserved. Start a new chat in the original project.'));
+    return;
+  }
   if (activeIn(c.id) || (!thread && (reservations.has(c.id) || (!queueId && !scheduledRunId && c !== selected())))) return;
   if (window.CognixPrivacy?.settings.historyEnabled === false) {
     onError(uiText('历史记录已关闭。可在临时聊天中提问。','History is off. Use Temporary Chat to send a message.'));return;
@@ -2032,7 +2113,9 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
   let runModel=c.model, effort='';
   if (!thread) {reservations.add(c.id);syncSend();}
   try {
-    const native=!c.providerId && api?.codexModelSettings && supportsNativeModelCatalog(c.harness) ?
+    // New copy/worktree directories have not been minted yet. Never use
+    // the original project's local CLI overrides to label their first turn.
+    const native=!thread?.isolated && !c.providerId && api?.codexModelSettings && supportsNativeModelCatalog(c.harness) ?
       await api.codexModelSettings({chatId:c.id,cwd:c.cwd,projectId:c.projectId}).catch(()=>undefined) : undefined;
     const details=chatModelDetails(c,native);
     effort=details.effort;
@@ -2044,8 +2127,18 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
     // A project dispatch validates every route first and reserves the entire
     // group in one host transaction. Do not mutate any chat before that point.
     if (thread) {
-      if (thread.source) question.threadSource = thread.source;
-      else reply.threadLinks = thread.links;
+      // Keep the attempt identity after pendingRunId is cleared. Waiting for
+      // peers (or for a serial slot) is not itself a model invocation.
+      reply.threadRunId=id;
+      if (thread.source) {
+        question.threadSource = thread.source;
+        if (approvalMode==='deepseek-read-only') question.threadReadOnly=true;
+        if (thread.task && Object.keys(thread.task).some(key=>key!=='prompt'))
+          question.threadTask = {...thread.task,english:thread.english};
+      } else {
+        reply.threadLinks = thread.links;
+        if (Object.keys(thread.batch || {}).length) reply.threadBatch=thread.batch;
+      }
       return {stage,valid:() => c.headId === expectedHead && !activeIn(c.id) &&
         CognixStateSync.equal(turnRoute(c),expectedRoute) && memoryPermitted(c) === memoryEnabled &&
         (!transfer || CognixStateSync.equal(transfer,assembleHistory())) && (!sessionId || resumeId() === sessionId)};
@@ -2077,6 +2170,8 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
   catch (e) {onEvent({runId:id,type:'error',message:e.message || '无法启动智能体。'});}
 
   function stage(c) {
+    if (c.threadWorkspace) reply.taskWorkspace=c.threadWorkspace.mode==='git' ?
+      uiText('独立 Git 工作树','Independent Git worktree') : uiText('独立工作副本','Independent working copy');
     if (!c.messages.length && c.title === '新对话') c.title = (text || attachments[0].name).replace(/\s+/g,' ').slice(0,40);
     reply.pendingRunId = id;
     reply.runApprovalMode = approvalMode || 'channel';

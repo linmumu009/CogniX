@@ -37,7 +37,7 @@ async function fixture(t,options={}) {
       f.downloads++;
       return f.respond ? f.respond(init.signal) : new Response(bytes);
     }};
-  f.make=()=>new ClientUpdates({currentVersion,userData,packaged:true,detect:async()=>'portable',
+  f.make=()=>new ClientUpdates({currentVersion,userData,updateKeys:[],packaged:true,detect:async()=>'portable',
     notify:s=>f.changes.push(s),fetchImpl:f.fetchImpl,prepare:async args=>{
       f.args=args;
       return {launch:async()=>{f.installs++;},dispose:async()=>{f.disposed++;}};
@@ -213,7 +213,7 @@ test('temporary metadata failures do not discard a ready package; explicit check
   f.check=null;
   assert.equal((await f.command('retry')).phase,'ready');
   assert.equal(f.client.failures,0);
-  await assert.rejects(latestRelease(()=>{throw new Error('private diagnostic');},currentVersion,'portable'),{code:'offline'});
+  await assert.rejects(latestRelease(()=>{throw new Error('private diagnostic');},currentVersion,'portable',false,{keys:[]}),{code:'offline'});
 });
 
 test('an ambiguous Windows registration offers manual installation and never downloads',async t=>{

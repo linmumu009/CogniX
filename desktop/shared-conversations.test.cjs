@@ -8,7 +8,7 @@ const fs = require('node:fs/promises');
 const {ConversationFile} = require('./storage.cjs');
 const {SharedConversations} = require('./shared-conversations.cjs');
 const {StepInputs} = require('./step-inputs.cjs');
-const {diff,acknowledgedDraftImages,asReferences,rebase} = require('../renderer/conversation-sync.js');
+const {diff,acknowledgedDraftImages,asReferences,rebase,recoverDraft} = require('../renderer/conversation-sync.js');
 
 const image = {kind:'image',name:'draft.png',mime:'image/png',format:'png',
   dataUrl:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGMwdArGihiGlgQAT2UxgXpwLboAAAAASUVORK5CYII='};
@@ -315,6 +315,149 @@ test('concurrent edits to the same draft preserve both versions, and stale write
   await shared.commit(change(data,s=> {s.chats[0].draft='过时';}),{source:2});
   await shared.commit(diff({...data,chats:[]},data),{source:2});
   assert.ok(!(await shared.read()).chats.some(c=>c.id==='a'));
+});
+
+test('a conflicting workspace draft survives renderer rebase and host commits without inheriting a folder',async t=>{
+  for (const mode of ['copy','git']) for (const renderer of [false,true]) {
+    const marker={mode,id:'original-binding',...(mode==='git' && {base:'a'.repeat(40)})};
+    const child={...chat('child'),harness:'qwen',projectId:'project',cwd:'/original',threadWorkspace:marker,
+      messages:[{id:'q',role:'user',text:'task',parentId:null}],headId:'q',archived:true,pinned:true,
+      displaySource:{chatId:'source'},draft:'base'};
+    const {shared,file,data}=await setup(t,[child]);
+    const disk=await shared.commit(change(data,s=>{
+      const c=s.chats[0];
+      c.draft='peer';c.draftFiles=[image];c.draftAssistant={id:'peer-only'};
+    }),{source:1});
+    const later=change(data,s=>{s.chats[0].draft='local';});
+    const patch=renderer ? diff(disk,rebase(disk,later,new Map(),{recoverDraft:c=>recoverDraft(c,'recovered')})) : later;
+    const saved=await shared.commit(patch,{source:2});
+    const original=saved.chats.find(c=>c.id==='child');
+    const recovered=saved.chats.find(c=>c.id!=='child');
+    assert.equal(original.draft,'local');
+    assert.deepEqual(original.threadWorkspace,marker);
+    assert.equal(original.draftFiles,undefined);
+    assert.equal(original.draftAssistant,undefined);
+    assert.deepEqual(recovered.threadWorkspace,{mode,unavailable:true});
+    assert.equal(recovered.cwd,'');
+    assert.equal(recovered.projectId,'project');
+    assert.equal(recovered.headId,null);
+    assert.equal(recovered.archived,false);
+    assert.equal(recovered.pinned,false);
+    assert.equal(recovered.displaySource,undefined);
+    assert.deepEqual(recovered.messages,[]);
+    assert.equal(recovered.draft,'peer');
+    assert.equal(recovered.draftAssistant.id,'peer-only');
+    await shared.commit(change(saved,s=>{s.chats.find(c=>c.id===recovered.id).draft+=' amended';}),{source:2});
+    const cold=new SharedConversations(file);
+    const restored=(await cold.read()).chats.find(c=>c.id===recovered.id);
+    assert.equal(restored.draft,'peer amended');
+    assert.deepEqual(restored.threadWorkspace,{mode,unavailable:true});
+    assert.equal((await file.loadImage(restored.draftFiles[0])).dataUrl,image.dataUrl);
+    await assert.rejects(cold.reserve({chatId:restored.id,runId:'must-not-run'},2),/工作副本不可用/);
+  }
+});
+
+test('attachment-only edits in a separate workspace stay with the text the editor actually saw',async t=>{
+  const {shared,data}=await setup(t,[{...chat('child'),threadWorkspace:{mode:'copy',id:'binding'},draft:'base'}]);
+  await shared.commit(change(data,s=>{s.chats[0].draft='peer';}),{source:1});
+  const saved=await shared.commit(change(data,s=>{s.chats[0].draftFiles=[image];}),{source:2});
+  assert.equal(saved.chats.find(c=>c.id==='child').draft,'base');
+  assert.equal(saved.chats.find(c=>c.id==='child').draftFiles.length,1);
+  assert.equal(saved.chats.find(c=>c.id!=='child').draft,'peer');
+  assert.equal(saved.chats.find(c=>c.id!=='child').draftFiles,undefined);
+});
+
+test('disabled history cannot restore an old workspace draft through conflict metadata',async t=>{
+  const {shared,data}=await setup(t,[{...chat('child'),threadWorkspace:{mode:'git',id:'binding'},draft:'old'}]);
+  await shared.commit(change(data,s=>{s.chats[0].draft='saved';}),{source:1});
+  const patch=change(data,s=>{s.chats[0].draft='not saved';s.chats[0].draftFiles=[image];});
+  const {PrivacyData}=require('./privacy.cjs');
+  const filtered=PrivacyData.prototype.historyPatch.call({prefs:{historyEnabled:false},shared},patch,2);
+  const saved=await shared.commit(filtered,{source:2});
+  assert.deepEqual(saved.chats.map(c=>c.draft),['saved']);
+  assert.equal(saved.chats[0].draftFiles,undefined);
+});
+
+test('renderer conflict recovery grants no binding and cannot be promoted into a runnable chat',async t=>{
+  const {shared,data}=await setup(t,[chat('plain')]);
+  const copy={...chat('saved'),cwd:'',draft:'note',threadWorkspace:{mode:'copy',unavailable:true}};
+  for (const tamper of [
+    c=>{c.threadWorkspace.id='live';},c=>{c.threadWorkspace.base='commit';},c=>{c.threadWorkspace.mode='bogus';},
+    c=>{delete c.threadWorkspace.unavailable;},c=>{c.cwd='/old';},c=>{c.messages.push({id:'m',role:'user'});},
+  ]) await assert.rejects(shared.commit(change(data,s=>{
+    const added=structuredClone(copy);tamper(added);s.chats.push(added);
+  }),{source:1}),/工作副本/);
+  const saved=await shared.commit(change(data,s=>s.chats.push(copy)),{source:1});
+  for (const tamper of [c=>{delete c.threadWorkspace;},c=>{c.threadWorkspace={mode:'git',id:'live'};},c=>{c.cwd='/old';}])
+    await assert.rejects(shared.commit(change(saved,s=>tamper(s.chats.find(c=>c.id==='saved'))),{source:1}),/工作副本|工作目录/);
+  const regular={...chat('plain'),draft:'unsent',archived:true,pinned:true,cwd:'/normal'};
+  const ordinary=recoverDraft(regular,'new');
+  assert.equal(ordinary.threadWorkspace,undefined);
+  assert.equal(ordinary.cwd,regular.cwd);
+  assert.equal(ordinary.archived,true);
+  assert.equal(recoverDraft(regular,'new',true).archived,false);
+});
+
+test('the composer recovers a workspace draft only after explicit confirmation, without sending or losing material',async ()=>{
+  const source=await fs.readFile(require.resolve('../renderer/app.js'),'utf8');
+  const functions=['createChat','routeSettings','renderDraftRecovery','recoverWorkspaceDraft','confirmOriginalProject']
+    .map(name=>{
+      const start=source.indexOf('function '+name+'(');
+      assert.notEqual(start,-1);
+      return source.slice(start,source.indexOf('\n}',start)+2);
+    }).join('\n');
+  const draft={...chat('recovered'),projectId:'p',threadWorkspace:{mode:'git',unavailable:true},cwd:'',
+    harness:'qwen',model:'custom',draft:'unsent',draftAssistant:{id:'chosen'}};
+  const project={id:'p',directory:'/current'};
+  const pendingFiles=new Map([[draft.id,[image,{kind:'text',projectContext:{key:'material:1'}}]]]);
+  const state={chats:[draft],selected:draft.id};
+  const dom={previewHandoff:{before:el=>{dom[el.id]=el;}}};
+  const notices=[],writes=[];
+  let actions;
+  const renderer={structuredClone,CognixStateSync:require('../renderer/conversation-sync.js'),window:{},
+    uiText:zh=>zh,ready:true,state,uid:()=> 'new',pendingFiles,files:c=>pendingFiles.get(c.id) || [],
+    projectFor:c=>c.projectId===project.id ? project : null,selected:()=>state.chats.find(c=>c.id===state.selected),
+    $:id=>dom[id],jobsFor:()=>[],reservations:new Set(),activeIn:()=>false,notice:text=>notices.push(text),
+    button:(label,cls,click)=>({click,setAttribute(){}}),element:()=>({append:(...buttons)=>{actions=buttons;}}),
+    openModal:(label,draw)=>draw({append(){}}),closeModal(){},
+    openChat:id=>{state.selected=id;},save:immediate=>writes.push(immediate)};
+  require('node:vm').runInNewContext(functions,renderer);
+  renderer.renderDraftRecovery(draft);
+  const control=dom.recoverWorkspaceDraft;
+  assert.equal(control.hidden,false);
+  control.click();
+  actions[0].click();
+  assert.equal(state.chats.length,1);
+  control.click();
+  draft.draft='changed by peer';
+  actions[1].click();
+  assert.equal(notices.length,1);
+  control.click();
+  project.directory='/moved';
+  actions[1].click();
+  assert.equal(notices.length,2);
+  control.click();
+  renderer.window.CognixPrivacy={settings:{historyEnabled:false}};
+  actions[1].click();
+  assert.equal(notices.length,3);
+  assert.equal(state.chats.length,1);
+  assert.deepEqual(writes,[]);
+  renderer.window.CognixPrivacy.settings.historyEnabled=true;
+  control.click();
+  actions[1].click();
+  const next=renderer.selected();
+  assert.equal(next.id,'new');
+  assert.equal(next.cwd,'/moved');
+  assert.equal(next.threadWorkspace,undefined);
+  assert.equal(next.messages.length,0);
+  assert.equal(next.draft,draft.draft);
+  assert.equal(next.model,draft.model);
+  assert.deepEqual(next.draftAssistant,draft.draftAssistant);
+  assert.deepEqual(pendingFiles.get(next.id),pendingFiles.get(draft.id));
+  assert.notEqual(pendingFiles.get(next.id),pendingFiles.get(draft.id));
+  assert.deepEqual(writes,[true]);
+  renderer.renderDraftRecovery(next);
+  assert.equal(control.hidden,true);
 });
 
 test('typing while a draft image is being committed preserves one draft with the verified blob', async t => {

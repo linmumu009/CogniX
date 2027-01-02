@@ -129,7 +129,9 @@ const runRequest = shape({...runFields,...contextFields,chatId:id,sessionId:opti
   browserTool:optional(shape({tabId:id,grantId:id,origin:nonblank(2048)})),browserToolRegistered:optional(bool),
   researchMode:optional(oneOf('live','disabled')),resetReasoningEffort:optional(bool),previousUsage:optional(tokenCounts)});
 const temporaryRequest = shape({...runFields,providerId:nonblank(256),model:nonblank(256)});
-const threadGroup = shape({replyId:id,sourceHarness:optional(harness),distinct:optional(bool),targets:list(shape({
+const threadGroup = shape({replyId:id,sourceHarness:optional(harness),distinct:optional(bool),approvalId:optional(id),
+  operation:optional(oneOf('summary','retry')),previous:optional(id),split:optional(bool),
+  placement:optional(oneOf('copy','git','serial','read-only')),targets:list(shape({
   chatId:id,runId:id,replyId:id,headId:nullable(id),create:bool,harness:optional(harness),
 }),4)});
 const reserve = shape({runId:id,chatId:id,replay:optional(bool),headId:optional(nullable(id)),queueId:optional(nullable(id)),
@@ -150,7 +152,8 @@ const fieldEdit = shape({set:record,unset:list(shortText,256)});
 const edit = {id:nonblank(200),remove:optional(bool),change:optional(nullable(fieldEdit))};
 const messageEdit = shape({...edit,create:optional(shape({id:nonblank(200)}))});
 const chatEdit = shape({...edit,create:optional(shape({id:nonblank(200),messages:list(record,500000)})),
-  messages:optional(list(messageEdit,500000)),oldHead:optional(nullable(shortText)),oldDraft:optional(text),oldFiles:optional(list(record,5))});
+  messages:optional(list(messageEdit,500000)),oldHead:optional(nullable(shortText)),oldDraft:optional(text),
+  oldFiles:optional(list(record,5)),oldAssistant:optional(record)});
 const patch = shape({edits:list(chatEdit,500000),settings:optional(nullable(fieldEdit)),defaults:optional(nullable(fieldEdit))});
 // Old chat rows are interpreted by the existing conversation migration, not by IPC.
 const snapshot = shape({chats:(value): value is unknown[] => Array.isArray(value),
@@ -190,7 +193,7 @@ const runEvent = either(delta,terminal,
   shape({...eventBase,type:oneOf('steered'),text}),
   shape({...eventBase,type:oneOf('session'),sessionId:id,browserToolRegistered:optional(bool)}),
   shape({...eventBase,type:oneOf('capabilities'),steer:optional(bool),followUp:optional(bool),controlImages:optional(bool),nativeQueue:optional(bool),desktopQueue:optional(bool),
-    liveModes:optional(list(approvalMode,4)),activeMode:optional(approvalMode)}),
+    liveModes:optional(list(approvalMode,4)),activeMode:optional(approvalMode),threadLaunchedAt:optional(tokens)}),
   shape({...eventBase,type:oneOf('step'),id:nonblank(256),title:text,kind:optional(text),status:optional(text),detail:optional(text),
     reason:optional(text),goalRecorded:optional(bool),agents:optional(list(shape({id:nonblank(256),status:text}),128))}),
   shape({...eventBase,type:oneOf('research'),id:nonblank(256),action:oneOf('unknown','search','open','find'),
@@ -264,6 +267,7 @@ const commands = {
   'run:finish-queue':command([id],omitted),
   'run:control':command([id,control],omitted),
   'run:cancel':command([id,repeatedId],omitted),
+  'run:cancel-batch':command([shape({chatId:id,replyId:id})],shape({requested:tokens,failed:tokens})),
   'temporary:start':command([temporaryRequest],omitted),
   'temporary:stop':command([],omitted),
 };
@@ -299,7 +303,7 @@ export type CorePreload = PreloadApi<{
   listHarnesses:'harness:list';checkHarnessUpdate:'harness:check-update';codexModelSettings:'harness:codex-model-settings';openHarnessLogin:'harness:login';
   loadState:'state:load';commitState:'state:commit';
   startRun:'run:start';predictRun:'run:prediction';reserveRun:'run:reserve';releaseRun:'run:release';queueRun:'run:queue';
-  finishQueue:'run:finish-queue';controlRun:'run:control';cancelRun:'run:cancel';onRunEvent:'run:event';
+  finishQueue:'run:finish-queue';controlRun:'run:control';cancelRun:'run:cancel';cancelThreadBatch:'run:cancel-batch';onRunEvent:'run:event';
   temporary:{start:'temporary:start';stop:'temporary:stop';onEvent:'temporary:event'};
 }>;
 

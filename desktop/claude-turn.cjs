@@ -20,6 +20,7 @@ function launchClaudeTurn({paths,request,cwd,emit,blocks,provider},killTree) {
   // Opt-ins must come from this turn, never the parent environment.
   for (const key of Object.keys(env)) if (/^COGNIX_PROVIDER_CLAUDE_(NATIVE_TOOLS|PREDICTIONS|STEERING)$/i.test(key)) delete env[key];
   const guidance=createClaudeGuidance(paths,request,emit);
+  const writes=require('./workspace-tool-events.cjs').track(cwd,emit,paths.noteWorkspaceRisk);
   if (guidance.initialId) env.COGNIX_PROVIDER_CLAUDE_STEERING='1';
   const predict=paths.claudePrediction===true && typeof paths.onPredictionReady==='function' &&
     !paths.ephemeral && !blocks.length && !request.images?.length && !request.browserTool &&
@@ -183,6 +184,8 @@ function launchClaudeTurn({paths,request,cwd,emit,blocks,provider},killTree) {
       return;
     }
     const rule=projectOp ? undefined : claudeRule(op,paths);
+    if (['Write','Edit','MultiEdit','NotebookEdit'].includes(op.tool_name))
+      paths.noteFileStart?.(op.input.file_path ?? op.input.notebook_path);
     pending.set(requestId,{id,input:op.input,rule,permission});
     emit({type:'request',requestId,kind:'approval',title:'Claude Code · '+String(op.tool_name || 'Tool').slice(0,120),
       detail,...(rule && {rule:rule.preview}),decisions:rule?['allow','allowRule','deny','cancel']:['allow','deny','cancel'],...(command && {approval:{operation:'terminal',
@@ -196,6 +199,7 @@ function launchClaudeTurn({paths,request,cwd,emit,blocks,provider},killTree) {
       return;
     }
     guidance.observe(frame);
+    if (!terminal && !request.compact) writes.claude(frame,sessionId);
     if (frame.type==='control_response' && change && frame.response?.request_id===change.id) {
       const reply=frame.response, mode=reply.response?.mode;
       if (reply.subtype==='error') return settleChange('Claude Code 拒绝切换批准方式。');
@@ -246,9 +250,12 @@ function launchClaudeTurn({paths,request,cwd,emit,blocks,provider},killTree) {
       if (request.compact && !compacted) return fail('Claude Code 未确认压缩完成。');
       if (!gotText) emitText(request.compact ? '已压缩 Claude Code 上下文。' : frame.result);
       if (!gotText) return fail('Claude Code 已结束，未返回助手文本。');
-      const {input_tokens:input,output_tokens:output}=frame.usage || {};
-      const usage=Number.isSafeInteger(input) && Number.isSafeInteger(output) && input>=0 && output>=0 ?
-        {turn:{input,output,total:input+output}}:undefined;
+      // Messages reports uncached input separately from cache creation/read.
+      const {input_tokens:uncached,output_tokens:output,cache_read_input_tokens:cacheRead,
+        cache_creation_input_tokens:cacheWrite}=frame.usage || {};
+      const input=uncached+(cacheRead ?? 0)+(cacheWrite ?? 0);
+      const usage=[uncached,output,cacheRead ?? 0,cacheWrite ?? 0,input+output].every(n=>Number.isSafeInteger(n) && n>=0) ?
+        {turn:{input,output,total:input+output,...(cacheRead!=null && {cacheRead}),...(cacheWrite!=null && {cacheWrite})}}:undefined;
       const done={type:'done',...(nativeTurnId && !request.compact && {nativeTurnId}),...(usage && {usage})};
       if (!predict || sensitive) return finish(done);
       // Closing the input lets Claude drain its optional post-result event and

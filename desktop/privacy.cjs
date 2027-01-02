@@ -10,7 +10,7 @@ class PrivacyData {
     Object.assign(this,stores,{flush,active,resetViews,clearRemote,changed});
     this.file = new JsonFile(path.join(this.dataDirectory,'privacy.json'));
     this.intent = new JsonFile(path.join(this.dataDirectory,'clear-content.json'));
-    this.prefs = {historyEnabled:true,memoryEnabled:true,internalThreads:true,externalAgentRequests:true};
+    this.prefs = {historyEnabled:true,memoryEnabled:true,internalThreads:true,externalAgentRequests:true,fileRewindEnabled:true};
     this.updating = Promise.resolve();
     this.previews = new Map();
     this.mutations = new Set();
@@ -20,6 +20,7 @@ class PrivacyData {
   async init() {
     const prefs = await this.file.read();
     for (const key of Object.keys(this.prefs)) if (typeof prefs?.[key] === 'boolean') this.prefs[key]=prefs[key];
+    if (!this.prefs.fileRewindEnabled) this.reviews?.rewind.clear();
     const pending = await this.intent.read();
     if (pending) await this.erase(pending.scope);
   }
@@ -40,9 +41,11 @@ class PrivacyData {
       throw new Error('隐私设置无效。');
     const result = this.updating.then(async () => {
       const next = {...this.prefs,...patch};
+      if (!next.fileRewindEnabled && this.reviews?.rewind.writing) throw Error('正在撤销文件改动，请完成后重试。');
       if (this.prefs.historyEnabled && !next.historyEnabled) await this.flush();
       await this.file.write(next);
       this.prefs = next;
+      if (!next.fileRewindEnabled) this.reviews?.rewind.clear();
       this.changed('preferences');
       return this.info();
     });
@@ -144,7 +147,7 @@ class PrivacyData {
     const all = scope === 'all-content';
     const db = this.projects.database();
     const existing = new Set(db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(row => row.name));
-    const tables = ['turn_file_comments','turn_file_sites','turn_files','workspace_review_notes','workspace_reviews','chat_vault'];
+    const tables = ['turn_file_comments','turn_file_sites','turn_files','workspace_rewinds','workspace_review_notes','workspace_reviews','chat_vault'];
     if (all) tables.push('project_page_history','project_pages','whiteboards','project_materials','backup_project_origins',
       'projects','personal_memory','materials','folders');
     db.exec('PRAGMA secure_delete=ON; BEGIN IMMEDIATE');

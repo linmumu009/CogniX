@@ -234,12 +234,50 @@ window.CognixPrivacy = (() => {
       part.append(controls);
     });
   }
+  function deliveryCopies() {
+    panel('交付副本','Delivery copies',({root,status,busy,group})=>{
+      const section=group();
+      const usage=element('p','modal-note');
+      const items=element('div','delivery-management');
+      const {date,bytes}=window.CognixArtifactDelivery;
+      async function load() {
+        const {copies,limits,usage:totals}=await window.cognix.artifactDelivery('manage');
+        if (!root.isConnected) return;
+        label(usage,'已保留 {count} 份 · {used} / {limit}。每段对话最多 {chat}。','{count} saved · {used} / {limit}. Limit per chat {chat}.',
+          {count:totals.count,used:bytes(totals.bytes),limit:bytes(limits.total),chat:bytes(limits.chat)});
+        items.replaceChildren();
+        for (const item of copies) {
+          const row=element('div','delivery-management-item');
+          const detail=element('span');
+          detail.append(element('strong','',item.name),element('small','',[item.title,date(item.deliveredAt),bytes(item.size)].join(' · ')));
+          detail.title=item.path;
+          const remove=action('删除副本','Delete copy',()=>{
+            if (!remove.dataset.confirm) {
+              remove.dataset.confirm='true';label(remove,'确认删除副本','Confirm deletion');return;
+            }
+            void busy(async()=>{
+              await window.cognix.artifactDelivery('forget',item);
+              await load();
+              label(status,'副本已删除，当前文件保持原样。','Copy deleted. The current file is unchanged.');
+            })();
+          },null,'danger');
+          remove.onblur=()=>{delete remove.dataset.confirm;label(remove,'删除副本','Delete copy');};
+          row.append(detail,remove);items.append(row);
+        }
+        if (!copies.length) items.append(note('没有可清理的交付副本。','No delivery copies to remove.'));
+      }
+      section.append(usage,note('仅列出普通对话保留的本机副本。受保护的对话需先解除保护。删除后可能无法再查看交付时版本。',
+        'Only local copies from unlocked chats are shown. Unlock a protected chat to manage its copies. Deleting a copy can make the delivered version unavailable.'),
+        items,actions(action('返回数据控制','Back to Data controls',()=>open('privacyDeliveries')),action('刷新','Refresh',busy(load))));
+      void busy(load)();
+    });
+  }
   function clearPanel(scope) {
     const full=scope==='all-content';
     const returnTo = full ? 'privacyClearAll' : 'privacyClearHistory';
     panel(full?'清除全部本机内容？':'清除聊天历史？',full?'Clear all local content?':'Clear chat history?',({status,busy,group}) => {
       const part=group();
-      part.append(note('将删除此档案中的全部对话、回答版本、草稿、对话内的图片和 PDF 原件，以及对应的成果评论和评审。','Deletes every chat, reply version, draft, original chat image or PDF, and associated artifact comment and review in this profile.'));
+      part.append(note('将删除此档案中的全部对话、回答版本、草稿、对话内的图片和 PDF 原件，以及对应的交付副本、成果评论和评审。','Deletes every chat, reply version, draft, original chat image or PDF, and associated delivery copy, artifact comment and review in this profile.'));
       if (full) part.append(note('还将删除资料库、项目、Space 页面与版本、白板、已保存记忆和终端历史。','Also deletes the library, projects, Space pages and versions, whiteboards, saved memories and terminal history.'));
       else part.append(note('资料库、项目、Space 和独立保存的记忆保留在本机。','The library, projects, Spaces and separately saved memories stay on this device.'));
       part.append(note('工作目录里的文件、已导出的备份、已批准目录、模型连接、账号凭据和桌面设置会保留。CLI 与服务端的记录需在对应服务中管理。','Working-folder files, exported backups, approved folders, model connections, credentials and desktop settings are retained. Manage CLI and service records with their respective providers.'),
@@ -288,6 +326,9 @@ window.CognixPrivacy = (() => {
       action('新建临时聊天','Start a temporary chat',startTemporary,'privacyTemporary'),
       action('受保护的对话','Protected chats',() => window.CognixVault.list(),'privacyVault')));
     const security=group('权限与安全','Permissions and security');
+    toggle('fileRewindEnabled','保留项目文件撤销副本','Keep local undo copies',
+      '运行前在内存中读取部分小文件，仅为有写入记录的文件保留原件。限本机 7 天、总计 32 MiB，不随备份导出。关闭会清除可用副本。',
+      'Reads a limited set of small project files into memory. Only files with recorded edits retain undo copies, locally for 7 days and up to 32 MiB. Excluded from exports. Turning off clears available copies.',security);
     toggle('internalThreads','项目线程协作','Project thread collaboration',
       '仅使用已安装到 CogniX 的智能体。每个线程单独使用模型额度，不自动查找外部程序。',
       'Only use agents installed in CogniX. Each thread uses model quota separately. No external discovery.',security);
@@ -317,6 +358,7 @@ window.CognixPrivacy = (() => {
       manage.dataset.settingsPage='storage';
       controls.append(manage);
     }
+    if (window.cognix?.artifactDelivery) controls.append(action('管理交付副本…','Manage delivery copies…',deliveryCopies,'privacyDeliveries'));
     storage.append(path,totals,controls);
     const cleanup=group('清理','Clear data');
     cleanup.append(actions(action('清除聊天历史…','Clear chat history…',() => clearPanel('history'),'privacyClearHistory','danger'),

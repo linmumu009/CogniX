@@ -33,8 +33,9 @@ function pair() {
 test('delegation respects both sides of the approval boundary on all agents and the Qwen channel change',()=>{
   const availability = new Map();
   const window={};
+  const {chats,first,target}=pair();
   vm.runInNewContext(fs.readFileSync(require.resolve('../renderer/project-threads.js'),'utf8'),{
-    window,availability,CognixProjectThreadState:graph,CognixApproval:{composerMode:c=>({mode:c.mode})},
+    window,availability,state:{chats},CognixProjectThreadState:graph,CognixApproval:{composerMode:c=>({mode:c.mode})},
   });
   const check=(harness,mode,source,version=verifiedVersions[harness],providerId='api')=>{
     availability.set(harness,{version,approval:approvalFor(harness,version)});
@@ -54,6 +55,13 @@ test('delegation respects both sides of the approval boundary on all agents and 
   }
   assert.equal(check('qwen','ask','ask','0.28.6','qwen:subscription').mode,'default');
   assert.equal(check('gemini','default','ask').mode,'default');
+  target.harness='deepseek';
+  target.mode='ask';
+  first.parent.threadBatch={placement:'read-only'};
+  const follow=window.CognixProjectThreads.approval(target,{mode:'ask'});
+  assert.equal(follow.invalid,false);
+  assert.equal(follow.mode,'deepseek-read-only');
+  assert.equal(window.CognixProjectThreads.approval(target,{mode:'never'}).invalid,true);
   assert.equal(check('codex','codex-custom').invalid,true);
   assert.equal(check('codex','never').mode,'never');
   assert.equal(check('deepseek','ask','plan').mode,'deepseek-read-only');

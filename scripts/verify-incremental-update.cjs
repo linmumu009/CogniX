@@ -66,7 +66,7 @@ async function verifyTransfer({base,candidate,kind,previous,current,result,relea
         lastTransfer:{sha256:previousDigest,transferMode:'full',downloadedBytes,resumedBytes:0}
       }));
     }
-    client=new ClientUpdates({packaged:true,userData:profile,currentVersion:previous,detect:async()=>kind,
+    client=new ClientUpdates({packaged:true,userData:profile,updateKeys:[],currentVersion:previous,detect:async()=>kind,
       notify:state=>{
         // Stop the DMG conversion once the patch is authenticated, then
         // exercise the same retry the user can request from the dialog.

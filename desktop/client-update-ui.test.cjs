@@ -57,6 +57,25 @@ function fixture(overrides={}) {
 
 const available = {phase:'available',version:'1.3.0',size:100000000,notes:'<a href="bad">Test</a>'};
 
+test('signed sources, failover and recheck are visible in both languages without exposing transport URLs',async()=>{
+  const f=fixture(),n=f.nodes;
+  await f.inspect({...available,releaseSource:'site',releaseSigned:true});
+  assert.match(n.clientUpdateMeta.textContent,/版本来源 CogniX 官网 · 已验证签名/);
+  f.action('check').click();
+  assert.deepEqual(f.calls.at(-1),['check',undefined]);
+  f.push({...available,phase:'ready',releaseSource:'both',downloadSource:'github',releaseSigned:true});
+  f.english();
+  assert.match(n.clientUpdateMeta.textContent,/GitHub and CogniX website · Signature verified · Download source GitHub/);
+  assert.equal(f.action('check').textContent,'Check again');
+  for (const reason of ['rollback','signature','expired','conflict']) {
+    f.push({phase:'error',retry:'check',reason});
+    assert.equal(f.action('download'),undefined);
+    assert.equal(f.action('install'),undefined);
+    assert.equal(f.check.textContent,'Check again');
+    assert.match(n.clientUpdateHint.textContent,/older|signature|expired|disagree/);
+  }
+});
+
 test('checking before the IPC reply still opens the update once, even when the available event arrives late',async()=>{
   const f=fixture(),n=f.nodes;
   const request=f.inspect(available);

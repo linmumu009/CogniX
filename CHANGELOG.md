@@ -2,6 +2,8 @@
 
 ## 独立智能体 · 2027-01-02
 
+- 完成[真实工程盲测 01](standalone-agent/fieldtrial/RESULTS.md)和[交互复核](standalone-agent/fieldtrial/RESULTS.html)。两个桌面部署在 11 个开源项目的隔离模块副本上跑完 168 条主路径和 8 条校准路径。共登记 265 次调用，1 次超时计入上限。两种 JS 解释器核对 1,537 个判定。修复组直接、反例后修、自由准备、指定计划各合格 10、10、11、7 份，分母均为 24。调查组仅 6 个开场拿到至少两个不同合法输入。揭盲后独立验证[参数错误与真实观察的区分](standalone-agent/fieldtrial/INPUTS.md)。新增[离线复验](standalone-agent/fieldtrial/REPLAY.md)与[下一轮设计](standalone-agent/fieldtrial/NEXT.md)，正式应用和 CLI 未改动。
+
 - 保存工程盲测[中断时的 174 笔登记](standalone-agent/fieldtrial/batch/stops/174.json)及[恢复说明](standalone-agent/fieldtrial/RECOVERY.md)。保留超时未交，不重发、不给未知用量补零，按原额度继续独立路径。揭盲前修正把准备后的首次提交误计作修复重试的辅助统计。
 
 - 揭盲前补充[离线复核办法](standalone-agent/fieldtrial/AUDIT.md)，包括 84 项修复压力检查、151 个固定合法输入、调查来源对照、相同请求的重复波动与分段输出上限核算。与事前登记和主成绩分开。

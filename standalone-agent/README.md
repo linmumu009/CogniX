@@ -6,7 +6,7 @@
 
 ## 怎样选择下一步，怎样发现自己判断错了
 
-[真实工程原型](fieldtrial/README.md) · [四种修复流程与三种记录方式](fieldtrial/PROTOCOL.md) · [上游变更](fieldtrial/work/README.md) · [调查情境](fieldtrial/investigation/README.md) · [独立验收](fieldtrial/judge/README.md)
+[真实工程原型](fieldtrial/README.md) · [主要结论](fieldtrial/RESULTS.md) · [交互对照](fieldtrial/RESULTS.html) · [复验](fieldtrial/REPLAY.md) · [四种修复流程与三种记录方式](fieldtrial/PROTOCOL.md) · [上游变更](fieldtrial/work/README.md) · [调查情境](fieldtrial/investigation/README.md) · [独立验收](fieldtrial/judge/README.md)
 
 [单循环架构设计](minimal/README.md) · [交互查看 20 个决策情境](minimal/architecture.html) · [实验与反例](minimal/RESULTS.md) · [上游修复对照](minimal/HISTORY.md) · [复核命令](minimal/REPLAY.md)
 

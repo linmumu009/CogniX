@@ -1,5 +1,9 @@
 # 真实工程原型 01
 
+[主报告](RESULTS.md) · [交互查看](RESULTS.html) · [分层核账](EVIDENCE.md) · [参数反例](INPUTS.md) · [完整复验](REPLAY.md) · [下一版取舍](NEXT.md)
+
+**本批已封存。** 265 次模型请求，168 条主路径和 8 条校准路径。保留一次本地超时和未决用量。直接交付基线和按需修复各有 10/24 次合格交付。有效调查记录很少，尚不能确认重排历史有益。事后单独验证了[工具参数检查](arguments.py)和[公开值域约束](public_args/README.md)，没有修改主成绩。
+
 [采集前约定](PROTOCOL.md) · [登记摘要](batch/seal.json) · [历史变更](work/README.md) · [资料与调用者](investigation/README.md) · [评分规则](judge/README.md)
 
 [揭盲前复核办法](AUDIT.md) · [附加修复检查](extension/README.md) · [调查读数复核](shadow/README.md) · [预算分析](budget.py) · [中断与恢复](RECOVERY.md)
@@ -13,6 +17,8 @@
 ## 离线检查
 
 从 `standalone-agent` 目录执行。本机使用 Python 3.11、Node 24 及 engineering 下固定的 quickjs-emscripten 0.31.0，初次安装可用 `npm ci --prefix engineering`。下列命令均不使用桌面配置。
+
+从仓库重建完整结果，执行 `python -X utf8 -B -S -u -m fieldtrial.replay`。下列命令分别检查题库、模拟试验和连接层。
 
 ```powershell
 python -X utf8 -B -S fieldtrial/work/preflight.py

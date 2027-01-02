@@ -2,6 +2,8 @@
 
 ## 独立智能体 · 2027-01-02
 
+- 封存独立 8 仓[迁移对照回执](standalone-agent/probetrial/replica/batch/traces.json)。共 62,208 次隔离运行，五种机制每种 512 条路径，题库与主组分开存放，尚未据此评定策略。
+
 - 固定工程试验 04 的[迁移题、六次检查预算与执行器](standalone-agent/probetrial/replica/batch/design.json)。8 个额外开源项目有 5,766 个题内输入，16 份合格稿和 16 份模拟错误均通过旧检查。先独立写入 64 项预期，再校验程序。另记录有限输入域的适用限制。
 
 - 封存工程试验 04 的[三组离线回执](standalone-agent/probetrial/batch/traces.json)。共 264,968 次受测程序运行，含共同前缀与重复确认。揭盲前另登记[跨项目迁移复核](standalone-agent/probetrial/REPLICATION.md)，固定同一组策略的独立检验。

@@ -2,6 +2,8 @@
 
 ## 独立智能体 · 2027-01-02
 
+- 封存[两轮模型回执及操作](standalone-agent/actiontrial/batch/records.json)和[匿名评分摘要](standalone-agent/actiontrial/batch/scoring.json)。共 304 次登记，302 次有用量回执，两次入口失败不重发。已在新副本逐项重放 200 条主路径与 16 个校准位置。未使用的 160 次不再调用。
+
 - 在主组揭盲前写明[预算留一仓与终稿复测方法](standalone-agent/actiontrial/REVIEW.md)。固定简单选择规则，用各路径自己实际提出的合法输入复查提交稿与指定来源是否仍有冲突，补充指标单列。
 
 - 在工程主组采样前锁定[推理设置校准](standalone-agent/actiontrial/batch/calibration.json)。两部署的 `none` 回执均明确为零推理计量，按原方案与默认档交叉。另封存仅看公开题面编写的[48 项压力检查](standalone-agent/actiontrial/holdout/README.md)，参考稿全部通过，起点未通过其中 33 项，作为补充证据单列。

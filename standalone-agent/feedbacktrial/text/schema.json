@@ -1,0 +1,80 @@
+{
+  "t1": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string",
+        "maxLength": 56
+      }
+    },
+    "required": [
+      "name"
+    ],
+    "additionalProperties": false
+  },
+  "t2": {
+    "type": "object",
+    "properties": {
+      "block": {
+        "type": "string",
+        "maxLength": 80
+      }
+    },
+    "required": [
+      "block"
+    ],
+    "additionalProperties": false
+  },
+  "t3": {
+    "type": "object",
+    "properties": {
+      "text": {
+        "type": "string",
+        "maxLength": 72
+      }
+    },
+    "required": [
+      "text"
+    ],
+    "additionalProperties": false
+  },
+  "t4": {
+    "type": "object",
+    "properties": {
+      "line": {
+        "type": "string",
+        "maxLength": 64
+      }
+    },
+    "required": [
+      "line"
+    ],
+    "additionalProperties": false
+  },
+  "t5": {
+    "type": "object",
+    "properties": {
+      "heading": {
+        "type": "string",
+        "maxLength": 64
+      }
+    },
+    "required": [
+      "heading"
+    ],
+    "additionalProperties": false
+  },
+  "t6": {
+    "type": "object",
+    "properties": {
+      "document": {
+        "type": "string",
+        "maxLength": 96
+      }
+    },
+    "required": [
+      "document"
+    ],
+    "additionalProperties": false
+  }
+}

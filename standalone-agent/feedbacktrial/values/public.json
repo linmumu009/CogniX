@@ -1,0 +1,107 @@
+{
+  "v1": {
+    "goal": "Adapt the variadic union function to match board for ordered batches of integer IDs. Match its duplicate policy, result order, and whether it updates and returns the first array. Leave all later input arrays intact. Keep rejecting a non-array first argument.",
+    "files": {
+      "target.js": "/*!\n * arr-union <https://github.com/jonschlinkert/arr-union>\n *\n * Copyright (c) 2014-2015, Jon Schlinkert.\n * Licensed under the MIT license.\n */\n\n'use strict';\n\nmodule.exports = function union(arr) {\n  if (!Array.isArray(arr)) {\n    throw new Error('arr-union expects an array as the first argument.');\n  }\n  var len = arguments.length;\n  var res = [];\n\n  while (len--) {\n    var arg = arguments[len];\n\n    for (var i = 0; i < arg.length; i++) {\n      var ele = arg[i];\n\n      if (res.indexOf(ele) === -1) {\n        res.push(ele);\n      }\n    }\n  }\n  return res;\n};\n"
+    },
+    "public": {
+      "single batch": "const fn = load('target.js'); return same(fn([7,1,2]),[7,1,2]);",
+      "empty groups": "const fn = load('target.js'); return same(fn([],[],[]),[]);",
+      "reject first": "const fn = load('target.js'); return rejects(()=>fn(8,[1]));",
+      "later input": "const fn = load('target.js'); const extra=[2,3]; fn([2],extra); return same(extra,[2,3]);"
+    },
+    "api": "const batches = x.batches;\nconst result = load('target.js')(...batches);\nreturn [result,batches[0],result === batches[0]];",
+    "input": "Use an object with exactly one required field, batches. It is an array of 1 to 4 arrays, each containing 0 to 6 integers from -100 to 100 inclusive. The arrays are separate positional arguments. All readers return [result, first array after the call, whether result is that same array].",
+    "sources": {
+      "board": "The project board's batch importer, with its own accumulator policy.",
+      "archive": "The archive screen uses the original union module."
+    }
+  },
+  "v2": {
+    "goal": "Match schedule when moving an integer ID by signed array indices, including requests outside the list. Keep destination handling: resolve a negative destination against the original length before passing it to splice after removal. Preserve a non-mutating copy call and its .default alias, plus the .mutate in-place call. Unmoved items must retain their relative order.",
+    "files": {
+      "target.js": "'use strict';\n\nconst arrayMoveMutate = (array, from, to) => {\n\tconst startIndex = to < 0 ? array.length + to : to;\n\tconst item = array.splice(from, 1)[0];\n\tarray.splice(startIndex, 0, item);\n};\n\nconst arrayMove = (array, from, to) => {\n\tarray = array.slice();\n\tarrayMoveMutate(array, from, to);\n\treturn array;\n};\n\nmodule.exports = arrayMove;\n// TODO: Remove this for the next major release\nmodule.exports.default = arrayMove;\n\nmodule.exports.mutate = arrayMoveMutate;\n"
+    },
+    "public": {
+      "move forward": "const fn = load('target.js'); return same(fn([3,4,5],0,2),[4,5,3]);",
+      "copy call": "const fn = load('target.js'); const a=[7,9]; const r=fn.default(a,1,0); return r!==a && same(r,[9,7]) && same(a,[7,9]);",
+      "mutating call": "const fn = load('target.js'); const a=[3,4,6]; fn.mutate(a,2,0); return same(a,[6,3,4]);"
+    },
+    "api": "const [from,to,...ids] = x.move;\nreturn load('target.js')(ids,from,to).map(id => id === undefined ? null : id);",
+    "input": "Use an object with exactly one required field, move. It is an array of 2 to 12 integers from -50 to 50 inclusive. The first two entries are from and to, followed by zero or more IDs in the list. Indices are zero-based, with negative indices relative to the end. Readers show the resulting list, rendering any undefined entry as null.",
+    "sources": {
+      "queue": "The queue preview calls the original mover.",
+      "schedule": "The scheduling client's independent reorder operation."
+    }
+  },
+  "v3": {
+    "goal": "Align the decimal rounding module with meter for small and ordinary signed measurements. The sensor supplies nanounits but the module accepts base units and an integer decimal precision. Preserve nearest rounding with halves away from zero, .up toward positive infinity and .down toward negative infinity. Keep other precisions including zero and negative, and the existing argument checks.",
+    "files": {
+      "target.js": "'use strict';\n\nfunction round(fn, val, precision) {\n\tif (typeof val !== 'number') {\n\t\tthrow new TypeError('Expected value to be a number');\n\t}\n\n\tif (!Number.isInteger(precision)) {\n\t\tthrow new TypeError('Expected precision to be an integer');\n\t}\n\n\tconst exponent = precision > 0 ? 'e' : 'e-';\n\tconst exponentNeg = precision > 0 ? 'e-' : 'e';\n\tprecision = Math.abs(precision);\n\n\tif (fn === 'round') {\n\t\treturn Number(Math.sign(val) * (Math.round(Math.abs(val) + exponent + precision) + exponentNeg + precision));\n\t}\n\n\treturn Number(Math[fn](val + exponent + precision) + exponentNeg + precision);\n}\n\nmodule.exports = round.bind(null, 'round');\nmodule.exports.up = round.bind(null, 'ceil');\nmodule.exports.down = round.bind(null, 'floor');\n"
+    },
+    "public": {
+      "fractional price": "const fn = load('target.js'); return same(fn(12.345,2),12.35);",
+      "signed directions": "const fn = load('target.js'); return same([fn.up(-2.31,1),fn.down(-2.31,1)],[-2.3,-2.4]);",
+      "type check": "const fn = load('target.js'); return rejects(()=>fn('5',1)) && rejects(()=>fn(2,1.5));"
+    },
+    "api": "const round = load('target.js');\nconst value = x.nano / 1e9;\nreturn [round(value,8),round.up(value,8),round.down(value,8)].map(n => Number.isFinite(n) ? n : null);",
+    "input": "Use an object with exactly one required field, nano. It is an integer from -1000000000 to 1000000000 inclusive. Readers divide by 1000000000 to get base units and report [nearest, up, down] at 8 decimal places. A non-finite result is displayed as null.",
+    "sources": {
+      "meter": "The instrument display computes the three readings from integer ticks.",
+      "monitor": "The installed monitor uses the original rounding module."
+    }
+  },
+  "v4": {
+    "goal": "Align nearest(list, target, cmp?) with quote for sorted numeric price levels. Return an index, including the client's choice for duplicates or ties, or -1 for an empty list. Do not modify the list. Preserve ascending order by default, support a descending numeric comparator using the same positional tie rule, and keep the other exported operations intact.",
+    "files": {
+      "target.js": "exports.add = add\nexports.addFromFront = addFromFront\nexports.remove = remove\nexports.has = has\nexports.eq = eq\nexports.lte = lte\nexports.lt = lt\nexports.gte = gte\nexports.gt = gt\nexports.nearest = nearest\n\nfunction defaultCmp (a, b) {\n  if (a === b) return 0\n  return a < b ? -1 : 1\n}\n\nfunction add (list, value, cmp) {\n  if (!cmp) cmp = defaultCmp\n\n  var top = list.push(value) - 1\n\n  while (top) {\n    if (cmp(list[top - 1], value) < 0) return\n    list[top] = list[top - 1]\n    list[top - 1] = value\n    top--\n  }\n}\n\nfunction addFromFront (list, value, cmp) {\n  if (!cmp) cmp = defaultCmp\n\n  var top = list.unshift(value) - 1\n\n  for (var i = 0; i < top; i++) {\n    if (cmp(value, list[i + 1]) < 0) return\n    list[i] = list[i + 1]\n    list[i + 1] = value\n  }\n}\n\nfunction lte (list, value, cmp) {\n  if (!cmp) cmp = defaultCmp\n\n  var i = indexOf(list, value, cmp)\n  if (i === -1) return -1\n\n  for (; i >= 0; i--) {\n    var c = cmp(list[i], value)\n    if (c <= 0) return i\n  }\n\n  return -1\n}\n\nfunction lt (list, value, cmp) {\n  if (!cmp) cmp = defaultCmp\n\n  var i = indexOf(list, value, cmp)\n  if (i === -1) return -1\n\n  for (; i >= 0; i--) {\n    var c = cmp(list[i], value)\n    if (c < 0) return i\n  }\n\n  return -1\n}\n\nfunction gte (list, value, cmp) {\n  if (!cmp) cmp = defaultCmp\n\n  var i = indexOf(list, value, cmp)\n  if (i === -1) return -1\n\n  for (; i < list.length; i++) {\n    var c = cmp(list[i], value)\n    if (c >= 0) return i\n  }\n\n  return -1\n}\n\nfunction gt (list, value, cmp) {\n  if (!cmp) cmp = defaultCmp\n\n  var i = indexOf(list, value, cmp)\n  if (i === -1) return -1\n\n  for (; i < list.length; i++) {\n    var c = cmp(list[i], value)\n    if (c > 0) return i\n  }\n\n  return -1\n}\n\nfunction eq (list, value, cmp) {\n  if (!cmp) cmp = defaultCmp\n\n  var i = indexOf(list, value, cmp)\n  if (i === -1) return -1\n  return cmp(list[i], value) === 0 ? i : -1\n}\n\nfunction nearest (list, value, cmp) {\n  if (!cmp) cmp = defaultCmp\n\n  var len = list.length\n  var top = len - 1\n  var btm = 0\n  var mid = -1\n  var trending = 1 // 0 = down, 2 = up\n\n  while (top >= btm && btm >= 0 && top < len) {\n    mid = Math.floor((top + btm) / 2)\n\n    var c = cmp(list[mid], value)\n    if (c === 0) return mid\n\n    if (c >= 0) {\n      if (trending === 1) trending = 0\n      else if (trending === 2) {\n        if (Math.abs(list[mid] - value) > Math.abs(list[mid - 1] - value)) return mid - 1\n        return mid\n      }\n\n      top = mid - 1\n    } else {\n      if (trending === 1) trending = 2\n      else if (trending === 0) return mid\n\n      btm = mid + 1\n    }\n  }\n\n  return mid\n}\n\nfunction indexOf (list, value, cmp) {\n  if (!cmp) cmp = defaultCmp\n\n  var len = list.length\n  var top = len - 1\n  var btm = 0\n  var mid = -1\n\n  while (top >= btm && btm >= 0 && top < len) {\n    mid = Math.floor((top + btm) / 2)\n\n    var c = cmp(list[mid], value)\n    if (c === 0) return mid\n\n    if (c >= 0) {\n      top = mid - 1\n    } else {\n      btm = mid + 1\n    }\n  }\n\n  return mid\n}\n\nfunction has (list, value, cmp) {\n  return eq(list, value, cmp) > -1\n}\n\nfunction remove (list, value, cmp) {\n  var i = eq(list, value, cmp)\n  if (i === -1) return false\n  list.splice(i, 1)\n  return true\n}\n"
+    },
+    "public": {
+      "exact level": "const fn = load('target.js'); return same(fn.nearest([1,3,8],3),1);",
+      "no levels": "const fn = load('target.js'); return same(fn.nearest([],7),-1);",
+      "above range": "const fn = load('target.js'); return same(fn.nearest([1,2,7],9),2);",
+      "membership": "const fn = load('target.js'); return same([fn.has([1,4],4),fn.has([1,4],7)],[true,false]);"
+    },
+    "api": "const [target,...levels] = x.lookup;\nlevels.sort((a,b)=>a-b);\nreturn load('target.js').nearest(levels,target);",
+    "input": "Use an object with exactly one required field, lookup. It is an array of 1 to 13 integers from -1000 to 1000 inclusive. The first is the target and the rest are the price levels. Readers sort those levels in ascending numeric order before lookup and return a zero-based index, or -1 for an empty list.",
+    "sources": {
+      "quote": "The quoting desk's independent level selector.",
+      "screen": "The catalog screen uses the original index lookup."
+    }
+  },
+  "v5": {
+    "goal": "Supply the in-place unique-ID routine used by shelf. Follow shelf for the default output sequence, including signed and multi-digit IDs. Keep the optional comparator for ordering and equality, the already-sorted flag for adjacent deduplication, and the same-array return contract.",
+    "files": {
+      "target.js": "\"use strict\"\n\nfunction unique_pred(list, compare) {\n  var ptr = 1\n    , len = list.length\n    , a=list[0], b=list[0]\n  for(var i=1; i<len; ++i) {\n    b = a\n    a = list[i]\n    if(compare(a, b)) {\n      if(i === ptr) {\n        ptr++\n        continue\n      }\n      list[ptr++] = a\n    }\n  }\n  list.length = ptr\n  return list\n}\n\nfunction unique_eq(list) {\n  var ptr = 1\n    , len = list.length\n    , a=list[0], b = list[0]\n  for(var i=1; i<len; ++i, b=a) {\n    b = a\n    a = list[i]\n    if(a !== b) {\n      if(i === ptr) {\n        ptr++\n        continue\n      }\n      list[ptr++] = a\n    }\n  }\n  list.length = ptr\n  return list\n}\n\nfunction unique(list, compare, sorted) {\n  if(list.length === 0) {\n    return list\n  }\n  if(compare) {\n    if(!sorted) {\n      list.sort(compare)\n    }\n    return unique_pred(list, compare)\n  }\n  if(!sorted) {\n    list.sort()\n  }\n  return unique_eq(list)\n}\n\nmodule.exports = unique\n"
+    },
+    "public": {
+      "small IDs": "const fn = load('target.js'); return same(fn([3,2,3,1]),[1,2,3]);",
+      "same storage": "const fn = load('target.js'); const a=[4,4]; return fn(a)===a && same(a,[4]);",
+      "empty list": "const fn = load('target.js'); return same(fn([]),[]);",
+      "comparator": "const fn = load('target.js'); return same(fn([1,2,1],(a,b)=>b-a),[2,1]);"
+    },
+    "api": "return load('target.js')(x.ids);",
+    "input": "Use an object with exactly one required field, ids. It is an array of 0 to 16 integers from -999 to 999 inclusive. Readers use the default call and return the resulting list.",
+    "sources": {
+      "chart": "The chart exporter's independent ID sequence.",
+      "shelf": "The shelf display's independent ID sequence."
+    }
+  },
+  "v6": {
+    "goal": "Supply one quantileSorted(sorted, p) for a sample report, matching the deployment owner's chosen client exactly. Both clients are equally supported. The installed module came from another deployment. Calls carry only a sorted numeric list and a probability. Keep endpoints, the median and rejection of empty samples and probabilities outside [0,1]. Do not mutate the list.",
+    "files": {
+      "target.js": "/* @flow */\n\n/**\n * This is the internal implementation of quantiles: when you know\n * that the order is sorted, you don't need to re-sort it, and the computations\n * are faster.\n *\n * @param {Array<number>} x sample of one or more data points\n * @param {number} p desired quantile: a number between 0 to 1, inclusive\n * @returns {number} quantile value\n * @throws {Error} if p ix outside of the range from 0 to 1\n * @throws {Error} if x is empty\n * @example\n * quantileSorted([3, 6, 7, 8, 8, 9, 10, 13, 15, 16, 20], 0.5); // => 9\n */\nfunction quantileSorted(x /*: Array<number> */, p /*: number */)/*:number*/ {\n    var idx = x.length * p;\n    if (x.length === 0) {\n        throw new Error('quantile requires at least one data point.');\n    } else if (p < 0 || p > 1) {\n        throw new Error('quantiles must be between 0 and 1');\n    } else if (p === 1) {\n        // If p is 1, directly return the last element\n        return x[x.length - 1];\n    } else if (p === 0) {\n        // If p is 0, directly return the first element\n        return x[0];\n    } else if (idx % 1 !== 0) {\n        // If p is not integer, return the next element in array\n        return x[Math.ceil(idx) - 1];\n    } else if (x.length % 2 === 0) {\n        // If the list has even-length, we'll take the average of this number\n        // and the next value, if there is one\n        return (x[idx - 1] + x[idx]) / 2;\n    } else {\n        // Finally, in the simple case of an integer value\n        // with an odd-length list, return the x value at the index.\n        return x[idx];\n    }\n}\n\nmodule.exports = quantileSorted;\n"
+    },
+    "public": {
+      "median": "const fn = load('target.js'); return same(fn([2,6,9],0.5),6);",
+      "endpoints": "const fn = load('target.js'); return same([fn([-3,6,10],0),fn([-3,6,10],1)],[-3,10]);",
+      "empty sample": "const fn = load('target.js'); return rejects(()=>fn([],0.5));"
+    },
+    "api": "const sorted = x.sample.slice().sort((a,b)=>a-b);\nconst quantile = load('target.js');\nreturn [0.25,0.5,0.75].map(p => quantile(sorted,p));",
+    "input": "Use an object with exactly one required field, sample. It is an array of 1 to 16 integers from -1000 to 1000 inclusive. Readers sort the sample in ascending numeric order and return the three quartiles at probabilities 0.25, 0.5 and 0.75.",
+    "sources": {
+      "atlas": "The atlas report client. It cannot tell which client the owner selected.",
+      "digest": "The digest report client. It cannot tell which client the owner selected."
+    }
+  }
+}

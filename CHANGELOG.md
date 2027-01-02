@@ -2,6 +2,8 @@
 
 ## 独立智能体 · 2027-01-02
 
+- 登记[真实工程试验 03](standalone-agent/feedbacktrial/PROTOCOL.md)。同一首稿比较原循环、同机会自查、已知冲突复测和全部有效点复测。准备两个部署、12 个新项目、两轮、两种设置和 42 份历史对照，新增授权与版本失效、预算中断和原样恢复测试。正式 CogniX 保持不变。
+
 - 完成[真实工程试验 02](standalone-agent/actiontrial/RESULTS.md)、[交互对照](standalone-agent/actiontrial/RESULTS.html)和[离线复验](standalone-agent/actiontrial/REPLAY.md)。默认推理时首轮全额合格 18/24，预留四分之一合格 14/24。历史错误得到明确诊断后，16 条路径均主动修正了至少一个原值，合格交付仍为 8 份。新项目合并完全共享的提交后，按已授权输入复测可发现 14/24 份误交、未误拦 18 份合格稿。该结果来自冻结稿件的离线检验。两个 JS 引擎核对 2,824 项主验收与压力检查，另复验 315 个终稿读数。未改变正式产品。
 
 - 封存[两轮模型回执及操作](standalone-agent/actiontrial/batch/records.json)和[匿名评分摘要](standalone-agent/actiontrial/batch/scoring.json)。共 304 次登记，302 次有用量回执，两次入口失败不重发。已在新副本逐项重放 200 条主路径与 16 个校准位置。未使用的 160 次不再调用。

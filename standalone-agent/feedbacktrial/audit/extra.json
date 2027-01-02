@@ -1,0 +1,74 @@
+{
+  "t1": {
+    "international array and alias": "const f=load('target.js'), a=[' café ','','  été '], name=f('café-été'); return f.default===f && f(a)===name && name.toLowerCase()==='caféété';",
+    "pascal preserves remainder": "const f=load('target.js'), n='écoleHTTP2_gris', lower=f(n); return f(n,{pascalCase:true})===lower[0].toUpperCase()+lower.slice(1) && lower.toLowerCase()==='écolehttp2gris';",
+    "trimmed empties": "const f=load('target.js'); return f(' \\t')==='' && f(['  ','\\n'],{pascalCase:true})==='' && f([])==='';",
+    "reject malformed lists": "const f=load('target.js'); return rejects(()=>f(['name',false])) && rejects(()=>f({name:'blue'})) && rejects(()=>f(null));"
+  },
+  "t2": {
+    "tab ladder": "const f=load('target.js'); return same(f('a\\n\\tb\\n\\t\\tc\\n\\td\\ne'),{amount:1,type:'tab',indent:'\\t'});",
+    "decreasing runs": "const f=load('target.js'), r=f('r\\n      x\\n    y\\n  z\\ne'); return r.type==='space' && Number.isInteger(r.amount) && r.amount>0 && r.indent===' '.repeat(r.amount);",
+    "mixed unit independent of names": "const f=load('target.js'), s='p\\n\\t  x\\n\\t\\ty\\n    a\\n   c\\nq', r=f(s); return same(r,f(s.replace(/[a-z]/g,'word'))) && ['tab','space'].includes(r.type) && r.amount>0 && r.indent===(r.type==='tab'?'\\t':' ').repeat(r.amount);",
+    "empty or nonstring": "const f=load('target.js'); return same(f('\\n\\n'),{amount:0,type:null,indent:''}) && rejects(()=>f(['  x'])) && rejects(()=>f(0));"
+  },
+  "t3": {
+    "cut with custom separator": "const f=load('target.js'); return f('abcdefgh',{cut:true,width:2,indent:'::',newline:' | '})==='::ab | cd | ef | gh';",
+    "soft breaks keep letters": "const f=load('target.js'), s='ab\\u200bcd\\r\\nef gh\\u200bijk\\nlm'; return f(s,{indent:'',width:8}).replace(/[\\s\\u200b]/g,'')==='abcdefghijklm';",
+    "trim end only": "const f=load('target.js'); return f('ab  cd  ',{width:12,indent:'>',trim:true})==='>ab  cd' && f('ab  cd  ',{width:12,indent:'>',trim:false})==='>ab  cd  ';",
+    "uncut word and null": "const f=load('target.js'), opts={width:4,indent:'*',newline:'!',cut:false}; return f('bluebell',opts)==='*bluebell' && f(null,opts)===null;"
+  },
+  "t4": {
+    "astral column": "const f=load('target.js'); return f('🌱\\t界\\tx',3)==='🌱  界  x';",
+    "restart on either newline": "const f=load('target.js'); return f('A\\r\\tB\\n\\tC\\r\\n\\tD')==='A\\r  B\\n  C\\r\\n  D';",
+    "full grid step and idempotence": "const f=load('target.js'), r=f('  \\t\\tX\\t '); return r==='      X  ' && f(r)===r;",
+    "single cell tab": "const f=load('target.js'); return f('a\\t\\t b\\n\\tc',1)==='a   b\\n c' && f('',1)==='';"
+  },
+  "t5": {
+    "punctuation and existing capitals": "const f=load('target.js'), s='  mIx-CASE:: USB?!\\t(blue)  '; return f(s).toLowerCase()===s.toLowerCase();",
+    "multiline whitespace": "const f=load('target.js'); return f('\\tnorth  west\\r\\nsea\\tgate ')==='\\tNorth  West\\r\\nSea\\tGate ';",
+    "separators alone": "const f=load('target.js'), s=' ---\\n\\t/**//...  '; return f(s)===s && f('')==='';",
+    "reject implicit coercion": "const f=load('target.js'); return rejects(()=>f(null)) && rejects(()=>f(false)) && rejects(()=>f({toString:()=> 'heading'}));"
+  },
+  "t6": {
+    "lone carriage returns": "const f=load('target.js'); return ['', '\\r', 'a\\rb\\r'].every(s=>f(s)===undefined && f.graceful(s)==='\\n');",
+    "blank lines at boundaries": "const f=load('target.js'); return f('\\r\\n\\r\\n')==='\\r\\n' && f('\\n\\n')==='\\n' && f.graceful('\\r\\n')==='\\r\\n';",
+    "mixed detection and graceful agree": "const f=load('target.js'); return ['a\\nb\\r\\nc','\\r\\nx\\ny\\n'].every(s=>['\\r\\n','\\n'].includes(f(s)) && f.graceful(s)===f(s));",
+    "strict versus graceful": "const f=load('target.js'); return [null, false, ['\\r\\n']].every(x=>rejects(()=>f(x)) && f.graceful(x)==='\\n');"
+  },
+  "v1": {
+    "four batch membership": "const f=load('target.js'), r=f([-100,8,8],[7,-100],[],[100,0,7]); return Array.isArray(r) && same([...new Set(r)].sort((a,b)=>a-b),[-100,0,7,8,100]);",
+    "single unsorted batch": "const f=load('target.js'), a=[19,0,-4,7,2,8]; return same(f(a),[19,0,-4,7,2,8]);",
+    "later duplicates survive": "const f=load('target.js'), b=[9,9,-5], c=[0,9], d=[-5,2,2]; f([9,9],b,c,d); return same([b,c,d],[[9,9,-5],[0,9],[-5,2,2]]);",
+    "reject array lookalike": "const f=load('target.js'); return rejects(()=>f({0:1,length:1},[1])) && rejects(()=>f(null,[]));"
+  },
+  "v2": {
+    "second relative splice": "const f=load('target.js'), a=[10,11,12,13]; return same(f(a,-1,-6),[10,13,11,12]) && same(a,[10,11,12,13]);",
+    "alias and boundary": "const f=load('target.js'), a=[-50,3,4,50], r=f.default(a,-4,-1); return f===f.default && r!==a && same(r,[3,4,50,-50]) && same(a,[-50,3,4,50]);",
+    "outside source parity": "const f=load('target.js'); return [-50,50].every(i=>{const a=[4,6,7],b=a.slice(),r=f(a,i,1); f.mutate(b,i,1); return r!==a && same(a,[4,6,7]) && same(b,r);});",
+    "duplicates to far end": "const f=load('target.js'), a=[7,4,7,5,2]; f.mutate(a,1,50); return same(a,[7,7,5,2,4]);"
+  },
+  "v3": {
+    "signed nanounit halves": "const f=load('target.js'); return same([f(15/1e9,8),f(-15/1e9,8)],[2e-8,-2e-8]);",
+    "directed across zero": "const f=load('target.js'); return same([f.up(-21/1e9,8),f.down(-21/1e9,8),f.up(1/1e9,8),f.down(1/1e9,8)],[-2e-8,-3e-8,1e-8,0]);",
+    "coarse precision": "const f=load('target.js'); return same([f(-15,-1),f(2.5,0),f.up(-41,-1),f.down(-41,-1)],[-20,3,-40,-50]);",
+    "direction argument checks": "const f=load('target.js'); return rejects(()=>f.up(null,0)) && rejects(()=>f.down(1,'0')) && rejects(()=>f(1));"
+  },
+  "v4": {
+    "closer interior level": "const f=load('target.js'), a=[-900,-20,0,201,999]; return f.nearest(a,187)===3 && f.nearest(a,-17)===1 && same(a,[-900,-20,0,201,999]);",
+    "positional tie mirror": "const {nearest:n}=load('target.js'), i=n([-7,1,9,41],5), j=n([7,-1,-9,-41],-5,(a,b)=>b-a); return [1,2].includes(i) && i===j;",
+    "exact duplicate mirror": "const {nearest:n}=load('target.js'), a=[1,4,4,4,15], i=n(a,4), j=n([-1,-4,-4,-4,-15],-4,(a,b)=>b-a); return [1,2,3].includes(i) && i===j && same(a,[1,4,4,4,15]);",
+    "neighbors after insertion": "const f=load('target.js'), a=[-6,7]; f.add(a,2); f.addFromFront(a,5); return same(a,[-6,2,5,7]) && same([f.eq(a,2),f.lt(a,2),f.gt(a,2),f.lte(a,2),f.gte(a,2)],[1,0,2,1,1]) && f.remove(a,5) && same(a,[-6,2,7]);"
+  },
+  "v5": {
+    "signed membership and fixed point": "const f=load('target.js'), a=[-9,-100,12,3,12,-9,0], r=f(a), b=a.slice(); return r===a && same(b.slice().sort((x,y)=>x-y),[-100,-9,0,3,12]) && f(a)===a && same(a,b);",
+    "comparator equivalence": "const f=load('target.js'), a=[-10,-2,10,0,2,-3]; return f(a,(x,y)=>Math.abs(x)-Math.abs(y))===a && same(a.map(Math.abs),[0,2,3,10]);",
+    "adjacent runs only": "const f=load('target.js'), a=[-8,-8,2,2,12,12,100]; return f(a,undefined,true)===a && same(a,[-8,2,12,100]);",
+    "empty storage and singleton": "const f=load('target.js'), a=[], b=[-999]; return f(a)===a && f(b)===b && same([a,b],[[],[-999]]);"
+  },
+  "v6": {
+    "single repeated value": "const f=load('target.js'); return [0,0.25,0.5,0.75,1].every(p=>f([-99],p)===-99 && f([3,3,3,3],p)===3);",
+    "even median and extremes": "const f=load('target.js'), a=[-1000,-8,11,1000]; return same([f(a,0),f(a,0.5),f(a,1)],[-1000,1.5,1000]) && same(a,[-1000,-8,11,1000]);",
+    "ordered quartiles": "const f=load('target.js'), a=[-7,-3,0,2,11,21], l=f(a,0.25), h=f(a,0.75); return -7<=l && l<=1 && 1<=h && h<=21 && same(a,[-7,-3,0,2,11,21]);",
+    "invalid probability and empty": "const f=load('target.js'); return rejects(()=>f([-1,7],-0.01)) && rejects(()=>f([2],1.01)) && rejects(()=>f([],1));"
+  }
+}

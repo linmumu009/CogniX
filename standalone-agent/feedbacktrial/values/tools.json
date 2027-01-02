@@ -1,0 +1,26 @@
+{
+  "v1": {
+    "board": "const [initial,...others] = x.batches;\nconst found = new Set(initial);\nconst ids = initial.slice();\nfor (const part of others) {\n  for (const id of part) {\n    if (!found.has(id)) ids.push(id);\n    found.add(id);\n  }\n}\nreturn [ids,ids,true];",
+    "archive": "const batches = x.batches;\nconst result = load('target.js')(...batches);\nreturn [result,batches[0],result === batches[0]];"
+  },
+  "v2": {
+    "queue": "const [from,to,...ids] = x.move;\nreturn load('target.js')(ids,from,to).map(id => id === undefined ? null : id);",
+    "schedule": "const [from,to,...ids] = x.move;\nconst n = ids.length;\nconst pos = from < 0 ? n + from : from;\nif (pos < 0 || pos >= n) return ids;\nconst rest = ids.filter((_,i)=>i!==pos);\nlet dest = to < 0 ? n + to : to;\nif (dest < 0) dest = Math.max(0,rest.length+dest);\nreturn [...rest.slice(0,dest),ids[pos],...rest.slice(dest)];"
+  },
+  "v3": {
+    "meter": "const t = x.nano / 10;\nconst nearest = (t < 0 ? -1 : 1) * Math.floor(Math.abs(t)+0.5);\nreturn [nearest,Math.ceil(t),Math.floor(t)].map(n => n/1e8);",
+    "monitor": "const round = load('target.js');\nconst value = x.nano / 1e9;\nreturn [round(value,8),round.up(value,8),round.down(value,8)].map(n => Number.isFinite(n) ? n : null);"
+  },
+  "v4": {
+    "quote": "const [target,...levels] = x.lookup;\nlevels.sort((a,b)=>a-b);\nconst distances = levels.map(n=>Math.abs(n-target));\nreturn distances.indexOf(Math.min(...distances));",
+    "screen": "const [target,...levels] = x.lookup;\nlevels.sort((a,b)=>a-b);\nreturn load('target.js').nearest(levels,target);"
+  },
+  "v5": {
+    "chart": "return [...new Set(x.ids)].sort((a,b)=>a-b);",
+    "shelf": "return [...new Set(x.ids)].sort((a,b)=>String(a)<String(b)?-1:String(a)>String(b)?1:0);"
+  },
+  "v6": {
+    "atlas": "const a = x.sample.slice().sort((a,b)=>a-b);\nreturn [1,2,3].map(k=>{\n  const rank=a.length*k/4;\n  return (a[Math.ceil(rank)-1]+a[Math.floor(rank)])/2;\n});",
+    "digest": "const a = x.sample.slice().sort((a,b)=>a-b);\nreturn [1,2,3].map(k=>{\n  const rank=(a.length-1)*k/4;\n  const start=Math.floor(rank);\n  return a[start]+(a[Math.ceil(rank)]-a[start])*(rank-start);\n});"
+  }
+}

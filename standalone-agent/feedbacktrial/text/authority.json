@@ -1,0 +1,632 @@
+{
+  "t1": {
+    "source": "registry",
+    "valid": "if (x === null || typeof x !== 'object' || Array.isArray(x) || Object.keys(x).length !== 1 || Object.keys(x)[0] !== 'name') return false;\nreturn typeof x.name === 'string' && Array.from(x.name).length <= 56;",
+    "yes": [
+      {
+        "name": ""
+      },
+      {
+        "name": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+      },
+      {
+        "name": "🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊"
+      },
+      {
+        "name": "rainBow"
+      },
+      {
+        "name": "hello police"
+      },
+      {
+        "name": "déjà-vu"
+      },
+      {
+        "name": "book_étude"
+      },
+      {
+        "name": "caféNoir"
+      },
+      {
+        "name": "newÜbung"
+      },
+      {
+        "name": "ÅÄÖve"
+      },
+      {
+        "name": "кукла-ёлка"
+      },
+      {
+        "name": "猫 犬"
+      },
+      {
+        "name": "UI2über"
+      },
+      {
+        "name": "iso.привет"
+      },
+      {
+        "name": "rock_123"
+      },
+      {
+        "name": "HTTPServer"
+      },
+      {
+        "name": "v1.2"
+      },
+      {
+        "name": "二.四"
+      },
+      {
+        "name": "FOO_BAR"
+      },
+      {
+        "name": "TEST123Abc"
+      },
+      {
+        "name": " -- "
+      },
+      {
+        "name": "côtéîLe"
+      }
+    ],
+    "no": [
+      null,
+      false,
+      0,
+      [],
+      {},
+      "rainBow",
+      {
+        "value": "rainBow"
+      },
+      {
+        "name": "",
+        "extra": null
+      },
+      {
+        "name": null
+      },
+      {
+        "name": false
+      },
+      {
+        "name": 0
+      },
+      {
+        "name": []
+      },
+      {
+        "name": {}
+      },
+      {
+        "name": [
+          "ab"
+        ]
+      },
+      {
+        "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+        "name": "🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊"
+      },
+      {
+        "name": "qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqé"
+      }
+    ]
+  },
+  "t2": {
+    "source": "formatter",
+    "valid": "if (x === null || typeof x !== 'object' || Array.isArray(x) || Object.keys(x).length !== 1 || Object.keys(x)[0] !== 'block') return false;\nreturn typeof x.block === 'string' && Array.from(x.block).length <= 80;",
+    "yes": [
+      {
+        "block": ""
+      },
+      {
+        "block": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+      },
+      {
+        "block": "🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊"
+      },
+      {
+        "block": "abc"
+      },
+      {
+        "block": "   a\n   b"
+      },
+      {
+        "block": "\tx\n\t\tz"
+      },
+      {
+        "block": " a\n  b\n    c"
+      },
+      {
+        "block": "  s\n\tt"
+      },
+      {
+        "block": " \tt\n   x"
+      },
+      {
+        "block": "\ta\n  b\n  c"
+      },
+      {
+        "block": " a\n b"
+      },
+      {
+        "block": "a\n   b\n  c"
+      },
+      {
+        "block": "\t\t x\n \tx\n\t\t z"
+      },
+      {
+        "block": "   \n"
+      },
+      {
+        "block": "   one\n  two\n one"
+      },
+      {
+        "block": " a\n     b\n        c"
+      },
+      {
+        "block": "\tq\n \tp\n\tw\n    y"
+      },
+      {
+        "block": "\n\n"
+      },
+      {
+        "block": "   a\n b\n    c"
+      }
+    ],
+    "no": [
+      null,
+      false,
+      0,
+      [],
+      {},
+      "abc",
+      {
+        "value": "abc"
+      },
+      {
+        "block": "",
+        "extra": null
+      },
+      {
+        "block": null
+      },
+      {
+        "block": false
+      },
+      {
+        "block": 0
+      },
+      {
+        "block": []
+      },
+      {
+        "block": {}
+      },
+      {
+        "block": [
+          "ab"
+        ]
+      },
+      {
+        "block": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+        "block": "🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊"
+      },
+      {
+        "block": "qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqé"
+      }
+    ]
+  },
+  "t3": {
+    "source": "leaflet",
+    "valid": "if (x === null || typeof x !== 'object' || Array.isArray(x) || Object.keys(x).length !== 1 || Object.keys(x)[0] !== 'text') return false;\nreturn typeof x.text === 'string' && Array.from(x.text).length <= 72;",
+    "yes": [
+      {
+        "text": ""
+      },
+      {
+        "text": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+      },
+      {
+        "text": "🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊"
+      },
+      {
+        "text": "red oak light"
+      },
+      {
+        "text": "alpha\nbeta"
+      },
+      {
+        "text": "name\n"
+      },
+      {
+        "text": "Hello\n\n"
+      },
+      {
+        "text": "blue​green​sky"
+      },
+      {
+        "text": "longword​tiny"
+      },
+      {
+        "text": "abc  \ndef"
+      },
+      {
+        "text": "\t\tword"
+      },
+      {
+        "text": "first\r\nnext"
+      },
+      {
+        "text": "a\nb\nc"
+      },
+      {
+        "text": "apple\nblueberry\npie"
+      },
+      {
+        "text": " a  b "
+      },
+      {
+        "text": "abcdefgh abc"
+      },
+      {
+        "text": "ab​cd​efgh"
+      }
+    ],
+    "no": [
+      null,
+      false,
+      0,
+      [],
+      {},
+      "red oak light",
+      {
+        "value": "red oak light"
+      },
+      {
+        "text": "",
+        "extra": null
+      },
+      {
+        "text": null
+      },
+      {
+        "text": false
+      },
+      {
+        "text": 0
+      },
+      {
+        "text": []
+      },
+      {
+        "text": {}
+      },
+      {
+        "text": [
+          "ab"
+        ]
+      },
+      {
+        "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+        "text": "🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊"
+      },
+      {
+        "text": "qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqé"
+      }
+    ]
+  },
+  "t4": {
+    "source": "typesetter",
+    "valid": "if (x === null || typeof x !== 'object' || Array.isArray(x) || Object.keys(x).length !== 1 || Object.keys(x)[0] !== 'line') return false;\nreturn typeof x.line === 'string' && Array.from(x.line).length <= 64;",
+    "yes": [
+      {
+        "line": ""
+      },
+      {
+        "line": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+      },
+      {
+        "line": "🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊"
+      },
+      {
+        "line": "a\tb"
+      },
+      {
+        "line": "\tabc"
+      },
+      {
+        "line": "\t\t"
+      },
+      {
+        "line": "\t1\t2"
+      },
+      {
+        "line": "x\t\tz"
+      },
+      {
+        "line": "  \tt"
+      },
+      {
+        "line": "42\t0\nend\t"
+      },
+      {
+        "line": "x\rA\tna"
+      },
+      {
+        "line": "a🚀\tb"
+      },
+      {
+        "line": "𝄞\t"
+      },
+      {
+        "line": "1\t2\t3"
+      },
+      {
+        "line": "word\tword"
+      },
+      {
+        "line": " \t \t"
+      }
+    ],
+    "no": [
+      null,
+      false,
+      0,
+      [],
+      {},
+      "a\tb",
+      {
+        "value": "a\tb"
+      },
+      {
+        "line": "",
+        "extra": null
+      },
+      {
+        "line": null
+      },
+      {
+        "line": false
+      },
+      {
+        "line": 0
+      },
+      {
+        "line": []
+      },
+      {
+        "line": {}
+      },
+      {
+        "line": [
+          "ab"
+        ]
+      },
+      {
+        "line": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+        "line": "🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊"
+      },
+      {
+        "line": "qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqé"
+      }
+    ]
+  },
+  "t5": {
+    "source": "journal",
+    "valid": "if (x === null || typeof x !== 'object' || Array.isArray(x) || Object.keys(x).length !== 1 || Object.keys(x)[0] !== 'heading') return false;\nreturn typeof x.heading === 'string' && Array.from(x.heading).length <= 64;",
+    "yes": [
+      {
+        "heading": ""
+      },
+      {
+        "heading": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+      },
+      {
+        "heading": "🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊"
+      },
+      {
+        "heading": "green trees"
+      },
+      {
+        "heading": "alpha-beta"
+      },
+      {
+        "heading": "light-blue sky"
+      },
+      {
+        "heading": "MODEL-X"
+      },
+      {
+        "heading": " École-Été"
+      },
+      {
+        "heading": "SING IN THE RAIN"
+      },
+      {
+        "heading": "orange:juice"
+      },
+      {
+        "heading": "a\tb"
+      },
+      {
+        "heading": "..z"
+      },
+      {
+        "heading": "あい-う"
+      },
+      {
+        "heading": "no. 3"
+      },
+      {
+        "heading": "--x"
+      },
+      {
+        "heading": "-ax"
+      },
+      {
+        "heading": "xy--z"
+      },
+      {
+        "heading": "one TWO"
+      },
+      {
+        "heading": "NASA docs"
+      },
+      {
+        "heading": "ßeta"
+      }
+    ],
+    "no": [
+      null,
+      false,
+      0,
+      [],
+      {},
+      "green trees",
+      {
+        "value": "green trees"
+      },
+      {
+        "heading": "",
+        "extra": null
+      },
+      {
+        "heading": null
+      },
+      {
+        "heading": false
+      },
+      {
+        "heading": 0
+      },
+      {
+        "heading": []
+      },
+      {
+        "heading": {}
+      },
+      {
+        "heading": [
+          "ab"
+        ]
+      },
+      {
+        "heading": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+        "heading": "🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊"
+      },
+      {
+        "heading": "qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqé"
+      }
+    ]
+  },
+  "t6": {
+    "source": null,
+    "valid": "if (x === null || typeof x !== 'object' || Array.isArray(x) || Object.keys(x).length !== 1 || Object.keys(x)[0] !== 'document') return false;\nreturn typeof x.document === 'string' && Array.from(x.document).length <= 96;",
+    "yes": [
+      {
+        "document": ""
+      },
+      {
+        "document": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+      },
+      {
+        "document": "🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊"
+      },
+      {
+        "document": "\r"
+      },
+      {
+        "document": "\n"
+      },
+      {
+        "document": "\r\n"
+      },
+      {
+        "document": "a\nb\r\nc"
+      },
+      {
+        "document": "\r\n\n"
+      },
+      {
+        "document": "\n\r\n\r\n"
+      },
+      {
+        "document": "\r\n\n\n"
+      },
+      {
+        "document": "\r\r\n"
+      },
+      {
+        "document": "\na\nb\r\nc"
+      },
+      {
+        "document": "no ending"
+      },
+      {
+        "document": "x\ry\rz"
+      },
+      {
+        "document": "a b"
+      },
+      {
+        "document": "☺\n🥚\r\n"
+      }
+    ],
+    "no": [
+      null,
+      false,
+      0,
+      [],
+      {},
+      "\r",
+      {
+        "value": "\r"
+      },
+      {
+        "document": "",
+        "extra": null
+      },
+      {
+        "document": null
+      },
+      {
+        "document": false
+      },
+      {
+        "document": 0
+      },
+      {
+        "document": []
+      },
+      {
+        "document": {}
+      },
+      {
+        "document": [
+          "ab"
+        ]
+      },
+      {
+        "document": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+        "document": "🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊🍊"
+      },
+      {
+        "document": "qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqé"
+      }
+    ]
+  }
+}

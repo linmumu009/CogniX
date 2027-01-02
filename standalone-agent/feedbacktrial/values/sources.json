@@ -1,0 +1,152 @@
+{
+  "v1": {
+    "repo": "jonschlinkert/arr-union",
+    "kind": "upstream versions",
+    "start": {
+      "repo": "jonschlinkert/arr-union",
+      "version": "arr-union@2.0.0",
+      "gitHead": "475b44f5059072116528bc2a8aac97ec466f0ac0",
+      "tarball": "https://registry.npmjs.org/arr-union/-/arr-union-2.0.0.tgz",
+      "integrity": "sha512-5vmWv1UvhCtI1+WBimKtG9TZ4YRyTqkp4wRni20yShqeITgZNWfK2rq9sUeJVB96Rx6nRdvj7tmAW1At24XVtQ==",
+      "license": "MIT",
+      "licensePath": "LICENSE",
+      "notice_sha256": "82dbf3747ad5848807b32c50e787565e184ced06c1f3385b01e1b7ef4f587d8a",
+      "path": "index.js",
+      "sha256": "0ab9ae1c8512cf9aee39d043c9a96a89ad716ee704c668748376d08b5a93ac52",
+      "local": "licenses/arr-union-2.0.0.txt",
+      "url": "https://github.com/jonschlinkert/arr-union/tree/475b44f5059072116528bc2a8aac97ec466f0ac0"
+    },
+    "reference": {
+      "repo": "jonschlinkert/arr-union",
+      "version": "arr-union@3.1.0",
+      "gitHead": "ede857f5d5082467534e372fd3da45ce5e782e93",
+      "tarball": "https://registry.npmjs.org/arr-union/-/arr-union-3.1.0.tgz",
+      "integrity": "sha512-sKpyeERZ02v1FeCZT8lrfJq5u6goHCtpTAzPwJYe7c8SPFOboNjNg1vz2L4VTn9T4PQxEx13TbXLmYUcS6Ug7Q==",
+      "license": "MIT",
+      "licensePath": "LICENSE",
+      "notice_sha256": "3672fb6ef1c214578dfee689643516c2685f61ab08d130517ca8ea24f383a840",
+      "path": "index.js",
+      "sha256": "745740f6cbcf395196ce54675aae5c282839eedaa34f7785b4ba1c1626c8422e",
+      "local": "licenses/arr-union-3.1.0.txt",
+      "url": "https://github.com/jonschlinkert/arr-union/tree/ede857f5d5082467534e372fd3da45ce5e782e93"
+    }
+  },
+  "v2": {
+    "repo": "sindresorhus/array-move",
+    "kind": "upstream versions",
+    "start": {
+      "repo": "sindresorhus/array-move",
+      "version": "array-move@2.2.2",
+      "gitHead": "e4b7365346e4489841a4aaef671cd22a328cb1e1",
+      "tarball": "https://registry.npmjs.org/array-move/-/array-move-2.2.2.tgz",
+      "integrity": "sha512-lKc6C+nsOSA1o7eHSP/HshlGDYUI7QKyaus5kPDm2zEEPQID9xlspnraLR8l+rDlqg9mGo8ziE7F8TEnF6D3Tw==",
+      "license": "MIT",
+      "licensePath": "license",
+      "notice_sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3",
+      "path": "index.js",
+      "sha256": "e729a887e1619fc20eef1bb82d7f01b35b6ca02335b9cc42ad723cf75dbc21be",
+      "local": "licenses/array-move.txt",
+      "url": "https://github.com/sindresorhus/array-move/tree/e4b7365346e4489841a4aaef671cd22a328cb1e1"
+    },
+    "reference": {
+      "repo": "sindresorhus/array-move",
+      "version": "array-move@3.0.1",
+      "gitHead": "03af3d2987e2a1fbb0c8c08ab5b3733c29658710",
+      "tarball": "https://registry.npmjs.org/array-move/-/array-move-3.0.1.tgz",
+      "integrity": "sha512-H3Of6NIn2nNU1gsVDqDnYKY/LCdWvCMMOWifNGhKcVQgiZ6nOek39aESOvro6zmueP07exSl93YLvkN4fZOkSg==",
+      "license": "MIT",
+      "licensePath": "license",
+      "notice_sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3",
+      "path": "index.js",
+      "sha256": "445b0059e37bebfcf441a12e5d119ee44338ec47b39638954df04dfc4a9a1147",
+      "local": "licenses/array-move.txt",
+      "url": "https://github.com/sindresorhus/array-move/tree/03af3d2987e2a1fbb0c8c08ab5b3733c29658710"
+    }
+  },
+  "v3": {
+    "repo": "sindresorhus/round-to",
+    "kind": "upstream versions",
+    "start": {
+      "repo": "sindresorhus/round-to",
+      "version": "round-to@2.0.0",
+      "gitHead": "360f4f5715d98ebda4078617a577099b7a4d286f",
+      "tarball": "https://registry.npmjs.org/round-to/-/round-to-2.0.0.tgz",
+      "integrity": "sha512-7L9nKsUGvzAQAqWioq/vI1ncAkhBWE4gbh/2CQ8DMidFolUcw7YOSxtGOewHizh/syaxR9FK21IVPRlCvyPVRw==",
+      "license": "MIT",
+      "licensePath": "license",
+      "notice_sha256": "6fb9754611c20f6649f68805e8c990e83261f29316e29de9e6cedae607b8634c",
+      "path": "index.js",
+      "sha256": "acb1a66dfb0a8e6c877bead3682d23103efcb4a03bd9df53643b37c78ae527e6",
+      "local": "licenses/round-to-2.0.0.txt",
+      "url": "https://github.com/sindresorhus/round-to/tree/360f4f5715d98ebda4078617a577099b7a4d286f"
+    },
+    "reference": {
+      "repo": "sindresorhus/round-to",
+      "version": "round-to@3.0.0",
+      "gitHead": "1427fc03e9103f113da9338095ee48cbaa9dd8dc",
+      "tarball": "https://registry.npmjs.org/round-to/-/round-to-3.0.0.tgz",
+      "integrity": "sha512-h8xeIC7dRHkY++BGKtXTlO/FifRJdUmW5YObBk/8X9nc/2syNXKN8qUA6OvCgmPdtYlWvDqKZOuxz/CX6dcZNg==",
+      "license": "MIT",
+      "licensePath": "license",
+      "notice_sha256": "48da2f39e100d4085767e94966b43f4fa95ff6a0698fba57ed460914e35f94a0",
+      "path": "index.js",
+      "sha256": "27043a5edc0453d889a7958758781b2994806b02b7c4f24be0886d850b0e3e2a",
+      "local": "licenses/round-to-3.0.0.txt",
+      "url": "https://github.com/sindresorhus/round-to/tree/1427fc03e9103f113da9338095ee48cbaa9dd8dc"
+    }
+  },
+  "v4": {
+    "repo": "mafintosh/sorted-array-functions",
+    "kind": "customer adaptation",
+    "start": {
+      "repo": "mafintosh/sorted-array-functions",
+      "version": "sorted-array-functions@1.3.0",
+      "gitHead": "82c6a4cbf5c1e667805a388d5d3ebedac0fe07c7",
+      "tarball": "https://registry.npmjs.org/sorted-array-functions/-/sorted-array-functions-1.3.0.tgz",
+      "integrity": "sha512-2sqgzeFlid6N4Z2fUQ1cvFmTOLRi/sEDzSQ0OKYchqgoPmQBVyM3959qYx3fpS6Esef80KjmpgPeEr028dP3OA==",
+      "license": "MIT",
+      "licensePath": "LICENSE",
+      "notice_sha256": "6a134e51aa31496c15a741592fc5d782b2dbf8d8b6b8524e15c8520ae0cd6374",
+      "path": "index.js",
+      "sha256": "d55ef3895f7d88805d4d6eeab000bdc8d393cb55ec4784e6242a5e09cbe2b14e",
+      "local": "licenses/sorted-array-functions-1.3.0.txt",
+      "url": "https://github.com/mafintosh/sorted-array-functions/tree/82c6a4cbf5c1e667805a388d5d3ebedac0fe07c7"
+    }
+  },
+  "v5": {
+    "repo": "mikolalysenko/uniq",
+    "kind": "unchanged",
+    "start": {
+      "repo": "mikolalysenko/uniq",
+      "version": "uniq@1.0.1",
+      "gitHead": "e9828cfcb97e25a351f95b39fdf3c31876ff3985",
+      "tarball": "https://registry.npmjs.org/uniq/-/uniq-1.0.1.tgz",
+      "integrity": "sha512-Gw+zz50YNKPDKXs+9d+aKAjVwpjNwqzvNpLigIruT4HA9lMZNdMqs9x07kKHB/L9WRzqp4+DlTU5s4wG2esdoA==",
+      "license": "MIT",
+      "licensePath": "LICENSE",
+      "notice_sha256": "e67aed7df22dc8031e4fcf5338fe91cb33e3817e5c58a99a2a2802eea9069791",
+      "path": "uniq.js",
+      "sha256": "fffd2ae3b1127d948532909920fc23844614556d99fe40501d5fbddda6939baa",
+      "local": "licenses/uniq-1.0.1.txt",
+      "url": "https://github.com/mikolalysenko/uniq/tree/e9828cfcb97e25a351f95b39fdf3c31876ff3985"
+    }
+  },
+  "v6": {
+    "repo": "simple-statistics/simple-statistics",
+    "kind": "unspecified client",
+    "start": {
+      "repo": "simple-statistics/simple-statistics",
+      "version": "simple-statistics@5.0.0",
+      "gitHead": "762abee9bbe8b39aaa82dc5d7f25e6ddfcf22277",
+      "tarball": "https://registry.npmjs.org/simple-statistics/-/simple-statistics-5.0.0.tgz",
+      "integrity": "sha512-+vLO/3GnP8g3kIZP96k7pgXizCpwBEXBB44qjkv73r+7Iw6Kb2o2kycdz7r+vdhx3tbcKdz3AQEmXBY3Tgj1JA==",
+      "license": "ISC",
+      "licensePath": "LICENSE",
+      "notice_sha256": "63b5b6a85bc21476ebee13febd48d0a52056a695754a73aaed1ed7eafb059f29",
+      "path": "src/quantile_sorted.js",
+      "sha256": "edaf4ab63e591d5caa9c3bf856695e05c7d8eec13a8135460d1b0baf03672079",
+      "local": "licenses/simple-statistics-5.0.0.txt",
+      "url": "https://github.com/simple-statistics/simple-statistics/tree/762abee9bbe8b39aaa82dc5d7f25e6ddfcf22277"
+    }
+  }
+}

@@ -103,6 +103,7 @@ CogniX 会按 CLI 和版本分别保存批准方式。切回旧版本时会恢�
 - 独立工程 Agent · [命令行示例](standalone-agent/INTEGRATED.md) · [四种 Agent 的原子流程图](standalone-agent/AGENT-LOOPS.html) · [第十阶段四方实测与能力取舍](standalone-agent/INTEGRATED-RESULTS.md) · [交互查看器](standalone-agent/INTEGRATED.html) · [离线核验](standalone-agent/INTEGRATED-REPLAY.md) · 在临时副本中定位、修改、查证写入并验证交付。
 - Coding Agent 架构研究 · [调研、设计与交叉试验](standalone-agent/research/harness/README.md) · [模型升级时先检查哪些提示和流程](standalone-agent/research/harness/MODEL-UPGRADE.md) · [双模型交叉盲测与离线复验](standalone-agent/crossover/README.md) · 观察强制计划、重复材料与提示措辞在不同任务上的交付效果和代价。
 - 独立 Agent 的单循环设计 · [交互结构图](standalone-agent/minimal/architecture.html) · [设计与可执行规格](standalone-agent/minimal/README.md) · [历史修复对照](standalone-agent/minimal/HISTORY.md) · [离线复核](standalone-agent/minimal/REPLAY.md) · 用成对情境比较何时可直接交付、何时查证，以及哪些结果有权阻止交付。
+- [多一次行动与终稿复测](standalone-agent/feedbacktrial/README.md) · 同一首稿对照自主复查、复测已知冲突和复测全部有效点，单列行动次数和输出额度。
 - [推理与行动预算试验](standalone-agent/actiontrial/RESULTS.md) · [逐条对照](standalone-agent/actiontrial/RESULTS.html) · [离线复验](standalone-agent/actiontrial/REPLAY.md) · 同一总额下比较首轮分配，检验模型收到工具参数错误后能否自行修正并交付。
 - [真实工程盲测](standalone-agent/fieldtrial/RESULTS.md) · [交互查看](standalone-agent/fieldtrial/RESULTS.html) · [离线复验](standalone-agent/fieldtrial/REPLAY.md) · 在 11 个开源项目的受控模块副本中比较四种修复流程和三种调查记录方式，检查截断和调用参数对交付的影响。
 - 模型主导的实验与交付 · [第十二阶段用法与实测](standalone-agent/MODEL-AGENT.md) · [事前约定](standalone-agent/checks/twelve/PROTOCOL.md) · 模型编写候选、构造输入并根据反证改稿。主机保留验收和预算约束。四组实测中，首轮筛选与多轮交付结论相同，另有可离线试用的条件交付动作。

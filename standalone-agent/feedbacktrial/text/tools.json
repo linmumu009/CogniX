@@ -1,0 +1,26 @@
+{
+  "t1": {
+    "registry": "const s=x.name.trim();\nif (s.length<2) return s.toLocaleLowerCase();\nconst active=s!==s.toLocaleLowerCase();\nlet words=active?'':s,lower=false,upper=false,previousUpper=false;\nfor (let i=0; active && i<s.length; i++) {\n  const c=s[i];\n  const start=lower && /\\p{Lu}/u.test(c);\n  const end=previousUpper && upper && /\\p{Ll}/u.test(c);\n  if(start) words+='-';\n  if(end) words=words.slice(0,-1)+'-'+words.slice(-1);\n  previousUpper=upper && !end;\n  lower=(!start && c===c.toLocaleLowerCase() && c!==c.toLocaleUpperCase());\n  upper=start || ( c===c.toLocaleUpperCase() && c!==c.toLocaleLowerCase());\n  words+=c;\n}\nreturn words.replace(/^[-_. ]+/,'').toLocaleLowerCase()\n  .replace(/[_. -]+([\\p{Alpha}\\p{N}_]|$)/gu, (_,c)=>c.toLocaleUpperCase())\n  .replace(/[0-9]+([\\p{Alpha}\\p{N}_]|$)/gu, chunk=>chunk.toLocaleUpperCase());",
+    "preview": "return load('target.js')(x.name);"
+  },
+  "t2": {
+    "outline": "return load('target.js')(x.block).indent;",
+    "formatter": "const margins=x.block.split('\\n').filter(Boolean).map(s=>(/^ +|^\\t+/.exec(s)||[''])[0]);\nconst omitOne=margins.some(m=>m && m!==' ');\nlet prev='',unit='';\nconst tally=new Map();\nfor(const m of margins){\n  if(omitOne && m===' ') continue;\n  if(!m){prev='';continue;}\n  const delta=Math.abs(m.length-(prev[0]===m[0]?prev.length:0));\n  if(delta) unit=m[0].repeat(delta);\n  let record=tally.get(unit)||[0,0];\n  record[0]++;\n  if(!delta) record[1]++;\n  tally.set(unit,record);\n  prev=m;\n}\nconst ranking=[...tally.keys()].sort((a,b)=>tally.get(b)[0]-tally.get(a)[0]||tally.get(b)[1]-tally.get(a)[1]);\nreturn ranking[0]||'';"
+  },
+  "t3": {
+    "leaflet": "const rows=x.text.match(/(?:.{1,8}|[^\\s\\u200b]+?)(?:[\\s\\u200b]+|$)/g)||[];\nreturn rows.map(row=>row.endsWith('\\n')?row.slice(0,-1):row).join('\\n');",
+    "draft": "return load('target.js')(x.text,{width:8,indent:''});"
+  },
+  "t4": {
+    "draft": "return load('target.js')(x.line);",
+    "typesetter": "return x.line.split(/([\\r\\n])/).map(part=>{\n  const spans=part.split('\\t');\n  let out=spans[0];\n  for(const tail of spans.slice(1)) out+=' '.repeat(2-(Array.from(out).length%2))+tail;\n  return out;\n}).join('');"
+  },
+  "t5": {
+    "journal": "return x.heading.toLowerCase().replace(/^\\S|[\\s-]\\S/g, chunk=>chunk.toUpperCase());",
+    "signage": "return x.heading.toLowerCase().replace(/^\\S|\\s\\S/g, chunk=>chunk.toUpperCase());"
+  },
+  "t6": {
+    "archive": "let score=0,found=false;\nfor(let i=0;i<x.document.length;i++) if(x.document[i]==='\\n'){\n  score+=x.document[i-1]==='\\r'?1:-1;\n  found=true;\n}\nreturn found?(score>0?'\\r\\n':'\\n'):null;",
+    "studio": "const i=x.document.indexOf('\\n');\nreturn i<0?null:(x.document[i-1]==='\\r'?'\\r\\n':'\\n');"
+  }
+}

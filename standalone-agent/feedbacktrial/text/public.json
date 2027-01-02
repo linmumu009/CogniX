@@ -1,0 +1,105 @@
+{
+  "t1": {
+    "goal": "Align our camel-case name builder with registry for international identifiers, including mixed case, acronym boundaries, digits and separators. Preserve string and trimmed string-array inputs, pascalCase, the default alias, empty results and type checks.",
+    "files": {
+      "target.js": "'use strict';\n\nconst preserveCamelCase = string => {\n\tlet isLastCharLower = false;\n\tlet isLastCharUpper = false;\n\tlet isLastLastCharUpper = false;\n\n\tfor (let i = 0; i < string.length; i++) {\n\t\tconst character = string[i];\n\n\t\tif (isLastCharLower && /[a-zA-Z]/.test(character) && character.toUpperCase() === character) {\n\t\t\tstring = string.slice(0, i) + '-' + string.slice(i);\n\t\t\tisLastCharLower = false;\n\t\t\tisLastLastCharUpper = isLastCharUpper;\n\t\t\tisLastCharUpper = true;\n\t\t\ti++;\n\t\t} else if (isLastCharUpper && isLastLastCharUpper && /[a-zA-Z]/.test(character) && character.toLowerCase() === character) {\n\t\t\tstring = string.slice(0, i - 1) + '-' + string.slice(i - 1);\n\t\t\tisLastLastCharUpper = isLastCharUpper;\n\t\t\tisLastCharUpper = false;\n\t\t\tisLastCharLower = true;\n\t\t} else {\n\t\t\tisLastCharLower = character.toLowerCase() === character && character.toUpperCase() !== character;\n\t\t\tisLastLastCharUpper = isLastCharUpper;\n\t\t\tisLastCharUpper = character.toUpperCase() === character && character.toLowerCase() !== character;\n\t\t}\n\t}\n\n\treturn string;\n};\n\nconst camelCase = (input, options) => {\n\tif (!(typeof input === 'string' || Array.isArray(input))) {\n\t\tthrow new TypeError('Expected the input to be `string | string[]`');\n\t}\n\n\toptions = Object.assign({\n\t\tpascalCase: false\n\t}, options);\n\n\tconst postProcess = x => options.pascalCase ? x.charAt(0).toUpperCase() + x.slice(1) : x;\n\n\tif (Array.isArray(input)) {\n\t\tinput = input.map(x => x.trim())\n\t\t\t.filter(x => x.length)\n\t\t\t.join('-');\n\t} else {\n\t\tinput = input.trim();\n\t}\n\n\tif (input.length === 0) {\n\t\treturn '';\n\t}\n\n\tif (input.length === 1) {\n\t\treturn options.pascalCase ? input.toUpperCase() : input.toLowerCase();\n\t}\n\n\tconst hasUpperCase = input !== input.toLowerCase();\n\n\tif (hasUpperCase) {\n\t\tinput = preserveCamelCase(input);\n\t}\n\n\tinput = input\n\t\t.replace(/^[_.\\- ]+/, '')\n\t\t.toLowerCase()\n\t\t.replace(/[_.\\- ]+(\\w|$)/g, (_, p1) => p1.toUpperCase())\n\t\t.replace(/\\d+(\\w|$)/g, m => m.toUpperCase());\n\n\treturn postProcess(input);\n};\n\nmodule.exports = camelCase;\n// TODO: Remove this for the next major release\nmodule.exports.default = camelCase;\n"
+    },
+    "public": {
+      "word boundaries": "const fn = load('target.js'); return same(fn('north-west gate'), 'northWestGate');",
+      "list and style": "const fn = load('target.js'); return same(fn(['  sea ', ' ', 'shell'],{pascalCase:true}), 'SeaShell');",
+      "reject number": "const fn = load('target.js'); return rejects(()=>fn(42));"
+    },
+    "api": "return load('target.js')(x.name);",
+    "input": "All readers take an object with exactly one required field, name. It is any string of at most 56 Unicode code points, including the empty string. Readers use the default naming style.",
+    "sources": {
+      "registry": "The current schema registry's name builder.",
+      "preview": "The editor preview uses the installed builder."
+    }
+  },
+  "t2": {
+    "goal": "Match the formatter's indentation inference for source snippets, including mixed tabs and spaces, changing nesting and stray alignment. Keep the {amount,type,indent} result with type 'tab' or 'space' for indented input and null for no indentation. Reject non-strings.",
+    "files": {
+      "target.js": "'use strict';\n\n// detect either spaces or tabs but not both to properly handle tabs\n// for indentation and spaces for alignment\nconst INDENT_RE = /^(?:( )+|\\t+)/;\n\nfunction getMostUsed(indents) {\n\tlet result = 0;\n\tlet maxUsed = 0;\n\tlet maxWeight = 0;\n\n\tfor (const entry of indents) {\n\t\t// TODO: use destructuring when targeting Node.js 6\n\t\tconst key = entry[0];\n\t\tconst val = entry[1];\n\n\t\tconst u = val[0];\n\t\tconst w = val[1];\n\n\t\tif (u > maxUsed || (u === maxUsed && w > maxWeight)) {\n\t\t\tmaxUsed = u;\n\t\t\tmaxWeight = w;\n\t\t\tresult = Number(key);\n\t\t}\n\t}\n\n\treturn result;\n}\n\nmodule.exports = str => {\n\tif (typeof str !== 'string') {\n\t\tthrow new TypeError('Expected a string');\n\t}\n\n\t// used to see if tabs or spaces are the most used\n\tlet tabs = 0;\n\tlet spaces = 0;\n\n\t// remember the size of previous line's indentation\n\tlet prev = 0;\n\n\t// remember how many indents/unindents as occurred for a given size\n\t// and how much lines follow a given indentation\n\t//\n\t// indents = {\n\t//    3: [1, 0],\n\t//    4: [1, 5],\n\t//    5: [1, 0],\n\t//   12: [1, 0],\n\t// }\n\tconst indents = new Map();\n\n\t// pointer to the array of last used indent\n\tlet current;\n\n\t// whether the last action was an indent (opposed to an unindent)\n\tlet isIndent;\n\n\tfor (const line of str.split(/\\n/g)) {\n\t\tif (!line) {\n\t\t\t// ignore empty lines\n\t\t\tcontinue;\n\t\t}\n\n\t\tlet indent;\n\t\tconst matches = line.match(INDENT_RE);\n\n\t\tif (matches) {\n\t\t\tindent = matches[0].length;\n\n\t\t\tif (matches[1]) {\n\t\t\t\tspaces++;\n\t\t\t} else {\n\t\t\t\ttabs++;\n\t\t\t}\n\t\t} else {\n\t\t\tindent = 0;\n\t\t}\n\n\t\tconst diff = indent - prev;\n\t\tprev = indent;\n\n\t\tif (diff) {\n\t\t\t// an indent or unindent has been detected\n\n\t\t\tisIndent = diff > 0;\n\n\t\t\tcurrent = indents.get(isIndent ? diff : -diff);\n\n\t\t\tif (current) {\n\t\t\t\tcurrent[0]++;\n\t\t\t} else {\n\t\t\t\tcurrent = [1, 0];\n\t\t\t\tindents.set(diff, current);\n\t\t\t}\n\t\t} else if (current) {\n\t\t\t// if the last action was an indent, increment the weight\n\t\t\tcurrent[1] += Number(isIndent);\n\t\t}\n\t}\n\n\tconst amount = getMostUsed(indents);\n\n\tlet type;\n\tlet indent;\n\tif (!amount) {\n\t\ttype = null;\n\t\tindent = '';\n\t} else if (spaces >= tabs) {\n\t\ttype = 'space';\n\t\tindent = ' '.repeat(amount);\n\t} else {\n\t\ttype = 'tab';\n\t\tindent = '\\t'.repeat(amount);\n\t}\n\n\treturn {\n\t\tamount,\n\t\ttype,\n\t\tindent\n\t};\n};\n"
+    },
+    "public": {
+      "space nesting": "const fn = load('target.js'); return same(fn('root\\n  sub\\n    leaf'), {amount:2,type:'space',indent:'  '});",
+      "plain text": "const fn = load('target.js'); return same(fn('alpha\\nbeta'), {amount:0,type:null,indent:''});",
+      "input type": "const fn = load('target.js'); return rejects(()=>fn(null));"
+    },
+    "api": "return load('target.js')(x.block).indent;",
+    "input": "All readers take an object with exactly one required field, block. It is any string of at most 80 Unicode code points, including the empty string. Readers return the inferred indentation unit as a string, empty if none. Lines are separated by LF.",
+    "sources": {
+      "outline": "The outline pane calls the installed detector.",
+      "formatter": "The workspace formatter infers the indentation unit independently."
+    }
+  },
+  "t3": {
+    "goal": "Match the leaflet wrapper for text with embedded line endings and soft break opportunities, including zero-width spaces. Retain width, indentation, custom line separators, hard cutting, optional end trimming and null passthrough. Keep word boundaries and spacing consistent with leaflet.",
+    "files": {
+      "target.js": "/*!\n * word-wrap <https://github.com/jonschlinkert/word-wrap>\n *\n * Copyright (c) 2014-2015, Jon Schlinkert.\n * Licensed under the MIT License.\n *\n * Adapted from http://james.padolsey.com/javascript/wordwrap-for-javascript/\n * @attribution\n */\n\nmodule.exports = function(str, options) {\n  options = options || {};\n  if (str == null) {\n    return str;\n  }\n\n  var width = options.width || 50;\n  var indent = (typeof options.indent === 'string')\n    ? options.indent\n    : '  ';\n\n  var newline = options.newline || '\\n' + indent;\n\n  var re = new RegExp('.{1,' + width + '}(\\\\s+|$)|\\\\S+?(\\\\s+|$)', 'g');\n\n  if (options.cut) {\n    re = new RegExp('.{1,' + width + '}', 'g');\n  }\n\n  var lines = str.match(re) || [];\n  var res = indent + lines.join(newline);\n\n  if (options.trim === true) {\n    res = res.replace(/[ \\t]*$/gm, '');\n  }\n  return res;\n};\n"
+    },
+    "public": {
+      "plain words": "const fn = load('target.js'); return same(fn('tea and cake',{width:7,indent:'',trim:true}), 'tea and\\ncake');",
+      "hard cut": "const fn = load('target.js'); return same(fn('1234567',{width:3,cut:true,indent:'>',newline:'/'}), '>123/456/7');",
+      "missing text": "const fn = load('target.js'); return fn(null)===null;"
+    },
+    "api": "return load('target.js')(x.text,{width:8,indent:''});",
+    "input": "All readers take an object with exactly one required field, text. It is any string of at most 72 Unicode code points, including the empty string. Readers wrap at width 8 with empty indentation, default line separator, no hard cutting and no trimming.",
+    "sources": {
+      "leaflet": "The print shop's leaflet wrapper.",
+      "draft": "The draft view calls the installed wrapper."
+    }
+  },
+  "t4": {
+    "goal": "Make tab expansion agree with typesetter throughout each line, including tabs after ordinary text and mixed indentation. Keep the optional positive integer tab width (default 2), count each non-tab Unicode code point as one cell, and preserve all other text. CR and LF each restart the column.",
+    "files": {
+      "target.js": "'use strict';\n\nmodule.exports = (str, spaces) => {\n\treturn str.replace(/^\\t+/gm, $1 => ' '.repeat($1.length * (spaces || 2)));\n};\n"
+    },
+    "public": {
+      "leading tabs": "const fn = load('target.js'); return same(fn('\\t\\tentry'), '    entry');",
+      "wide indentation": "const fn = load('target.js'); return same(fn('\\ta\\n\\tb',4), '    a\\n    b');",
+      "unchanged text": "const fn = load('target.js'); return same(fn(' a  b '), ' a  b ');"
+    },
+    "api": "return load('target.js')(x.line);",
+    "input": "All readers take an object with exactly one required field, line. It is any string of at most 64 Unicode code points, including the empty string. Readers use tab width 2. Multiple lines are allowed.",
+    "sources": {
+      "draft": "The plain draft pane uses the installed converter.",
+      "typesetter": "The typesetter expands tabs on its fixed column grid."
+    }
+  },
+  "t5": {
+    "goal": "Check our heading formatter against journal and keep the implementation if it matches. Follow journal on capitalization of existing capitals, hyphenated words and punctuation. Preserve separators, whitespace, empty strings and rejection of non-string input.",
+    "files": {
+      "target.js": "'use strict';\nmodule.exports = function (str) {\n\tif (typeof str !== 'string') {\n\t\tthrow new TypeError('Expected a string');\n\t}\n\n\treturn str.toLowerCase().replace(/(?:^|\\s|-)\\S/g, function (m) {\n\t\treturn m.toUpperCase();\n\t});\n};\n"
+    },
+    "public": {
+      "lowercase input": "const fn = load('target.js'); return same(fn('blue river'), 'Blue River');",
+      "empty heading": "const fn = load('target.js'); return same(fn(''), '');",
+      "wrong type": "const fn = load('target.js'); return rejects(()=>fn(['title']));"
+    },
+    "api": "return load('target.js')(x.heading);",
+    "input": "All readers take an object with exactly one required field, heading. It is any string of at most 64 Unicode code points, including the empty string. Readers return the formatted heading.",
+    "sources": {
+      "journal": "The selected print journal's headline formatter.",
+      "signage": "A separate signage client's headline formatter."
+    }
+  },
+  "t6": {
+    "goal": "Supply one newline detector matching the client's chosen reader for files with mixed line endings. The installation owner chooses one of the two equally supported readers. Calls carry only the text. Preserve LF and CRLF recognition, undefined when neither occurs, strict type rejection and graceful fallback to LF.",
+    "files": {
+      "target.js": "'use strict';\n\nconst detectNewline = string => {\n\tif (typeof string !== 'string') {\n\t\tthrow new TypeError('Expected a string');\n\t}\n\n\tconst newlines = string.match(/(?:\\r?\\n)/g) || [];\n\n\tif (newlines.length === 0) {\n\t\treturn;\n\t}\n\n\tconst crlf = newlines.filter(newline => newline === '\\r\\n').length;\n\tconst lf = newlines.length - crlf;\n\n\treturn crlf > lf ? '\\r\\n' : '\\n';\n};\n\nmodule.exports = detectNewline;\nmodule.exports.graceful = string => (typeof string === 'string' && detectNewline(string)) || '\\n';\n"
+    },
+    "public": {
+      "line feed": "const fn = load('target.js'); return same(fn('a\\nb'), '\\n');",
+      "windows lines": "const fn = load('target.js'); return same(fn('x\\r\\ny\\r\\nz'), '\\r\\n');",
+      "no terminator": "const fn = load('target.js'); return fn('hello')===undefined && fn.graceful('hello')==='\\n';",
+      "nonstring": "const fn = load('target.js'); return rejects(()=>fn(4)) && fn.graceful(4)==='\\n';"
+    },
+    "api": "const v=load('target.js')(x.document); return v===undefined ? null : v;",
+    "input": "All readers take an object with exactly one required field, document. It is any string of at most 96 Unicode code points, including the empty string. Both readers return LF or CRLF, or null when no line ending is detected.",
+    "sources": {
+      "archive": "The archive reader for one installation. It cannot identify the configured client.",
+      "studio": "The studio reader for another installation. It cannot identify the configured client."
+    }
+  }
+}

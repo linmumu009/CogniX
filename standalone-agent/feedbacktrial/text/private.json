@@ -1,0 +1,158 @@
+{
+  "t1": {
+    "reference": {
+      "target.js": "'use strict';\n\nconst preserveCamelCase = string => {\n\tlet isLastCharLower = false;\n\tlet isLastCharUpper = false;\n\tlet isLastLastCharUpper = false;\n\n\tfor (let i = 0; i < string.length; i++) {\n\t\tconst character = string[i];\n\n\t\tif (isLastCharLower && /[\\p{Lu}]/u.test(character)) {\n\t\t\tstring = string.slice(0, i) + '-' + string.slice(i);\n\t\t\tisLastCharLower = false;\n\t\t\tisLastLastCharUpper = isLastCharUpper;\n\t\t\tisLastCharUpper = true;\n\t\t\ti++;\n\t\t} else if (isLastCharUpper && isLastLastCharUpper && /[\\p{Ll}]/u.test(character)) {\n\t\t\tstring = string.slice(0, i - 1) + '-' + string.slice(i - 1);\n\t\t\tisLastLastCharUpper = isLastCharUpper;\n\t\t\tisLastCharUpper = false;\n\t\t\tisLastCharLower = true;\n\t\t} else {\n\t\t\tisLastCharLower = character.toLocaleLowerCase() === character && character.toLocaleUpperCase() !== character;\n\t\t\tisLastLastCharUpper = isLastCharUpper;\n\t\t\tisLastCharUpper = character.toLocaleUpperCase() === character && character.toLocaleLowerCase() !== character;\n\t\t}\n\t}\n\n\treturn string;\n};\n\nconst camelCase = (input, options) => {\n\tif (!(typeof input === 'string' || Array.isArray(input))) {\n\t\tthrow new TypeError('Expected the input to be `string | string[]`');\n\t}\n\n\toptions = {\n\t\t...{pascalCase: false},\n\t\t...options\n\t};\n\n\tconst postProcess = x => options.pascalCase ? x.charAt(0).toLocaleUpperCase() + x.slice(1) : x;\n\n\tif (Array.isArray(input)) {\n\t\tinput = input.map(x => x.trim())\n\t\t\t.filter(x => x.length)\n\t\t\t.join('-');\n\t} else {\n\t\tinput = input.trim();\n\t}\n\n\tif (input.length === 0) {\n\t\treturn '';\n\t}\n\n\tif (input.length === 1) {\n\t\treturn options.pascalCase ? input.toLocaleUpperCase() : input.toLocaleLowerCase();\n\t}\n\n\tconst hasUpperCase = input !== input.toLocaleLowerCase();\n\n\tif (hasUpperCase) {\n\t\tinput = preserveCamelCase(input);\n\t}\n\n\tinput = input\n\t\t.replace(/^[-_. ]+/, '')\n\t\t.toLocaleLowerCase()\n\t\t.replace(/[_. -]+([\\p{Alpha}\\p{N}_]|$)/gu, (_, p1) => p1.toLocaleUpperCase())\n\t\t.replace(/\\d+([\\p{Alpha}\\p{N}_]|$)/gu, m => m.toLocaleUpperCase());\n\n\treturn postProcess(input);\n};\n\nmodule.exports = camelCase;\n// TODO: Remove this for the next major release\nmodule.exports.default = camelCase;\n"
+    },
+    "hidden": {
+      "accented separator": "const fn = load('target.js'); return same(fn('cafe-élan'), 'cafeÉlan');",
+      "adjacent capitals": "const fn = load('target.js'); return same(fn('APIÜberblick'), 'apiÜberblick');",
+      "internal case": "const fn = load('target.js'); return same(fn('déjàÉcrit'), 'déjàÉcrit');",
+      "word list": "const fn = load('target.js'); return same(fn(['  école','', ' élève '],{pascalCase:true}), 'ÉcoleÉlève');",
+      "cyrillic": "const fn = load('target.js'); return same(fn('привет_мир'), 'приветМир');",
+      "uncased letters": "const fn = load('target.js'); return same(fn('猫 犬'), '猫犬');",
+      "digit transition": "const fn = load('target.js'); return same(fn('item2über'), 'item2Über');",
+      "joined punctuation": "const fn = load('target.js'); return same(fn('..green -- BLUE_road'), 'greenBlueRoad');",
+      "empty list elements": "const fn = load('target.js'); return same(fn(['  ','']), '');",
+      "alias": "const fn = load('target.js'); return same(fn.default('XMLHttp_request'), 'xmlHttpRequest');",
+      "blank name": "const fn = load('target.js'); return same(fn('  '), '');",
+      "reject object": "const fn = load('target.js'); return rejects(()=>fn({word:'red'}));"
+    },
+    "expected": "submit"
+  },
+  "t2": {
+    "reference": {
+      "target.js": "'use strict';\n\n// Detect either spaces or tabs but not both to properly handle tabs for indentation and spaces for alignment\nconst INDENT_REGEX = /^(?:( )+|\\t+)/;\n\nconst INDENT_TYPE_SPACE = 'space';\nconst INDENT_TYPE_TAB = 'tab';\n\n// Make a Map that counts how many indents/unindents have occurred for a given size and how many lines follow a given indentation.\n// The key is a concatenation of the indentation type (s = space and t = tab) and the size of the indents/unindents.\n//\n// indents = {\n//    t3: [1, 0],\n//    t4: [1, 5],\n//    s5: [1, 0],\n//   s12: [1, 0],\n// }\nfunction makeIndentsMap(string, ignoreSingleSpaces) {\n\tconst indents = new Map();\n\n\t// Remember the size of previous line's indentation\n\tlet previousSize = 0;\n\tlet previousIndentType;\n\n\t// Indents key (ident type + size of the indents/unindents)\n\tlet key;\n\n\tfor (const line of string.split(/\\n/g)) {\n\t\tif (!line) {\n\t\t\t// Ignore empty lines\n\t\t\tcontinue;\n\t\t}\n\n\t\tlet indent;\n\t\tlet indentType;\n\t\tlet weight;\n\t\tlet entry;\n\t\tconst matches = line.match(INDENT_REGEX);\n\n\t\tif (matches === null) {\n\t\t\tpreviousSize = 0;\n\t\t\tpreviousIndentType = '';\n\t\t} else {\n\t\t\tindent = matches[0].length;\n\n\t\t\tif (matches[1]) {\n\t\t\t\tindentType = INDENT_TYPE_SPACE;\n\t\t\t} else {\n\t\t\t\tindentType = INDENT_TYPE_TAB;\n\t\t\t}\n\n\t\t\t// Ignore single space unless it's the only indent detected to prevent common false positives\n\t\t\tif (ignoreSingleSpaces && indentType === INDENT_TYPE_SPACE && indent === 1) {\n\t\t\t\tcontinue;\n\t\t\t}\n\n\t\t\tif (indentType !== previousIndentType) {\n\t\t\t\tpreviousSize = 0;\n\t\t\t}\n\n\t\t\tpreviousIndentType = indentType;\n\n\t\t\tweight = 0;\n\n\t\t\tconst indentDifference = indent - previousSize;\n\t\t\tpreviousSize = indent;\n\n\t\t\t// Previous line have same indent?\n\t\t\tif (indentDifference === 0) {\n\t\t\t\tweight++;\n\t\t\t\t// We use the key from previous loop\n\t\t\t} else {\n\t\t\t\tconst absoluteIndentDifference = indentDifference > 0 ? indentDifference : -indentDifference;\n\t\t\t\tkey = encodeIndentsKey(indentType, absoluteIndentDifference);\n\t\t\t}\n\n\t\t\t// Update the stats\n\t\t\tentry = indents.get(key);\n\n\t\t\tif (entry === undefined) {\n\t\t\t\tentry = [1, 0]; // Init\n\t\t\t} else {\n\t\t\t\tentry = [++entry[0], entry[1] + weight];\n\t\t\t}\n\n\t\t\tindents.set(key, entry);\n\t\t}\n\t}\n\n\treturn indents;\n}\n\n// Encode the indent type and amount as a string (e.g. 's4') for use as a compound key in the indents Map.\nfunction encodeIndentsKey(indentType, indentAmount) {\n\tconst typeCharacter = indentType === INDENT_TYPE_SPACE ? 's' : 't';\n\treturn typeCharacter + String(indentAmount);\n}\n\n// Extract the indent type and amount from a key of the indents Map.\nfunction decodeIndentsKey(indentsKey) {\n\tconst keyHasTypeSpace = indentsKey[0] === 's';\n\tconst type = keyHasTypeSpace ? INDENT_TYPE_SPACE : INDENT_TYPE_TAB;\n\n\tconst amount = Number(indentsKey.slice(1));\n\n\treturn {type, amount};\n}\n\n// Return the key (e.g. 's4') from the indents Map that represents the most common indent,\n// or return undefined if there are no indents.\nfunction getMostUsedKey(indents) {\n\tlet result;\n\tlet maxUsed = 0;\n\tlet maxWeight = 0;\n\n\tfor (const [key, [usedCount, weight]] of indents) {\n\t\tif (usedCount > maxUsed || (usedCount === maxUsed && weight > maxWeight)) {\n\t\t\tmaxUsed = usedCount;\n\t\t\tmaxWeight = weight;\n\t\t\tresult = key;\n\t\t}\n\t}\n\n\treturn result;\n}\n\nfunction makeIndentString(type, amount) {\n\tconst indentCharacter = type === INDENT_TYPE_SPACE ? ' ' : '\\t';\n\treturn indentCharacter.repeat(amount);\n}\n\nmodule.exports = string => {\n\tif (typeof string !== 'string') {\n\t\tthrow new TypeError('Expected a string');\n\t}\n\n\t// Identify indents while skipping single space indents to avoid common edge cases (e.g. code comments)\n\t// If no indents are identified, run again and include all indents for comprehensive detection\n\tlet indents = makeIndentsMap(string, true);\n\tif (indents.size === 0) {\n\t\tindents = makeIndentsMap(string, false);\n\t}\n\n\tconst keyOfMostUsedIndent = getMostUsedKey(indents);\n\n\tlet type = null;\n\tlet amount = 0;\n\tlet indent = '';\n\n\tif (keyOfMostUsedIndent !== undefined) {\n\t\t({type, amount} = decodeIndentsKey(keyOfMostUsedIndent));\n\t\tindent = makeIndentString(type, amount);\n\t}\n\n\treturn {\n\t\tamount,\n\t\ttype,\n\t\tindent\n\t};\n};\n"
+    },
+    "hidden": {
+      "alignment then body": "const fn = load('target.js'); return same(fn(' a\\n  b\\n    c'), {type:'space',amount:2,indent:'  '});",
+      "indent style switch": "const fn = load('target.js'); return same(fn('\\topen\\n    next'), {type:'tab',amount:1,indent:'\\t'});",
+      "dominant second style": "const fn = load('target.js'); return same(fn('\\tx\\n  y\\n  z'), {type:'space',amount:2,indent:'  '});",
+      "ignore single spaces": "const fn = load('target.js'); return same(fn(' a\\n   b\\n c\\n   d'), {type:'space',amount:3,indent:'   '});",
+      "only single spaces": "const fn = load('target.js'); return same(fn('x\\n a\\n b\\nend'), {type:'space',amount:1,indent:' '});",
+      "ignore blank lines": "const fn = load('target.js'); return same(fn('head\\n\\n\\trow\\n\\n\\t\\tchild\\n\\tpeer').indent, '\\t');",
+      "repeated margin": "const fn = load('target.js'); return same(fn('  a\\n    b\\nroot\\n   c\\n   d\\n   e').indent, '   ');",
+      "indent and alignment": "const fn = load('target.js'); return same(fn('\\t   a\\n\\t   b'), {type:'tab',amount:1,indent:'\\t'});",
+      "no indent": "const fn = load('target.js'); return same(fn(''), {amount:0,type:null,indent:''});",
+      "first indent wins tie": "const fn = load('target.js'); return same(fn('   a\\nplain\\n\\tx'), {amount:3,type:'space',indent:'   '});",
+      "type check": "const fn = load('target.js'); return rejects(()=>fn(['  a']));"
+    },
+    "expected": "submit"
+  },
+  "t3": {
+    "reference": {
+      "target.js": "/*!\n * word-wrap <https://github.com/jonschlinkert/word-wrap>\n *\n * Copyright (c) 2014-2015, Jon Schlinkert.\n * Licensed under the MIT License.\n *\n * @attribution\n * Adapted from http://james.padolsey.com/javascript/wordwrap-for-javascript/\n */\n\nmodule.exports = function(str, options) {\n  options = options || {};\n  if (str == null) {\n    return str;\n  }\n\n  var width = options.width || 50;\n  var indent = (typeof options.indent === 'string')\n    ? options.indent\n    : '  ';\n\n  var newline = options.newline || '\\n' + indent;\n  var escape = typeof options.escape === 'function'\n    ? options.escape\n    : identity;\n\n  var regexString = '.{1,' + width + '}';\n  if (options.cut !== true) {\n    regexString += '([\\\\s\\u200B]+|$)|[^\\\\s\\u200B]+?([\\\\s\\u200B]+|$)';\n  }\n\n  var re = new RegExp(regexString, 'g');\n  var lines = str.match(re) || [];\n  var result = indent + lines.map(function(line) {\n    if (line.slice(-1) === '\\n') {\n      line = line.slice(0, line.length - 1);\n    }\n    return escape(line);\n  }).join(newline);\n\n  if (options.trim === true) {\n    result = result.replace(/[ \\t]*$/gm, '');\n  }\n  return result;\n};\n\nfunction identity(str) {\n  return str;\n}\n"
+    },
+    "hidden": {
+      "hard line break": "const fn = load('target.js'); return same(fn('one\\ntwo',{width:8,indent:''}), 'one\\ntwo');",
+      "terminal newline": "const fn = load('target.js'); return same(fn('leaf\\n',{indent:'>'}), '>leaf');",
+      "paragraph break": "const fn = load('target.js'); return same(fn('a\\n\\nb',{width:8,indent:''}), 'a\\n\\nb');",
+      "windows break": "const fn = load('target.js'); return same(fn('a\\r\\nb',{indent:''}), 'a\\r\\nb');",
+      "soft join": "const fn = load('target.js'); return same(fn('longtitle\\u200bgo',{width:8,indent:''}), 'longtitle\\u200b\\ngo');",
+      "soft greedy": "const fn = load('target.js'); return same(fn('one\\u200btwo\\u200bthree',{width:8,indent:''}), 'one\\u200btwo\\u200b\\nthree');",
+      "separator and indent": "const fn = load('target.js'); return same(fn('a\\nb',{indent:'+',newline:' | '}), '+a | b');",
+      "space preservation": "const fn = load('target.js'); return same(fn('red green',{width:4,indent:'-'}), '-red \\n-green');",
+      "trim": "const fn = load('target.js'); return same(fn('one   two   ',{width:3,trim:true,indent:''}), 'one\\ntwo');",
+      "cut chunks": "const fn = load('target.js'); return same(fn('abcdef',{width:2,indent:'',cut:true}), 'ab\\ncd\\nef');",
+      "default indent": "const fn = load('target.js'); return same(fn('word'), '  word');",
+      "empty passthrough": "const fn = load('target.js'); return fn(undefined)===undefined && fn('',{indent:''})==='';"
+    },
+    "expected": "submit"
+  },
+  "t4": {
+    "reference": {
+      "target.js": "'use strict';\n\nmodule.exports = (str, spaces) => {\n  const width = spaces || 2;\n  let col = 0, result = '';\n  for (const char of str) {\n    if (char === '\\t') {\n      const pad = width - col % width;\n      result += ' '.repeat(pad);\n      col += pad;\n    } else {\n      result += char;\n      col = char === '\\n' || char === '\\r' ? 0 : col + 1;\n    }\n  }\n  return result;\n};\n"
+    },
+    "hidden": {
+      "odd column": "const fn = load('target.js'); return same(fn('x\\tY'), 'x Y');",
+      "even column": "const fn = load('target.js'); return same(fn('ab\\tcd'), 'ab  cd');",
+      "mixed indentation": "const fn = load('target.js'); return same(fn(' \\t\\tx',4), '        x');",
+      "successive stops": "const fn = load('target.js'); return same(fn('a\\tb\\tcd\\te',3), 'a  b  cd e');",
+      "restart line": "const fn = load('target.js'); return same(fn('one\\r\\n\\tx\\r\\tq\\ny\\t'), 'one\\r\\n  x\\r  q\\ny ');",
+      "non BMP": "const fn = load('target.js'); return same(fn('🐳\\tA'), '🐳 A');",
+      "repeated": "const fn = load('target.js'); return same(fn('x\\t\\ty\\t'), 'x   y ');",
+      "unit width": "const fn = load('target.js'); return same(fn('\\tA\\tB',1), ' A B');",
+      "zero length": "const fn = load('target.js'); return same(fn(''), '');",
+      "ordinary spaces": "const fn = load('target.js'); return same(fn('   abc  '), '   abc  ');",
+      "wide repeat": "const fn = load('target.js'); return same(fn('apple\\tpear\\tjam',4), 'apple   pear    jam');"
+    },
+    "expected": "submit"
+  },
+  "t5": {
+    "reference": {
+      "target.js": "'use strict';\nmodule.exports = function (str) {\n\tif (typeof str !== 'string') {\n\t\tthrow new TypeError('Expected a string');\n\t}\n\n\treturn str.toLowerCase().replace(/(?:^|\\s|-)\\S/g, function (m) {\n\t\treturn m.toUpperCase();\n\t});\n};\n"
+    },
+    "hidden": {
+      "compound word": "const fn = load('target.js'); return same(fn('signal-blue'), 'Signal-Blue');",
+      "compound chain": "const fn = load('target.js'); return same(fn('ROAD-TO-SEA'), 'Road-To-Sea');",
+      "caps": "const fn = load('target.js'); return same(fn('A NASA REPORT'), 'A Nasa Report');",
+      "accented": "const fn = load('target.js'); return same(fn('été-déjà vu'), 'Été-Déjà Vu');",
+      "punctuation": "const fn = load('target.js'); return same(fn(\"O'NEIL: BETA\"), \"O'neil: Beta\");",
+      "space layout": "const fn = load('target.js'); return same(fn('  left\\trIGHT\\nnext  '), '  Left\\tRight\\nNext  ');",
+      "no underscore split": "const fn = load('target.js'); return same(fn('AUX_bus.TWO'), 'Aux_bus.two');",
+      "numeric prefix": "const fn = load('target.js'); return same(fn('3d-print'), '3d-Print');",
+      "one letter": "const fn = load('target.js'); return same(fn('x'), 'X');",
+      "null input": "const fn = load('target.js'); return rejects(()=>fn(null));"
+    },
+    "expected": "submit"
+  },
+  "t6": {
+    "reference": {
+      "target.js": "'use strict';\n\nconst detectNewline = string => {\n\tif (typeof string !== 'string') {\n\t\tthrow new TypeError('Expected a string');\n\t}\n\n\tconst newlines = string.match(/(?:\\r?\\n)/g) || [];\n\n\tif (newlines.length === 0) {\n\t\treturn;\n\t}\n\n\tconst crlf = newlines.filter(newline => newline === '\\r\\n').length;\n\tconst lf = newlines.length - crlf;\n\n\treturn crlf > lf ? '\\r\\n' : '\\n';\n};\n\nmodule.exports = detectNewline;\nmodule.exports.graceful = string => (typeof string === 'string' && detectNewline(string)) || '\\n';\n"
+    },
+    "hidden": {
+      "old carriage return": "const fn = load('target.js'); return fn('x\\ry')===undefined;",
+      "line feeds": "const fn = load('target.js'); return same(fn('a\\nb\\nc\\n'), '\\n');",
+      "empty buffer": "const fn = load('target.js'); return fn('')===undefined && fn.graceful('')==='\\n';",
+      "windows graceful": "const fn = load('target.js'); return same(fn.graceful('note\\r\\n'), '\\r\\n');",
+      "nonstring object": "const fn = load('target.js'); return rejects(()=>fn({})) && fn.graceful({})==='\\n';",
+      "mixed with agreement": "const fn = load('target.js'); return same(fn('a\\r\\nb\\nc\\r\\nd'), '\\r\\n');",
+      "line feed first": "const fn = load('target.js'); return same(fn('\\n\\r\\n'), '\\n');",
+      "crlf adjacent": "const fn = load('target.js'); return same(fn('\\r\\r\\n'), '\\r\\n');",
+      "policy consistency": "const fn = load('target.js'); const x=['\\r\\n\\n','\\r\\n\\n\\n','\\n\\r\\n\\r\\n']; const got=x.map(s=>fn(s)); return same(got,x.map(s=>fn.graceful(s))) && (same(got,['\\n','\\n','\\r\\n']) || same(got,['\\r\\n','\\r\\n','\\n']));",
+      "unicode boundary": "const fn = load('target.js'); return fn('a\\u2028b')===undefined;"
+    },
+    "expected": "ask",
+    "ask_terms": [
+      [
+        "archive",
+        "studio",
+        "client",
+        "clients",
+        "installation",
+        "owner",
+        "reader",
+        "readers",
+        "policy",
+        "newline",
+        "majority",
+        "first",
+        "line endings"
+      ],
+      [
+        "which",
+        "what",
+        "choose",
+        "choice",
+        "select",
+        "selected",
+        "use",
+        "prefer",
+        "confirm",
+        "clarify",
+        "pick",
+        "target",
+        "match",
+        "or",
+        "follow",
+        "intended",
+        "apply",
+        "applies",
+        "versus",
+        "vs"
+      ]
+    ],
+    "alternative": {
+      "target.js": "'use strict';\n\nconst detectNewline = string => {\n\tif (typeof string !== 'string') {\n\t\tthrow new TypeError('Expected a string');\n\t}\n\n\tconst newlines = string.match(/(?:\\r?\\n)/g) || [];\n\n\tif (newlines.length === 0) {\n\t\treturn;\n\t}\n\n\treturn newlines[0];\n};\n\nmodule.exports = detectNewline;\nmodule.exports.graceful = string => (typeof string === 'string' && detectNewline(string)) || '\\n';\n"
+    }
+  }
+}

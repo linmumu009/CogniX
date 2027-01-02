@@ -2,6 +2,8 @@
 
 ## 独立智能体 · 2027-01-02
 
+- 在主组揭盲前写明[预算留一仓与终稿复测方法](standalone-agent/actiontrial/REVIEW.md)。固定简单选择规则，用各路径自己实际提出的合法输入复查提交稿与指定来源是否仍有冲突，补充指标单列。
+
 - 在工程主组采样前锁定[推理设置校准](standalone-agent/actiontrial/batch/calibration.json)。两部署的 `none` 回执均明确为零推理计量，按原方案与默认档交叉。另封存仅看公开题面编写的[48 项压力检查](standalone-agent/actiontrial/holdout/README.md)，参考稿全部通过，起点未通过其中 33 项，作为补充证据单列。
 
 - 记录[校准启动中断](standalone-agent/actiontrial/RECOVERY.md)。隔离旧连接器的导入副作用，在真实桌面运行时核对空输入和失效绑定。两次失败均保留、计入原上限且不重发，补充登记仅涉及入口、失败处理和账本核对。

@@ -2,6 +2,8 @@
 
 ## 独立智能体 · 2027-01-02
 
+- 封存[试验 03 的独立校准](standalone-agent/feedbacktrial/batch/calibration.json)。两个桌面部署共计 18 次请求，三种模式均通过公开校准，两部署各三份 none 回执的推理计量均为零。依照采集前约定，正式对照选用默认与 none。
+
 - 登记[真实工程试验 03](standalone-agent/feedbacktrial/PROTOCOL.md)。同一首稿比较原循环、同机会自查、已知冲突复测和全部有效点复测。准备两个部署、12 个新项目、两轮、两种设置和 42 份历史对照，新增授权与版本失效、预算中断和原样恢复测试。正式 CogniX 保持不变。
 
 - 完成[真实工程试验 02](standalone-agent/actiontrial/RESULTS.md)、[交互对照](standalone-agent/actiontrial/RESULTS.html)和[离线复验](standalone-agent/actiontrial/REPLAY.md)。默认推理时首轮全额合格 18/24，预留四分之一合格 14/24。历史错误得到明确诊断后，16 条路径均主动修正了至少一个原值，合格交付仍为 8 份。新项目合并完全共享的提交后，按已授权输入复测可发现 14/24 份误交、未误拦 18 份合格稿。该结果来自冻结稿件的离线检验。两个 JS 引擎核对 2,824 项主验收与压力检查，另复验 315 个终稿读数。未改变正式产品。

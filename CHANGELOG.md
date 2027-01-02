@@ -2,6 +2,8 @@
 
 ## 独立智能体 · 2027-01-02
 
+- 登记[工程试验 04](standalone-agent/probetrial/PROTOCOL.md)。先在合成输入验证并固定[通用选点程序](standalone-agent/probetrial/explore.py)，比较旧点复跑、全域均匀、分层抽样、边界变形和依据读数选点。每份稿每轮均给六个追加检查位置，单独统计生成和执行成本。本次验证离线进行。
+
 - 完成[首稿反馈与交付对照](standalone-agent/feedbacktrial/RESULTS.md)，新增[逐稿查看](standalone-agent/feedbacktrial/RESULTS.html)、[误交样例](standalone-agent/feedbacktrial/EVIDENCE.md)和[离线复验](standalone-agent/feedbacktrial/REPLAY.md)。96 组新题保留原流程合格 36 份，三次上限内三种全面复查均合格 34 份。扩展档只对冲突稿复查并按旧点暂缓时，合格／余下误交从原流程的 36／13 变为同条件自查的 36／14、反馈两组各 37／15。另对 42 条历史路径单独复查。双引擎补查发现两项目存在运行差异，保留匿名主评分。未变更正式 CLI、桌面程序或模型配置。
 
 - 封存试验 03 的[原始行动与回执](standalone-agent/feedbacktrial/batch/records.json)和[匿名验收摘要](standalone-agent/feedbacktrial/batch/scoring.json)。共 487 次请求，均有用量回执，含 42 次输出达到上限。已在新副本重放并匿名评分 552 个终点，剩余 233 次作废。

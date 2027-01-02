@@ -166,11 +166,13 @@ async function main() {
       console.log('Testing',process.arch,id,asset.version);
       const paths=setup(home);
       await installBuild(paths,id,asset);
-      const verify=file=>execFileSync(process.execPath,[path.join(__dirname,file),paths.env.COGNIX_USER_HARNESS_DIR],
+      const verify=(file,...extra)=>execFileSync(process.execPath,[path.join(__dirname,file),paths.env.COGNIX_USER_HARNESS_DIR,...extra],
         {stdio:'inherit',timeout:240000,killSignal:'SIGKILL',env:{...process.env,COGNIX_QA_AGENT:id}});
       if (nativeTools.includes(id)) verify('verify-cli-project-threads.cjs');
       if (!toolsOnly) verify('verify-cli-thread-results.cjs');
       if (!toolsOnly && process.argv.includes('--desktop')) {
+        if (id==='zcode' && asset.version==='0.18.0') verify('verify-zcode-guidance.cjs','--rewind');
+        if (id!=='zcode') verify('verify-cli-file-evidence.cjs');
         if (id==='codex' && (asset.version===pinnedAsset(id).version || asset.channel==='stable')) {
           const qwen=asset.channel==='stable' ? releases(false).find(([agent,a])=>agent==='qwen' && a.channel==='stable')[1] :
             pinnedAsset('qwen');

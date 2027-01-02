@@ -20,6 +20,7 @@ function launchClaudeTurn({paths,request,cwd,emit,blocks,provider},killTree) {
   // Opt-ins must come from this turn, never the parent environment.
   for (const key of Object.keys(env)) if (/^COGNIX_PROVIDER_CLAUDE_(NATIVE_TOOLS|PREDICTIONS|STEERING)$/i.test(key)) delete env[key];
   const guidance=createClaudeGuidance(paths,request,emit);
+  const writes=require('./workspace-tool-events.cjs').track(cwd,emit,paths.noteWorkspaceRisk);
   if (guidance.initialId) env.COGNIX_PROVIDER_CLAUDE_STEERING='1';
   const predict=paths.claudePrediction===true && typeof paths.onPredictionReady==='function' &&
     !paths.ephemeral && !blocks.length && !request.images?.length && !request.browserTool &&
@@ -183,6 +184,8 @@ function launchClaudeTurn({paths,request,cwd,emit,blocks,provider},killTree) {
       return;
     }
     const rule=projectOp ? undefined : claudeRule(op,paths);
+    if (['Write','Edit','MultiEdit','NotebookEdit'].includes(op.tool_name))
+      paths.noteFileStart?.(op.input.file_path ?? op.input.notebook_path);
     pending.set(requestId,{id,input:op.input,rule,permission});
     emit({type:'request',requestId,kind:'approval',title:'Claude Code · '+String(op.tool_name || 'Tool').slice(0,120),
       detail,...(rule && {rule:rule.preview}),decisions:rule?['allow','allowRule','deny','cancel']:['allow','deny','cancel'],...(command && {approval:{operation:'terminal',
@@ -196,6 +199,7 @@ function launchClaudeTurn({paths,request,cwd,emit,blocks,provider},killTree) {
       return;
     }
     guidance.observe(frame);
+    if (!terminal && !request.compact) writes.claude(frame,sessionId);
     if (frame.type==='control_response' && change && frame.response?.request_id===change.id) {
       const reply=frame.response, mode=reply.response?.mode;
       if (reply.subtype==='error') return settleChange('Claude Code 拒绝切换批准方式。');

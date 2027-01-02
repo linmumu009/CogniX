@@ -9,6 +9,7 @@ const {createPredictionOffer} = require('./composer-prediction.cjs');
 const {zcodeGuidance} = require('./zcode-guidance.cjs');
 const {zcodeProjectTools} = require('./zcode-project-threads.cjs');
 const {zcodeUsage} = require('../native/turn-usage.cjs');
+const rewind = require('./zcode-rewind.cjs');
 
 const {choiceQuestions} = require('./choice-questions.cjs');
 function zcodeQuestions(params,privacy) {
@@ -61,6 +62,7 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
   const calls = new Map();
   const approvals = new Map();
   const tools = new Map();
+  let preflight, completed;
   const projectTools = zcodeProjectTools(paths,request,cwd);
   const projectCalls = new Map();
   const send = message => {
@@ -78,6 +80,7 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
   }
   function finish(event) {
     if (outcome) return;
+    preflight?.dispose();
     outcome = event;
     guidance.close();
     clearTimeout(startupTimer);
@@ -289,7 +292,7 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
       assistantMessageId = undefined;
       const title = typeof data.toolName === 'string' ? data.toolName.slice(0,200) : tools.get(data.toolCallId) || 'ZCode 工具';
       tools.set(data.toolCallId,title);
-      const status = !data.result ? 'running' : data.result.isError ? 'error' : 'done';
+      const status = !data.result ? 'running' : data.result.isError || data.result.success===false ? 'error' : 'done';
       emit({type:'step',id:data.toolCallId,kind:'tool',title,status});
     } else if (event.type === 'turn.failed') {
       fail(data.error?.code === 'CONFIGURATION_ERROR' && !request.model ?
@@ -307,13 +310,22 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
         text = data.response;
       }
       const usage = zcodeUsage(data.usage);
-      if (text.trim()) finish({type:'done',...(assistantMessageId && {nativeTurnId:assistantMessageId}),...(usage && {usage})});
-      else fail('ZCode 已结束，未返回助手文本。');
+      if (!text.trim()) return fail('ZCode 已结束，未返回助手文本。');
+      completed={type:'done',...(assistantMessageId && {nativeTurnId:assistantMessageId}),...(usage && {usage})};
+      if (!paths.observeRewind || paths.ephemeral || !accepted || !turnId ||
+          ![...tools.values()].some(name=>rewind.writeTool.test(name))) return finish(completed);
+      preflight=rewind.probe({call,sessionId,inputId,version:paths.harnessVersion,cwd,complete:files=>{
+        if (outcome) return;
+        for (const event of files || []) emit(event);
+        finish(completed);
+      }});
     }
   }
   readProtocolLines(child.stdout,72*1024*1024,line => {
     const message = JSON.parse(line);
     if (typeof message?.method === 'string') {
+      if (preflight && !outcome && message.method==='v4/conversation/frame')
+        return preflight.frame(message.params);
       if (receiving && message.method === 'state.updated' && message.params?.scope === 'session' &&
           message.params.sessionId === sessionId) return observeRevision(message.params.revision);
       if (prediction) {
@@ -321,7 +333,7 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
         return;
       }
       if (message.id != null) serverRequest(message);
-      else notification(message);
+      else if (!completed) notification(message);
     } else if (calls.has(message?.id)) {
       const {accept,recover} = calls.get(message.id);
       calls.delete(message.id);
@@ -348,6 +360,8 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
     else call('session/create',{workspace,mode:'build',titleGenerationEnabled:false},opened);
   });
   const closed = new Promise(resolve => child.once('close',code => {
+    preflight?.dispose();
+    if (completed && !outcome && code===0) outcome=completed;
     guidance.close();
     clearTimeout(startupTimer);
     clearTimeout(closeTimer);

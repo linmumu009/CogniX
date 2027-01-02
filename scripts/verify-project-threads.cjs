@@ -158,6 +158,11 @@ async function verify() {
         return c.id;
       },{projectId,harness});
     }
+    if (process.argv.includes('--rewind')) {
+      await require('./verify-workspace-rewind.cjs')({app,win,expect,source,runLog,stateOf,complete,profile});
+      assert.deepEqual(errors,[]);
+      return;
+    }
     if (process.argv.includes('--batch-controls')) {
       await require('./verify-project-batches.cjs')({app,win,expect,source,runLog,stateOf,complete,checked,finish,profile});
       assert.deepEqual(errors,[]);

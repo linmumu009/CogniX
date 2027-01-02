@@ -3,6 +3,12 @@
 .wr-content {display: grid; gap: 9px; margin-top: 8px}
 .wr-content p,.wr-content h3 {margin: 0}
 .wr-content > select {justify-self: start}
+.wr-undo {display:flex;flex-wrap:wrap;gap:6px;min-width:0;align-items:center}
+.wr-undo-result:not(:empty) {display:grid;gap:6px;flex:1 0 100%;min-width:0;overflow-wrap:anywhere;white-space:pre-wrap}
+.wr-undo-result strong {font-weight:550}
+.wr-undo-row {display:flex;gap:4px 12px;flex-wrap:wrap;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line)}
+.wr-undo-row span:last-child:not(.wr-denied) {color:var(--muted)}
+.wr-undo .wr-denied {color:var(--danger-fg)}
 .wr-warning,.wr-note {color: var(--accent,var(--teal))}
 .wr-baseline {border: 1px solid var(--line); border-radius: 6px}
 .wr-baseline summary {cursor: pointer; padding: 6px 8px; background: var(--wb-rail)}

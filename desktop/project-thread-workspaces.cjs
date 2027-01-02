@@ -252,11 +252,11 @@ class ThreadWorkspaces {
     return {...record,target,directory,registered:stats};
   }
 
-  async resolve(chat,directory) {
+  async resolve(chat,directory,{readOnly=false}={}) {
     try {
       const row = await this.load(chat,directory);
       if (row.admin) await checkWorktree(directory,row.target,row.admin);
-      await outputDirectory(row.target);
+      if (!readOnly) await outputDirectory(row.target);
       if (this.removing.has(row.id)) throw new Error(invalid);
       return row.target;
     } catch {throw new Error(invalid);}

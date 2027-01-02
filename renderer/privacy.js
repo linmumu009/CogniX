@@ -326,6 +326,9 @@ window.CognixPrivacy = (() => {
       action('新建临时聊天','Start a temporary chat',startTemporary,'privacyTemporary'),
       action('受保护的对话','Protected chats',() => window.CognixVault.list(),'privacyVault')));
     const security=group('权限与安全','Permissions and security');
+    toggle('fileRewindEnabled','保留项目文件撤销副本','Keep local undo copies',
+      '运行前在内存中读取部分小文件，仅为有写入记录的文件保留原件。限本机 7 天、总计 32 MiB，不随备份导出。关闭会清除可用副本。',
+      'Reads a limited set of small project files into memory. Only files with recorded edits retain undo copies, locally for 7 days and up to 32 MiB. Excluded from exports. Turning off clears available copies.',security);
     toggle('internalThreads','项目线程协作','Project thread collaboration',
       '仅使用已安装到 CogniX 的智能体。每个线程单独使用模型额度，不自动查找外部程序。',
       'Only use agents installed in CogniX. Each thread uses model quota separately. No external discovery.',security);

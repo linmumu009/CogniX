@@ -415,6 +415,7 @@ const CognixTasks = (() => {
     const title = element('h3','',uiText('文件变更','File changes'));
     const review = button(uiText('审阅本轮改动','Review turn changes'),'message-review-open',
       () => window.CognixWorkspace.open('review',reply.reviewId));
+    review.title=uiText('查看差异、批注和文件撤销检查','Review changes, comments and undo eligibility');
     heading.append(title,review);
     const files = element('ul','message-review-files');
     const note = element('p','message-review-note');

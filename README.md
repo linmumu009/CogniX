@@ -20,6 +20,8 @@ CogniX 是一个支持 Windows 和 macOS 的桌面对话工作台。每个对话
 
 分工时可以先审阅计划，只批准本次要执行的任务。展开「任务用量」可查看每次执行、重试和汇总的 token、缺报与耗时，并按实际 API 单价试算费用。
 
+在「审阅本轮改动」中[检查能否撤销文件改动](docs/workspace-rewind.md)。只有本轮文件都可核实时才允许整批恢复。后续手动编辑会阻止撤销，聊天记录不变。
+
 **系统图标**　在「桌面设置 → 外观与阅读 → 系统图标外观」中，让 Windows 任务栏、托盘或 Mac Dock 图标跟随客户端（默认）、跟随系统，或固定为浅色或深色。Mac 菜单栏标识自动适应背景。Windows 已固定的快捷方式可能保留原图标。
 
 任务运行时，可用发送键排入最多 20 条追问，在输入框上方编辑、排序或取回。Codex、Step Code、Claude Code、Qwen Code 0.x、ZCode、DeepSeek Harness 和 Antigravity 的适用版本还可点「引导」补充当前任务。Gemini CLI 使用普通排队。标为「未送入本轮」的文字可取回或改为追问。[八个智能体的版本和投递条件](docs/agent-queue-audit.md)

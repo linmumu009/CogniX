@@ -130,6 +130,50 @@ async function writeFile(row,relative,bytes) {
     await directoryKey(parent);
   }
   await fs.writeFile(path.join(parent,name),bytes,{flag:'wx',mode:0o600});
+  row.inputs.set(relative.normalize(),createHash('sha256').update(bytes).digest('hex'));
+}
+
+// Pending copies can be cancelled after preparation. The in-memory list of
+// files we wrote is not a deletion grant for any new or edited content.
+async function discardPendingCopy(row,validate) {
+  const expected=new Set(['.cognix-output']);
+  for (const name of row.inputs.keys()) {
+    const parts=name.split('/');
+    while (parts.length) { expected.add(parts.join('/'));parts.pop(); }
+  }
+  const stack=[''],files=[],folders=[];
+  while (stack.length) {
+    const sub=stack.pop();
+    const directory=path.join(row.target,sub);
+    folders.push({directory,key:await directoryKey(directory)});
+    for await (const entry of await fs.opendir(directory)) {
+      const relative=(sub ? sub+'/' : '')+entry.name;
+      const key=relative.normalize();
+      if (!expected.delete(key)) throw new Error(invalid);
+      if (!row.inputs.has(key)) {
+        if (!entry.isDirectory()) throw new Error(invalid);
+        stack.push(relative);
+      } else {
+        const {filename,stats}=await workspacePath(row.target,relative);
+        const bytes=await readFile(filename,stats,64*1024**2);
+        if (createHash('sha256').update(bytes).digest('hex')!==row.inputs.get(key)) throw new Error(invalid);
+        files.push({relative,stats});
+      }
+    }
+  }
+  if (expected.size) throw new Error(invalid);
+  await validate();
+  // Remove only checked inputs, then empty folders. An addition made during
+  // cleanup will block rmdir and remain on disk.
+  for (const file of files) {
+    const {filename,stats}=await workspacePath(row.target,file.relative);
+    if (!sameFile(file.stats,stats)) throw new Error(invalid);
+    await fs.unlink(filename);
+  }
+  for (const {directory,key} of folders.reverse()) {
+    if (await directoryKey(directory)!==key) throw new Error(invalid);
+    await fs.rmdir(directory);
+  }
 }
 
 async function outputDirectory(target) {
@@ -183,9 +227,12 @@ class ThreadWorkspaces {
         rows.push(row);
         if (git) {
           row.base = base;
-          row.admin = await git.add(target);
+          row.admin = await git.add(target,async()=>{
+            if (await directoryKey(this.root)!==rootKey || await directoryKey(target)!==row.identity ||
+                await this.source(directory)!==sourceKey || (await fs.readdir(target)).length) throw new Error(invalid);
+          });
           await git.populate(target,row.admin);
-        }
+        } else row.inputs=new Map();
         await outputDirectory(target);
       }
       if (copies) await copies.populate(rows);
@@ -199,7 +246,8 @@ class ThreadWorkspaces {
         const record = await fs.open(row.target+'.json','wx',0o600);
         try {
           row.registered = await record.stat({bigint:true});
-          await record.writeFile(JSON.stringify({id,mode,base,owner,rootKey,identity,admin}));
+          row.registration=JSON.stringify({id,mode,base,owner,rootKey,identity,admin});
+          await record.writeFile(row.registration);
           await record.sync();
         } finally {await record.close();}
       }
@@ -223,13 +271,16 @@ class ThreadWorkspaces {
   async discard(ids) {
     const rows = [...new Set(ids)].map(id=>this.pending.get(id)).filter(Boolean);
     this.commit(ids);
-    await this.rollback(rows);
+    await this.rollback(rows,{onlyClean:true});
   }
 
-  async rollback(rows) {
-    const results = await Promise.allSettled(rows.map(row=>this.erase(row)));
-    if (results.some(result=>result.status === 'rejected'))
-      throw new Error('部分工作副本无法安全清理，请检查线程工作目录。');
+  async rollback(rows,options) {
+    const results = await Promise.allSettled(rows.map(row=>this.erase(row,options)));
+    const remaining = rows.filter((row,index)=>results[index].status === 'rejected');
+    if (remaining.length) {
+      const names=remaining.map(row=>'thread-workspaces/'+row.id);
+      throw new Error('部分工作副本无法安全清理。请检查 CogniX 数据目录下的 '+names.join('、')+'。');
+    }
   }
 
   async load(chat,directory) {
@@ -270,26 +321,37 @@ class ThreadWorkspaces {
     await this.erase(row);
   }
 
-  async erase(row) {
+  async erase(row,{onlyClean=false}={}) {
+    if (this.removing.has(row.id)) throw new Error(invalid);
     this.removing.add(row.id);
     try {
-      if (!idPattern.test(row.id) || path.join(this.root,row.id) !== row.target ||
-          await directoryKey(this.root) !== row.rootKey || await directoryKey(row.target) !== row.identity)
-        throw new Error(invalid);
-      if (row.registered) {
-        const file = await fs.lstat(row.target+'.json',{bigint:true});
-        if (!file.isFile() || file.nlink !== 1n || identity(file) !== identity(row.registered)) throw new Error(invalid);
-      }
-      if (row.admin) await checkWorktree(row.directory,row.target,row.admin,row.base);
+      const checkRegistration=async()=>{
+        if (row.registered) {
+          const file = await fs.lstat(row.target+'.json',{bigint:true});
+          if (!file.isFile() || file.nlink !== 1n || identity(file) !== identity(row.registered)) throw new Error(invalid);
+          if (onlyClean && (await readFile(row.target+'.json',file,2048)).toString()!==row.registration)
+            throw new Error(invalid);
+        }
+      };
+      const validate=async()=>{
+        if (!idPattern.test(row.id) || path.join(this.root,row.id) !== row.target ||
+            await directoryKey(this.root) !== row.rootKey || await directoryKey(row.target) !== row.identity)
+          throw new Error(invalid);
+        await checkRegistration();
+      };
+      if (row.admin) await checkWorktree(row.directory,row.target,row.admin,{base:row.base,validate,onlyClean});
       else {
-        // If Git failed before we could verify its registration, leave an
-        // unexpected worktree intact. Never turn it into a dangling entry.
-        if (row.mode === 'git' && await fs.lstat(path.join(row.target,'.git')).catch(error=>{
-          if (error.code !== 'ENOENT') throw error;
-        })) throw new Error(invalid);
-        await fs.rm(row.target,{recursive:true,maxRetries:3});
+        await validate();
+        // If Git failed before registration, remove only an empty folder.
+        if (row.mode==='git') await fs.rmdir(row.target);
+        else if (onlyClean) await discardPendingCopy(row,validate);
+        else await fs.rm(row.target,{recursive:true,maxRetries:3});
       }
-      if (row.registered) await fs.unlink(row.target+'.json');
+      if (row.registered) {
+        if (await directoryKey(this.root)!==row.rootKey) throw new Error(invalid);
+        await checkRegistration();
+        await fs.unlink(row.target+'.json');
+      }
     } finally {this.removing.delete(row.id);}
   }
 }

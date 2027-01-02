@@ -14,7 +14,21 @@ const oid = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
 const invalid = 'Git 工作树或基线已变化，请重新选择。';
 const unavailable = '无法安全读取此 Git 仓库，请检查工作区或改用文件副本。';
 
-async function gitFor(directory) {
+// Even "worktree remove <one path>" reads sibling commondir files. Queue
+// registry operations across batches/windows for this Git common directory,
+// including lists used for validation. Never block another repo or a CLI run.
+const worktreeQueues = new Map();
+async function withWorktrees(common,action) {
+  const key = common.normalize().toLowerCase();
+  const previous = worktreeQueues.get(key) || Promise.resolve();
+  const result = previous.then(action);
+  const tail = result.catch(()=>{});
+  worktreeQueues.set(key,tail);
+  try { return await result; }
+  finally { if (worktreeQueues.get(key)===tail) worktreeQueues.delete(key); }
+}
+
+async function gitFor(directory,otherDirectory=directory) {
   const program = await installedProgram('git');
   const env = {...process.env};
   // Keep the host's Git config (including its ownership policy), but never
@@ -28,9 +42,9 @@ async function gitFor(directory) {
     '-c','core.fsmonitor=false','-c','core.hooksPath=/dev/null','-c','core.symlinks=false',
     '-c','core.protectNTFS=true','-c','core.protectHFS=true','-c','core.longpaths=true',
     '-c','submodule.recurse=false','-c','maintenance.auto=false','-c','gc.auto=0'];
-  const git = async (...args) => {
+  const run = async (cwd,...args) => {
     try {
-      return (await exec(program,[...options,...args],{cwd:directory,windowsHide:true,env,
+      return (await exec(program,[...options,...args],{cwd,windowsHide:true,env,
         maxBuffer:12*1024*1024,timeout:60000})).stdout;
     } catch (error) {
       if (args[0] === 'config' && error.code === 1 && !error.stderr) return '';
@@ -38,14 +52,18 @@ async function gitFor(directory) {
     }
   };
   // A local filter can launch another program even while checking status.
-  const keys = await git('config','--null','--name-only','--get-regexp','^filter\\..*\\.(process|smudge|clean|required)$');
-  const filters = new Set(keys.split('\0').filter(Boolean));
+  // An unforced removal can run a second status check in the target.
+  const filters = new Set();
+  for (const cwd of new Set([directory,otherDirectory])) {
+    const keys=await run(cwd,'config','--null','--name-only','--get-regexp','^filter\\..*\\.(process|smudge|clean|required)$');
+    for (const key of keys.split('\0')) if (key) filters.add(key);
+  }
   if (filters.size > 100) throw new Error(unavailable);
   for (const key of filters) {
     if (!/^filter\.[\w.-]{1,120}\.(?:process|smudge|clean|required)$/i.test(key)) throw new Error(unavailable);
     options.push('-c',key+(/\.required$/i.test(key) ? '=false' : '='));
   }
-  return git;
+  return (...args)=>run(directory,...args);
 }
 
 async function canonical(directory) {
@@ -105,17 +123,20 @@ async function baselinePlan(directory,base,isPrivate) {
     bytes += row[2] === '-' ? 0 : Number(row[2]);
     if (++count > 50000 || bytes > 1024**3) throw new Error('基线超过 50,000 项或 1 GiB，请改用文件副本。');
   }
-  return {bytes,async add(target) {
-    // The destination is an empty, already verified directory owned by this batch.
-    await git('worktree','add','--no-checkout','--detach','--',target,base);
-    return verifyLinks(directory,target,common);
+  return {bytes,add(target,validate) {
+    return withWorktrees(common,async()=>{
+      // Recheck the empty, app-owned destination after waiting for the queue.
+      await validate();
+      await git('worktree','add','--no-checkout','--detach','--',target,base);
+      return verifyLinks(directory,target,common);
+    });
   },async populate(target,signature) {
     // A gitdir-specific include may introduce filters visible only to the
     // new worktree. Discover and disable those *before* writing its files.
     // By now the caller also has the signature needed to roll back failures.
+    await withWorktrees(common,()=>verifyBaseline(git,target,base));
     const checkout = await gitFor(target);
     if (await verifyLinks(directory,target,common) !== signature) throw new Error(invalid);
-    await verifyBaseline(git,target,base);
     await checkout('--work-tree='+target,'read-tree','-m','-u','--no-sparse-checkout',base);
   }};
 }
@@ -155,14 +176,29 @@ async function verifyBaseline(git,target,base) {
       row.some(item=>item === 'locked' || item.startsWith('locked '))) throw new Error(invalid);
 }
 
-async function checkWorktree(directory,target,signature,removeBase) {
-  const {git,common} = removeBase ? await repository(directory) : {};
-  if (await verifyLinks(directory,target,common) !== signature) throw new Error(invalid);
-  if (removeBase) {
-    await verifyBaseline(git,target,removeBase);
-    // No prune, branch deletion or forced removal of locked worktrees.
-    await git('worktree','remove','--force','--',target);
+async function checkWorktree(directory,target,signature,remove) {
+  if (!remove) {
+    if (await verifyLinks(directory,target) !== signature) throw new Error(invalid);
+    return;
   }
+  const {git,common} = await repository(directory);
+  return withWorktrees(common,async()=>{
+    const {base,validate,onlyClean} = remove;
+    await validate();
+    if (await verifyLinks(directory,target,common) !== signature) throw new Error(invalid);
+    const cleanup=onlyClean ? await gitFor(directory,target) : git;
+    await verifyBaseline(cleanup,target,base);
+    if (onlyClean) {
+      // A cancelled preparation has no authority to discard user edits,
+      // even if the new files are ignored. Disable worktree-local filters.
+      if (await cleanup('-C',target,'status','--porcelain=v1','-z','--no-renames','--untracked-files=all',
+        '--ignored=traditional','--ignore-submodules=all')) throw new Error(invalid);
+    }
+    await validate();
+    if (await verifyLinks(directory,target,common) !== signature) throw new Error(invalid);
+    // No prune, branch deletion or forced removal of locked worktrees.
+    await cleanup('worktree','remove',...(onlyClean ? [] : ['--force']),'--',target);
+  });
 }
 
 module.exports = {inspectRepository,baselinePlan,checkWorktree,oid};

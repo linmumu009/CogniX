@@ -311,6 +311,110 @@ test('a partial second registration rolls both Git worktrees back and leaves unr
   assert.equal(await read(path.join(sibling,'report.md')),'v1');
 });
 
+test('two pending batches share a single Git worktree cleanup queue even across stores',async t=>{
+  const {directory,store,prepare,git,initGit,open} = await fixture(t);
+  const base = await initGit();
+  const second=open();
+  const left=await prepare({mode:'git',base});
+  const right=await second.prepare({directory,projectId,mode:'git',base,
+    targets:[{chatId:'chat-C'},{chatId:'chat-D'}]});
+  const entries=new Set([...left,...right].map(r=>path.join(r.directory,'.git')));
+  const seen=new Set(),read=fs.readFile;
+  let active=0,peak=0;
+  // Hold a read of the worktree pointer open long enough for another
+  // queued operation to get here if it is not actually serialized.
+  t.mock.method(fs,'readFile',async(file,...rest)=>{
+    if (!entries.has(file) || seen.has(file)) return read(file,...rest);
+    seen.add(file);peak=Math.max(peak,++active);
+    try {
+      await new Promise(resolve=>setTimeout(resolve,100));
+      return await read(file,...rest);
+    } finally {active--;}
+  });
+  await Promise.all([store.discard(left.map(r=>r.id)),second.discard(right.map(r=>r.id))]);
+  assert.equal(seen.size,4);
+  assert.equal(peak,1);
+  assert.deepEqual(await fs.readdir(store.root),[]);
+  assert.equal((await git('worktree','list','--porcelain')).split(/^worktree /m).length,2);
+});
+
+test('cancelling a prepared Git batch keeps later edits and ignored files, but releases clean siblings',async t=>{
+  const {directory,store,prepare,git,initGit} = await fixture(t);
+  await initGit();
+  await fs.writeFile(path.join(directory,'.gitignore'),'*.ignored\n');
+  await git('add','.gitignore');
+  await git('commit','-m','ignored notes');
+  const base=await git('rev-parse','HEAD');
+  const rows=await prepare({mode:'git',base,targets:[...pair,{chatId:'C'},{chatId:'D'}]});
+  const files=['report.md','notes.ignored','new.md'].map((name,i)=>path.join(rows[i].directory,name));
+  for (const file of files) await fs.writeFile(file,'v2');
+  await assert.rejects(store.discard(rows.map(r=>r.id)),/无法安全清理/);
+  for (const file of files) assert.equal(await read(file),'v2');
+  assert.equal(await exists(rows[3].directory),false);
+  assert.equal(await read(path.join(directory,'report.md')),'v1');
+  assert.equal((await git('worktree','list','--porcelain')).split(/^worktree /m).length,5);
+});
+
+test('cancelling prepared document copies never erases edits or unexpected files',async t=>{
+  const {directory,store,prepare}=await fixture(t);
+  await fs.mkdir(path.join(directory,'资料'));
+  const name='资料/预算.md';
+  await fs.writeFile(path.join(directory,name),'42');
+  const rows=await prepare({targets:[...pair,{chatId:'C'}].map(r=>({...r,files:[name]}))});
+  const edited=path.join(rows[0].directory,name),added=path.join(rows[1].directory,'.cognix-output','note.txt');
+  await fs.writeFile(edited,'38');
+  await fs.writeFile(added,'新文档');
+  await assert.rejects(store.discard(rows.map(r=>r.id)),error=>{
+    assert.match(error.message,/无法安全清理/);
+    for (const row of rows.slice(0,2)) assert.ok(error.message.includes('thread-workspaces/'+row.id));
+    assert.ok(!error.message.includes(rows[2].id) && !error.message.includes(directory));
+    return true;
+  });
+  assert.equal(await read(edited),'38');
+  assert.equal(await read(added),'新文档');
+  assert.equal(await exists(rows[2].directory),false);
+  assert.equal(await read(path.join(directory,name)),'42');
+});
+
+test('an edit and a replaced registration while queued cannot pass the later Git removal check',async t=>{
+  const {store,prepare,initGit}=await fixture(t);
+  const rows=await prepare({mode:'git',base:await initGit(),targets:[...pair,{chatId:'C'}]});
+  const original=fs.readFile;
+  let edited,changed,clean;
+  t.mock.method(fs,'readFile',async(file,...args)=>{
+    const current=rows.find(r=>file===path.join(r.directory,'.git'));
+    if (current && !clean) {
+      clean=current;
+      const [second,third]=rows.filter(r=>r!==current);
+      edited=path.join(second.directory,'report.md');
+      changed=third.directory+'.json';
+      await fs.writeFile(edited,'保留排队时的修改');
+      await fs.writeFile(changed,'另一份记录');
+    }
+    return original(file,...args);
+  });
+  await assert.rejects(store.discard(rows.map(r=>r.id)),/无法安全清理/);
+  assert.equal(await exists(clean.directory),false);
+  assert.equal(await read(edited),'保留排队时的修改');
+  assert.equal(await read(changed),'另一份记录');
+  assert.equal(await exists(changed.slice(0,-5)),true);
+});
+
+test('a document created after preflight survives cancellation cleanup',async t=>{
+  const {store,prepare,directory}=await fixture(t);
+  await fs.writeFile(path.join(directory,'input.md'),'input');
+  const [row]=await prepare({targets:[{chatId:'A',files:['input.md']}]});
+  const original=fs.unlink;
+  const addition=path.join(row.directory,'added.md');
+  t.mock.method(fs,'unlink',async file=>{
+    if (file===path.join(row.directory,'input.md')) await fs.writeFile(addition,'late note');
+    return original(file);
+  });
+  await assert.rejects(store.discard([row.id]),/无法安全清理/);
+  assert.equal(await read(addition),'late note');
+  assert.equal(await read(path.join(directory,'input.md')),'input');
+});
+
 test('explicit cleanup refuses a locked Git workspace or new detached user commits',async t=>{
   const {directory,store,chat,prepare,git,initGit} = await fixture(t);
   const base = await initGit();

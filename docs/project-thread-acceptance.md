@@ -8,6 +8,14 @@
 2. **从发送到停止与恢复**。分别测试空白项目首次提问和有草稿的对话。注入一条失败，汇总时仍需显示成功 1、失败 1。只重试失败项时检查成功方没有再次收到请求。另一轮让一个目标等待批准，另一个继续运行。从输入框点停止仅结束等待，两个目标仍在。取消整组确认不改变状态，确认后等到两条停止回执再显示已停止 2。
 3. **文件交付**。两条线程同时监看一个目录，A 报告写入、B 链接同一份报告。检查聊天卡、右栏摘要、输出列表、主线程汇总和交接文件。B 能打开引用，成果数为零。A 确认保留 42 万的交付副本，原件改成 38 万后切换两个版本。重启并在原位置放入同名替代文件，检查旧副本仍可另存，清理副本不影响替代文件。另测撤销预检与确认之间发生编辑，整批文件必须保持原样。
 
+## 0.58.0 源码复验
+
+分工、停止、只重试失败项和文件交付按上面三个场景复现。保留交付版本需明确选择「交付并保留副本」。撤销只处理预检通过的整批文件，后续编辑或不明来源的改动会拦截恢复。计划审阅与 CLI 工具授权分别生效。
+
+Windows x64、Apple 芯片 Mac 和 Intel Mac 各验证了下面的 136 组真实 CLI 配对与 28 批分工、同名模型和恢复场景。[两种 Mac 的复验日志](https://github.com/linmumu009/CogniX/actions/runs/53240281009)记录了实际 CLI 构建、配对与桌面交互。首轮 Intel Mac 检查发现目录变更通知漏报，补充无通知、跨轮、同名替换测试后重新通过。Windows 复现多个 Git 工作树并发移除时登记文件丢失的问题。将同一仓库的登记和清理改为排队后，16 轮四线程取消测试全部通过。临时副本中后来添加或修改的文件会保留。
+
+在 0.57.0 仍为最新正式版时，GitHub 匿名版本接口实际返回 HTTP 403 且配额为零。此时用开发版的更新逻辑从官方发行页获取版本，对照已核验的 GitHub 元数据，四种客户端的完整更新包和差量文件名、长度、摘要均匹配。Windows 安装版、便携 ZIP、两种 Mac DMG 的官网与 GitHub 续传抽样再次一致。
+
 ## 先看用户能否完成任务
 
 | 情形 | 如何验收 |
@@ -69,8 +77,8 @@ node scripts/verify-cli-file-evidence.cjs @libraries
 
 桌面测试按检测到的构建分别运行。DeepSeek Harness 0.3.0-rc.2 及兼容性样本 0.2.3-alpha.3 会额外检查只读拒绝。旧版样本不计入 136 组配对。Mac 可用 `focus=deepseek` 单独复验这两版。文件测试按原生能力核对写入、拒绝或仅可审阅，ZCode 0.18.0 另用 `verify-zcode-guidance.cjs` 的 `--rewind` 检查原生预检。
 
-Mac 可通过 [Project threads on macOS](../.github/workflows/project-threads.yml) 的 `focus=all` 和 `real_pairs=true` 在 Apple 芯片和 Intel 上分别运行。[本轮 Mac 日志](https://github.com/linmumu009/CogniX/actions/runs/53145810488)分为桌面回归和真实配对。重新下载官方构建需要网络，模型端点只用本机回环地址。
+Mac 可通过 [Project threads on macOS](../.github/workflows/project-threads.yml) 的 `focus=all` 和 `real_pairs=true` 在 Apple 芯片和 Intel 上分别运行。[最初一轮 Mac 日志](https://github.com/linmumu009/CogniX/actions/runs/53145810488)分为桌面回归和真实配对。重新下载官方构建需要网络，模型端点只用本机回环地址。
 
 在 0.57.0 为最新正式版时运行 `node scripts/verify-update-sources.cjs 0.56.0 0.57.0 --ranges`。模拟 GitHub REST 限流，核对四种客户端各自的完整文件及差量元数据，再从两处读取两种 Windows 文件和两种 Mac DMG 的末尾 1 KiB。两处均返回 HTTP 206，文件长度、内容区间及抽样字节一致。Mac 自动更新首选 ZIP，此处的线上区间比对仅覆盖官网已有的 DMG。抽样不能替代完整文件校验。
 
-验收不创建安装包，不使用正式签名私钥，不改变官网或 GitHub 发布状态。Windows 全量测试会跳过依赖安装包的五项 Inno Setup 检查和只适用于 POSIX 的符号链接检查。后者在 Mac 上运行。安装、重启和实际生产签名通道应在发布阶段单独验证。
+验收不创建安装包，不使用正式签名私钥，不改变官网或 GitHub 发布状态。Windows 未提供编译器时跳过五项 Inno Setup 检查。此次显式提供编译器运行了这五项，POSIX 符号链接检查在两种 Mac 上运行。安装、重启和实际生产签名通道应在发布阶段单独验证。

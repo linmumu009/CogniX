@@ -15,6 +15,8 @@
 
 只有普通链接而没有变更或工具证据时，链接仍可按工作区权限打开。仅凭文件名、路径文字、链接或「已完成」回复都不会自动交付。多个任务同时访问同一目录时，每个任务单独记录来源。
 
+目录通知漏报或迟到时，CogniX 只核对回答明确链接的工作区文件。文件的创建或修改时间、状态变动时间必须落在本轮内，登记前还要复核文件身份。通过后只显示为引用。越界路径、链接跳转、私有文件和期间被替换的文件不会因此获得成果卡。
+
 例如 A 写入报告，B 同时在回答里引用它。B 的「引用与观察到的文件」仍能打开报告，但右栏摘要和输出列表不会把它作为 B 的成果。主线程只统计工具报告写入和本轮专用输出目录里的文件。交接时不会将这类引用补入改动路径，回答正文中的链接仍可见。仅有引用或目录变化不能把空回复改判为成功。用户明确标记交付后，卡片保留「引用」或「观察到变化」的来源提示。
 
 ## 选择和核对版本
@@ -41,6 +43,7 @@
 ```sh
 node --test desktop/artifact-delivery.test.cjs desktop/artifacts.test.cjs desktop/turn-file-actions.test.cjs
 node scripts/verify-artifact-delivery.cjs
+node scripts/verify-artifact-delivery.cjs --no-reader-events
 node scripts/verify-answer-results.cjs --file-cards
 node scripts/verify-turn-files.cjs
 ```

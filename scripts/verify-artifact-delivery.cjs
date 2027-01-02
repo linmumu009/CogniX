@@ -48,6 +48,8 @@ async function verify() {
     const turn=new TurnOutputs(cwd,{chatId:'chat',replyId:'reply',runId:'run',harness:'codex'});
     const reader=new TurnOutputs(cwd,{chatId:'observer',replyId:'reference',runId:'read',harness:'claude'});
     turn.watch();reader.watch();
+    const noEvents=process.argv.includes('--no-reader-events');
+    if (noEvents) reader.stopWatching();
     await new Promise(resolve=>setTimeout(resolve,35));
     await fs.writeFile(file,first);
     turn.add(name);
@@ -57,6 +59,11 @@ async function verify() {
     const [saved,seen]=await Promise.all([store.finish(turn),store.finish(reader)]);
     assert.deepEqual(saved.artifacts.map(f=>f.evidence),['reported']);
     assert.deepEqual(seen.artifacts.map(f=>f.evidence),['reference']);
+    if (noEvents) {
+      assert.equal(reader.observed.size,0);
+      assert.equal(seen.artifactNote,'');
+      console.log('Recovered a linked reference with no reader directory notifications.');
+    }
     library.close();
     const messages=[{role:'user',id:'q',parentId:null,text:'请核对项目预算。'},
       {role:'assistant',id:'reply',parentId:'q',status:'done',harness:'codex',...saved,

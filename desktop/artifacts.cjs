@@ -8,6 +8,7 @@ const {pipeline} = require('node:stream/promises');
 const {previewBytes, readHandle, maxFileBytes} = require('./files.cjs');
 const {ensureDeliveries,recordEvidence,digest} = require('./artifact-delivery.cjs');
 const {privateFile} = require('./project-private-files.cjs');
+const {workspacePath} = require('./workspace-files.cjs');
 const {hasResult} = require('../renderer/turn-file-evidence.js');
 
 const maxArtifacts = 64;
@@ -40,6 +41,8 @@ function relativeFile(root, candidate) {
 function identity(stats) {
   return [stats.dev, stats.ino, stats.birthtimeNs].join('/');
 }
+
+const linkStamp = stats => [identity(stats),stats.size,stats.mtimeNs,stats.ctimeNs].join(':');
 
 const pathKey = relative => process.platform === 'win32' ? relative.toLowerCase() : relative;
 
@@ -103,6 +106,7 @@ class TurnOutputs {
     this.outputs = new Set();
     this.truncated = false;
     this.observed = new Map();
+    this.linkStamps = new Map();
     this.answer = '';
     this.links = new Map();
     this.linkNote = '';
@@ -147,32 +151,46 @@ class TurnOutputs {
         return;
       }
       const links = localLinks(this.cwd, this.answer || '');
-      // On Windows a last write and child exit may arrive on adjacent I/O
-      // turns. Give the OS time to deliver its pending notification.
+      // Freeze the interval before waiting for OS events. In a continued
+      // process a later turn can already be writing in this directory.
+      // On Windows the filesystem clock can be one system tick ahead
+      // of Date.now() even after the handle closes. Only the estimated
+      // end has this tolerance. An actual follow-up boundary is exclusive.
+      const clockMarginMs = process.platform === 'win32' ? 17 : 2;
+      const until = this.directoryUntil ?? BigInt(Date.now()+clockMarginMs)*1000000n;
       const unobserved = () => [...links.values()].some(relative => !this.observed.has(pathKey(relative)) && !this.paths.has(relative));
-      if (this.watcher && unobserved()) await new Promise(resolve => setTimeout(resolve, 80));
-      if (this.startedNs !== undefined && !this.watcher && unobserved())
-        this.linkNote = '目录变更通知不可用或已达上限，部分链接文件可能未能登记。';
-      this.stopWatching();
+      // Snapshot the links before draining pending notifications for the
+      // review. A file that appears while waiting must not join this turn.
+      const drain = this.watcher && unobserved() && new Promise(resolve => setTimeout(resolve,80));
       for (const [raw,linked] of links) {
         let relative = linked;
         if (!this.paths.has(relative)) {
           const observed = this.observed.get(pathKey(relative));
-          if (!observed) continue;
+          if (this.startedNs === undefined) continue;
           let stats;
           try {
-            stats = await canonicalFile(path.join(this.cwd,relative));
+            // macOS may deliver a batch after the watcher is closed, or
+            // drop it. Inspect only the explicitly linked local files. A
+            // matching timestamp is never evidence of who wrote the file.
+            stats = observed ? await canonicalFile(path.join(this.cwd,relative)) :
+              (await workspacePath(this.cwd,relative)).stats;
             // Windows also supports per-directory case sensitivity.
-            if (observed !== relative && identity(await canonicalFile(path.join(this.cwd,observed))) !== identity(stats)) continue;
+            if (observed && observed !== relative && identity(await canonicalFile(path.join(this.cwd,observed))) !== identity(stats)) continue;
           }
           catch { continue; }
+          if (stats.mtimeNs >= until || stats.birthtimeNs >= until || stats.ctimeNs >= until) continue;
           if (stats.mtimeNs < this.startedNs && stats.birthtimeNs < this.startedNs) continue;
-          relative = observed;
+          if (!observed && stats.ctimeNs < this.startedNs) continue;
+          relative = observed || relative;
+          this.linkStamps.set(relative,linkStamp(stats));
           this.add(relative,'observed');
         }
         if (!this.links.has(relative)) this.links.set(relative, []);
         this.links.get(relative).push(raw);
       }
+      if (drain) await drain;
+      if (this.startedNs !== undefined && !this.watcher && unobserved())
+        this.linkNote = '目录变更通知不可用或已达上限，部分链接文件可能未能登记。';
     } finally { this.stopWatching(); }
   }
 
@@ -239,6 +257,8 @@ class ArtifactStore {
       let stats;
       try { stats = await canonicalFile(path.join(turn.cwd, relative)); }
       catch { continue; }
+      // A path may have been reused while checking the remaining links.
+      if (turn.linkStamps.has(relative) && turn.linkStamps.get(relative)!==linkStamp(stats)) continue;
       const key = identity(stats);
       const record = records.get(key) || {relative,stats,links:[]};
       // Coalesce aliases by file identity, never by a path or by a watcher
@@ -258,7 +278,8 @@ class ArtifactStore {
         for (const {relative,stats,links,reported,output} of records.values()) {
           const id = randomUUID();
           insert.run(id, turn.cwd, relative, identity(stats), String(stats.mtimeNs));
-          const evidence = recordEvidence(db,id,turn.source,{reported,output,linked:Boolean(links.length)});
+          const evidence = recordEvidence(db,id,turn.source,{reported,output,linked:Boolean(links.length)}) ||
+            (!reported && !output && links.length ? 'reference' : undefined);
           artifacts.push({id, name:path.basename(relative), path:relative.split(path.sep).join('/'),
             ...(links.length && {links}),...(evidence && {evidence})});
         }

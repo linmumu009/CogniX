@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const os = require('node:os');
-const {TurnOutputs} = require('./artifacts.cjs');
+const {TurnOutputs,turnResult} = require('./artifacts.cjs');
 const {deliveryAction,listDeliveries,readDelivery,digest} = require('./artifact-delivery.cjs');
 const {profile} = require('../scripts/backup-fixture.cjs');
 const {ChatVault} = require('./chat-vault.cjs');
@@ -76,6 +76,75 @@ test('one writer, another observer and a pre-existing link never share evidence 
   assert.deepEqual(await listDeliveries(c,b[0]),[]);
   assert.equal((await ask('inspect',[b[0]]))[0].retained,false);
   assert.equal((await ask('inspect',[{...b[0],artifactId:a.artifactId}]))[0],null);
+});
+
+for (const late of [false,true]) test('a '+(late?'late':'missing')+' directory event still permits only a verified reference',async t=>{
+  const {c,turn,file,name,cwd}=await fixture(t);
+  const reader=turn({chatId:'B',replyId:'b1',runId:'r2',harness:'claude'});
+  reader.watch();
+  reader.stopWatching();
+  // A live watcher may also have delivered nothing at all by the time it closes.
+  if (late) reader.watcher={close(){}};
+  await new Promise(resolve=>setTimeout(resolve,50));
+  await fs.writeFile(file,'初稿');
+  await fs.writeFile(path.join(cwd,'private.key'),'no');
+  await fs.writeFile(path.join(cwd,'other.txt'),'not mentioned');
+  const external=path.join(cwd,'..','external');
+  await fs.mkdir(external);
+  await fs.writeFile(path.join(external,'copy.md'),'outside');
+  await fs.symlink(external,path.join(cwd,'redirect'),process.platform==='win32'?'junction':'dir');
+  await fs.writeFile(path.join(cwd,'..','outside.txt'),'outside');
+  await fs.link(path.join(cwd,'other.txt'),path.join(cwd,'hard.md'));
+  reader.append('[核对]('+name+') [私有](private.key) [外部](../outside.txt) [硬链接](hard.md) [跳转](redirect/copy.md)');
+  const result=await c.artifacts.finish(reader);
+  assert.deepEqual(result.artifacts.map(f=>[f.name,f.evidence,f.links]),[[name,'reference',[name]]]);
+  assert.equal(reader.observed.size,0);
+  assert.equal(reader.reports.size,0);
+  assert.equal(turnResult({type:'error',reason:'emptyReply'},result).type,'error');
+  assert.equal((await c.artifacts.preview(result.artifacts[0].id)).preview.text,'初稿');
+});
+
+test('a closed file just ahead of the wall clock can be referenced but never across a recorded turn boundary',async t=>{
+  const {c,turn,file,name}=await fixture(t);
+  await fs.writeFile(file,'已关闭');
+  const {birthtimeNs,mtimeNs,ctimeNs}=await fs.stat(file,{bigint:true});
+  const first=[birthtimeNs,mtimeNs,ctimeNs].reduce((a,b)=>a<b?a:b);
+  const last=[birthtimeNs,mtimeNs,ctimeNs].reduce((a,b)=>a>b?a:b);
+  const reader=turn(),earlier=turn();
+  for (const job of [reader,earlier]) {
+    job.startedNs=first-1n;
+    job.append('[引用]('+name+')');
+  }
+  earlier.directoryUntil=last;
+  t.mock.method(Date,'now',()=>Number(last/1000000n)-(process.platform==='win32'?15:1));
+  assert.deepEqual((await c.artifacts.finish(reader)).artifacts.map(f=>f.evidence),['reference']);
+  assert.deepEqual((await c.artifacts.finish(earlier)).artifacts,[]);
+});
+
+test('a link cannot substitute a later file, future mtime, prior file or a write after a turn boundary',async t=>{
+  const {c,turn,file,name,cwd}=await fixture(t);
+  await fs.writeFile(path.join(cwd,'old.md'),'older');
+  await fs.writeFile(path.join(cwd,'future.md'),'older');
+  await new Promise(resolve=>setTimeout(resolve,50));
+  const reader=turn(),earlier=turn(),replacement=turn();
+  for (const job of [reader,earlier,replacement]) {
+    job.watch();job.stopWatching();
+    job.append('[新稿]('+name+') [旧](old.md) [时间](future.md)');
+  }
+  earlier.directoryUntil=earlier.startedNs+1n;
+  await new Promise(resolve=>setTimeout(resolve,50));
+  await fs.writeFile(file,'初稿');
+  const future=new Date(Date.now()+86400000);
+  await fs.utimes(path.join(cwd,'future.md'),future,future);
+  assert.deepEqual((await c.artifacts.finish(earlier)).artifacts,[]);
+  assert.deepEqual((await c.artifacts.finish(reader)).artifacts.map(f=>f.name),[name]);
+  const collect=replacement.collectDirectory.bind(replacement);
+  replacement.collectDirectory=async()=>{
+    await fs.rename(file,file+'.previous');
+    await fs.writeFile(file,'同名替换');
+    return collect();
+  };
+  assert.deepEqual((await c.artifacts.finish(replacement)).artifacts,[]);
 });
 
 test('every harness uses the same run-scoped evidence without inferring delivery from the output folder',async t=>{

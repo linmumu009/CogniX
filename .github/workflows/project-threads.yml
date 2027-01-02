@@ -63,6 +63,7 @@ jobs:
           node --test desktop/{workspace-rewind,workspace-review,workspace-tool-events,zcode-rewind}.test.cjs
           node scripts/verify-project-threads.cjs --rewind
           node scripts/verify-artifact-delivery.cjs
+          node scripts/verify-artifact-delivery.cjs --no-reader-events
           node scripts/verify-turn-files.cjs
           node scripts/verify-client-updates.cjs --delta --signed
       - name: Check both channels and multi-window dispatch in Electron

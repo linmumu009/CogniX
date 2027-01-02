@@ -41,6 +41,32 @@ test('only explicit project collaboration can open a proposal, with no command i
   assert.deepEqual(limits('新开两个对话，问“不要 Codex，用同一个模型”'),{count:2});
 });
 
+test('mixed routing and task clauses retain the complete brief while quoted comparisons stay literal',()=>{
+  for (const text of ['请开三个线程，用不同的智能体各自检查这个项目，再统一回答我',
+    '新建三个线程，用不同智能体查资料，不要 Anti-Gravity','开三个线程，让三个不同的模型轮流回答问题']) {
+    const intent=parse(text);
+    assert.ok(intent?.suggest && intent.confirm && intent.count===3 && !intent.prompt,text);
+    assert.equal(intent.brief,text);
+  }
+  assert.deepEqual(limits('用不同的智能体，不要 Anti-Gravity').exclude,['antigravity']);
+  for (const end of ['','，排除千问']) {
+    const intent=parse('新建两个线程，分别问“用不同智能体有啥好处”'+end);
+    assert.equal(intent.prompt,'用不同智能体有啥好处');
+    assert.ok(!intent.distinct && !intent.suggest);
+  }
+  for (const [text,required] of [
+    ['让 Codex 和 Claude Code 分工写计划和代码',['codex','claude']],
+    ['请让 Codex、Claude Code 和千问分别审查文档',['codex','claude','qwen']],
+    ['Have Qwen Code and Claude Code independently review this application.',['qwen','claude']],
+  ]) {
+    const intent=parse(text);
+    assert.ok(intent?.suggest && intent.distinct && intent.count===required.length);
+    assert.deepEqual(intent.required,required);
+  }
+  for (const s of ['我觉得让 Codex 和千问分工是个好主意','不要让 Codex 和 Claude Code 分工写计划',
+    '请翻译“让 Codex 和 Claude Code 分工写计划和代码”','开三个线程训练模型']) assert.equal(parse(s),null,s);
+});
+
 test('proposal tools accept only existing aliases, plain messages, explicit assignments and earlier dependencies',()=>{
   assert.deepEqual(args(),{tasks:[{prompt:'Draft'},{prompt:'Review',after:[1]}],indices:[0,1]});
   const a=proposal.tasks[0],b=proposal.tasks[1];

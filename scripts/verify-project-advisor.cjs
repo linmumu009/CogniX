@@ -77,6 +77,16 @@ module.exports=async function({app,win,expect,source,runLog,stateOf,complete,fin
     await complete();
     assert.equal(requests.length,0);
     assert.equal((await runLog())[0].parent,false);
+    const mixed='请开三个线程，用不同的智能体各自检查这个项目，再统一回答我，不要 Anti-Gravity';
+    await source('codex');
+    await send(mixed);
+    await expect(brief).toHaveValue(mixed);
+    await win.locator('#threadRoster summary').click();
+    await expect(win.locator('#threadRoster input[data-agent="antigravity"]')).toHaveCount(0);
+    await win.locator('.thread-advisor .dialog-actions button').first().click();
+    await expect(brief).toBeHidden();
+    assert.equal(requests.length,0);
+    assert.equal((await runLog()).length,1);
     await source('codex');
     await send(command);
     await select();

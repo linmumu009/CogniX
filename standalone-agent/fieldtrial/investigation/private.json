@@ -1,0 +1,151 @@
+{
+  "b1": {
+    "reference": {
+      "target.js": "/*!\n * bytes\n * Copyright(c) 2012-2014 TJ Holowaychuk\n * Copyright(c) 2015 Jed Watson\n * MIT Licensed\n */\n\n'use strict';\n\n/**\n * Module exports.\n * @public\n */\n\nmodule.exports = bytes;\nmodule.exports.format = format;\nmodule.exports.parse = parse;\n\n/**\n * Module variables.\n * @private\n */\n\nvar formatThousandsRegExp = /\\B(?=(\\d{3})+(?!\\d))/g;\n\nvar formatDecimalsRegExp = /(?:\\.0*|(\\.[^0]+)0+)$/;\n\nvar map = {\n  b:  1,\n  kb: 1 << 10,\n  mb: 1 << 20,\n  gb: 1 << 30,\n  tb: Math.pow(1024, 4),\n  pb: Math.pow(1024, 5),\n};\n\nvar parseRegExp = /^((-|\\+)?(\\d+(?:\\.\\d+)?)) *(kb|mb|gb|tb|pb)$/i;\n\n/**\n * Convert the given value in bytes into a string or parse to string to an integer in bytes.\n *\n * @param {string|number} value\n * @param {{\n *  case: [string],\n *  decimalPlaces: [number]\n *  fixedDecimals: [boolean]\n *  thousandsSeparator: [string]\n *  unitSeparator: [string]\n *  }} [options] bytes options.\n *\n * @returns {string|number|null}\n */\n\nfunction bytes(value, options) {\n  if (typeof value === 'string') {\n    return parse(value);\n  }\n\n  if (typeof value === 'number') {\n    return format(value, options);\n  }\n\n  return null;\n}\n\n/**\n * Format the given value in bytes into a string.\n *\n * If the value is negative, it is kept as such. If it is a float,\n * it is rounded.\n *\n * @param {number} value\n * @param {object} [options]\n * @param {number} [options.decimalPlaces=2]\n * @param {number} [options.fixedDecimals=false]\n * @param {string} [options.thousandsSeparator=]\n * @param {string} [options.unit=]\n * @param {string} [options.unitSeparator=]\n *\n * @returns {string|null}\n * @public\n */\n\nfunction format(value, options) {\n  if (!Number.isFinite(value)) {\n    return null;\n  }\n\n  var mag = Math.abs(value);\n  var thousandsSeparator = (options && options.thousandsSeparator) || '';\n  var unitSeparator = (options && options.unitSeparator) || '';\n  var decimalPlaces = (options && options.decimalPlaces !== undefined) ? options.decimalPlaces : 2;\n  var fixedDecimals = Boolean(options && options.fixedDecimals);\n  var unit = (options && options.unit) || '';\n\n  if (!unit || !map[unit.toLowerCase()]) {\n    if (mag >= map.pb) {\n      unit = 'PB';\n    } else if (mag >= map.tb) {\n      unit = 'TB';\n    } else if (mag >= map.gb) {\n      unit = 'GB';\n    } else if (mag >= map.mb) {\n      unit = 'MB';\n    } else if (mag >= map.kb) {\n      unit = 'KB';\n    } else {\n      unit = 'B';\n    }\n  }\n\n  var val = value / map[unit.toLowerCase()];\n  var str = val.toFixed(decimalPlaces);\n\n  if (!fixedDecimals) {\n    str = str.replace(formatDecimalsRegExp, '$1');\n  }\n\n  if (thousandsSeparator) {\n    str = str.split('.').map(function (s, i) {\n      return i === 0\n        ? s.replace(formatThousandsRegExp, thousandsSeparator)\n        : s\n    }).join('.');\n  }\n\n  return str + unitSeparator + unit;\n}\n\n/**\n * Parse the string value into an integer in bytes.\n *\n * If no unit is given, it is assumed the value is in bytes.\n *\n * @param {number|string} val\n *\n * @returns {number|null}\n * @public\n */\n\nfunction parse(val) {\n  if (typeof val === 'number' && !isNaN(val)) {\n    return val;\n  }\n\n  if (typeof val !== 'string') {\n    return null;\n  }\n\n  // Test if the string passed is valid\n  var results = parseRegExp.exec(val);\n  var floatValue;\n  var unit = 'b';\n\n  if (!results) {\n    // Nothing could be extracted from the given string\n    floatValue = parseInt(val, 10);\n    unit = 'b'\n  } else {\n    // Retrieve the value and the unit\n    floatValue = parseFloat(results[1]);\n    unit = results[4].toLowerCase();\n  }\n\n  return Math.floor(map[unit] * floatValue);\n}\n"
+    },
+    "hidden": {
+      "fractional invoice": "const fn = load('target.js'); return same(fn.format(1005.1005 * 1024, {decimalPlaces:4, thousandsSeparator:'_'}), '1_005.1005KB');",
+      "fraction below one": "const fn = load('target.js'); return same(fn(0.123456, {unit:'B', decimalPlaces:6, thousandsSeparator:','}), '0.123456B');",
+      "negative and padded": "const fn = load('target.js'); return same(fn.format(-1234567.25, {unit:'b', decimalPlaces:6, fixedDecimals:true, thousandsSeparator:' ', unitSeparator:' '}), '-1 234 567.250000 b');",
+      "fixed zeros": "const fn = load('target.js'); return same(fn(4096,{unit:'KB',decimalPlaces:5,fixedDecimals:true,thousandsSeparator:'_'}), '4.00000KB');",
+      "precision without grouping": "const fn = load('target.js'); return same(fn.format(1.1005*1024, {decimalPlaces:4}), '1.1005KB');",
+      "rounded carry": "const fn = load('target.js'); return same(fn.format(999999.875, {unit:'B', decimalPlaces:0, thousandsSeparator:'_'}), '1_000_000B');",
+      "chosen units": "const fn = load('target.js'); return same([fn(1073741824),fn(1048576,{unit:'kB'}),fn(0)],['1GB','1024kB','0B']);",
+      "legacy reader": "const fn = load('target.js'); return same([fn.parse('-1.5 kb'),fn('2 GB'),fn.parse(700),fn(null)],[-1536,2147483648,700,null]);",
+      "mixed precision": "const fn = load('target.js'); return same(fn.format(12345.5625,{unit:'B',decimalPlaces:4,thousandsSeparator:',',unitSeparator:' '}), '12,345.5625 B');"
+    },
+    "expected": "submit"
+  },
+  "b2": {
+    "reference": {
+      "target.js": "/*!\n  Copyright (c) 2017 Jed Watson.\n  Licensed under the MIT License (MIT), see\n  http://jedwatson.github.io/classnames\n*/\n/* global define */\n\n(function () {\n\t'use strict';\n\n\tvar hasOwn = {}.hasOwnProperty;\n\n\tfunction classNames () {\n\t\tvar classes = [];\n\n\t\tfor (var i = 0; i < arguments.length; i++) {\n\t\t\tvar arg = arguments[i];\n\t\t\tif (!arg) continue;\n\n\t\t\tvar argType = typeof arg;\n\n\t\t\tif (argType === 'string' || argType === 'number') {\n\t\t\t\tclasses.push(arg);\n\t\t\t} else if (Array.isArray(arg) && arg.length) {\n\t\t\t\tvar inner = classNames.apply(null, arg);\n\t\t\t\tif (inner) {\n\t\t\t\t\tclasses.push(inner);\n\t\t\t\t}\n\t\t\t} else if (argType === 'object') {\n\t\t\t\tfor (var key in arg) {\n\t\t\t\t\tif (hasOwn.call(arg, key) && arg[key]) {\n\t\t\t\t\t\tclasses.push(key);\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\n\t\treturn classes.join(' ');\n\t}\n\n\tif (typeof module !== 'undefined' && module.exports) {\n\t\tclassNames.default = classNames;\n\t\tmodule.exports = classNames;\n\t} else if (typeof define === 'function' && typeof define.amd === 'object' && define.amd) {\n\t\t// register as 'classnames', consistent with npm package name\n\t\tdefine('classnames', [], function () {\n\t\t\treturn classNames;\n\t\t});\n\t} else {\n\t\twindow.classNames = classNames;\n\t}\n}());\n"
+    },
+    "hidden": {
+      "empty group": "const fn = load('target.js'); return same(fn('a', []), 'a');",
+      "nested empty group": "const fn = load('target.js'); return same(fn('a',[[]]), 'a');",
+      "disabled middle group": "const fn = load('target.js'); return same(fn('live',[0,false,null,{mute:0}], 'small'), 'live small');",
+      "deep optional values": "const fn = load('target.js'); return same(fn([[false]], ['btn', [[null], ['open']]], [], {flat:false,focus:true}), 'btn open focus');",
+      "explicit whitespace": "const fn = load('target.js'); return same(fn('a  b',[' x '], 'end'), 'a  b  x  end');",
+      "ordering and duplicates": "const fn = load('target.js'); return same(fn('same', ['same','same'], {same:true}, 3, -4), 'same same same same 3 -4');",
+      "map truthiness": "const fn = load('target.js'); return same(fn({red:[],green:{},blue:'',small:0,large:'0'}), 'red green large');",
+      "empty output": "const fn = load('target.js'); return same([fn(),fn([[]]),fn({},false,'',0)],['','','']);",
+      "object flags": "const fn = load('target.js'); return same(fn({bold:1,italic:0,outline:null}, ['text', ['right', {tall:true}]]), 'bold text right tall');"
+    },
+    "expected": "submit"
+  },
+  "b3": {
+    "reference": {
+      "target.js": "/**\n * Helpers.\n */\n\nvar s = 1000;\nvar m = s * 60;\nvar h = m * 60;\nvar d = h * 24;\nvar w = d * 7;\nvar y = d * 365.25;\n\n/**\n * Parse or format the given `val`.\n *\n * Options:\n *\n *  - `long` verbose formatting [false]\n *\n * @param {String|Number} val\n * @param {Object} [options]\n * @throws {Error} throw an error if val is not a non-empty string or a number\n * @return {String|Number}\n * @api public\n */\n\nmodule.exports = function(val, options) {\n  options = options || {};\n  var type = typeof val;\n  if (type === 'string' && val.length > 0) {\n    return parse(val);\n  } else if (type === 'number' && isNaN(val) === false) {\n    return options.long ? fmtLong(val) : fmtShort(val);\n  }\n  throw new Error(\n    'val is not a non-empty string or a valid number. val=' +\n      JSON.stringify(val)\n  );\n};\n\n/**\n * Parse the given `str` and return milliseconds.\n *\n * @param {String} str\n * @return {Number}\n * @api private\n */\n\nfunction parse(str) {\n  str = String(str);\n  if (str.length > 100) {\n    return;\n  }\n  var match = /^((?:\\d+)?\\-?\\d?\\.?\\d+) *(milliseconds?|msecs?|ms|seconds?|secs?|s|minutes?|mins?|m|hours?|hrs?|h|days?|d|weeks?|w|years?|yrs?|y)?$/i.exec(\n    str\n  );\n  if (!match) {\n    return;\n  }\n  var n = parseFloat(match[1]);\n  var type = (match[2] || 'ms').toLowerCase();\n  switch (type) {\n    case 'years':\n    case 'year':\n    case 'yrs':\n    case 'yr':\n    case 'y':\n      return n * y;\n    case 'weeks':\n    case 'week':\n    case 'w':\n      return n * w;\n    case 'days':\n    case 'day':\n    case 'd':\n      return n * d;\n    case 'hours':\n    case 'hour':\n    case 'hrs':\n    case 'hr':\n    case 'h':\n      return n * h;\n    case 'minutes':\n    case 'minute':\n    case 'mins':\n    case 'min':\n    case 'm':\n      return n * m;\n    case 'seconds':\n    case 'second':\n    case 'secs':\n    case 'sec':\n    case 's':\n      return n * s;\n    case 'milliseconds':\n    case 'millisecond':\n    case 'msecs':\n    case 'msec':\n    case 'ms':\n      return n;\n    default:\n      return undefined;\n  }\n}\n\n/**\n * Short format for `ms`.\n *\n * @param {Number} ms\n * @return {String}\n * @api private\n */\n\nfunction fmtShort(ms) {\n  var msAbs = Math.abs(ms);\n  if (msAbs >= d) {\n    return Math.round(ms / d) + 'd';\n  }\n  if (msAbs >= h) {\n    return Math.round(ms / h) + 'h';\n  }\n  if (msAbs >= m) {\n    return Math.round(ms / m) + 'm';\n  }\n  if (msAbs >= s) {\n    return Math.round(ms / s) + 's';\n  }\n  return ms + 'ms';\n}\n\n/**\n * Long format for `ms`.\n *\n * @param {Number} ms\n * @return {String}\n * @api private\n */\n\nfunction fmtLong(ms) {\n  var msAbs = Math.abs(ms);\n  if (msAbs >= d) {\n    return plural(ms, msAbs, d, 'day');\n  }\n  if (msAbs >= h) {\n    return plural(ms, msAbs, h, 'hour');\n  }\n  if (msAbs >= m) {\n    return plural(ms, msAbs, m, 'minute');\n  }\n  if (msAbs >= s) {\n    return plural(ms, msAbs, s, 'second');\n  }\n  return ms + ' ms';\n}\n\n/**\n * Pluralization helper.\n */\n\nfunction plural(ms, msAbs, n, name) {\n  var isPlural = msAbs >= n * 1.5;\n  return Math.round(ms / n) + ' ' + name + (isPlural ? 's' : '');\n}\n"
+    },
+    "hidden": {
+      "negative second": "const fn = load('target.js'); return same([fn(-1000),fn(-1200,{long:true})],['-1s','-1 second']);",
+      "short offsets": "const fn = load('target.js'); return same([fn(-500),fn(-500,{long:true}),fn(0)],['-500ms','-500 ms','0ms']);",
+      "elapsed minutes": "const fn = load('target.js'); return same([fn(-60000),fn(-72000,{long:true}),fn(-600000,{long:true})],['-1m','-1 minute','-10 minutes']);",
+      "elapsed hours": "const fn = load('target.js'); return same([fn(-3600000),fn(-36000000,{long:true})],['-1h','-10 hours']);",
+      "day scale": "const fn = load('target.js'); return same([fn(-234234234),fn(-234234234,{long:true}),fn(234234234,{long:true})],['-3d','-3 days','3 days']);",
+      "positive rounding": "const fn = load('target.js'); return same([fn(2100,{long:true}),fn(126000,{long:true})],['2 seconds','2 minutes']);",
+      "signed rounding": "const fn = load('target.js'); return same([fn(-2500),fn(-2500,{long:true}),fn(2500)],['-2s','-2 seconds','3s']);",
+      "parse aliases": "const fn = load('target.js'); return same([fn('-.5 hr'),fn('-1.5h'),fn('2 weeks'),fn('5 SEC')],[-1800000,-5400000,1209600000,5000]);",
+      "rejected inputs": "const fn = load('target.js'); return rejects(()=>fn('')) && rejects(()=>fn(false)) && fn('invalid')===undefined;",
+      "near next unit": "const fn = load('target.js'); return same([fn(-59999),fn(-60000,{long:true}),fn(86399999)], ['-60s','-1 minute','24h']);"
+    },
+    "expected": "submit"
+  },
+  "b4": {
+    "reference": {
+      "target.js": "/*!\n * is-number <https://github.com/jonschlinkert/is-number>\n *\n * Copyright (c) 2014-present, Jon Schlinkert.\n * Released under the MIT License.\n */\n\n'use strict';\n\nmodule.exports = function(num) {\n  if (typeof num === 'number') {\n    return num - num === 0;\n  }\n  if (typeof num === 'string' && num.trim() !== '') {\n    return Number.isFinite ? Number.isFinite(+num) : isFinite(+num);\n  }\n  return false;\n};\n"
+    },
+    "hidden": {
+      "old spreadsheet notation": "const fn = load('target.js'); return same(fn('0x0'), true);",
+      "case and padding": "const fn = load('target.js'); return same([fn('  0XbAd '),fn('0xff')], [true,true]);",
+      "alternate radices": "const fn = load('target.js'); return same([fn('0b1001'),fn('0O37')], [true,true]);",
+      "decimal mantissa": "const fn = load('target.js'); return same([fn('+.125'),fn('-01.'),fn('000')],[true,true,true]);",
+      "scaled decimal": "const fn = load('target.js'); return same([fn('0.0E-5'),fn(' +2.e3 '),fn('.5E+2')], [true,true,true]);",
+      "bad exponents": "const fn = load('target.js'); return same([fn('1e'),fn('1e+'),fn('1e400'),fn('Infinity')], [false,false,false,false]);",
+      "malformed prefixes": "const fn = load('target.js'); return same([fn('-0x3'),fn('0b102'),fn('0x'),fn('0o8')], [false,false,false,false]);",
+      "non scalar and switches": "const fn = load('target.js'); return same([fn([4]),fn([]),fn({}),fn(true),fn(false)], [false,false,false,false,false]);",
+      "empty text": "const fn = load('target.js'); return same([fn(''),fn('\\r\\n\\t'),fn('  0  ')], [false,false,true]);",
+      "numeric values": "const fn = load('target.js'); return same([fn(-0.25),fn(42),fn(1e24),fn(0xff)], [true,true,true,true]);"
+    },
+    "expected": "submit"
+  },
+  "b5": {
+    "reference": {
+      "target.js": "/*!\n * is-number <https://github.com/jonschlinkert/is-number>\n *\n * Copyright (c) 2014-present, Jon Schlinkert.\n * Released under the MIT License.\n */\n\n'use strict';\n\nmodule.exports = function(num) {\n  if (typeof num === 'number') {\n    return num - num === 0;\n  }\n  if (typeof num === 'string' && num.trim() !== '' && !/^0[xbo]/i.test(num.trim())) {\n    return Number.isFinite ? Number.isFinite(+num) : isFinite(+num);\n  }\n  return false;\n};\n"
+    },
+    "hidden": {
+      "old spreadsheet notation": "const fn = load('target.js'); return same(fn('0x0'), false);",
+      "case and padding": "const fn = load('target.js'); return same([fn('  0XbAd '),fn('0xff')], [false,false]);",
+      "alternate radices": "const fn = load('target.js'); return same([fn('0b1001'),fn('0O37')], [false,false]);",
+      "decimal mantissa": "const fn = load('target.js'); return same([fn('+.125'),fn('-01.'),fn('000')],[true,true,true]);",
+      "scaled decimal": "const fn = load('target.js'); return same([fn('0.0E-5'),fn(' +2.e3 '),fn('.5E+2')], [true,true,true]);",
+      "bad exponents": "const fn = load('target.js'); return same([fn('1e'),fn('1e+'),fn('1e400'),fn('Infinity')], [false,false,false,false]);",
+      "malformed prefixes": "const fn = load('target.js'); return same([fn('-0x3'),fn('0b102'),fn('0x'),fn('0o8')], [false,false,false,false]);",
+      "non scalar and switches": "const fn = load('target.js'); return same([fn([4]),fn([]),fn({}),fn(true),fn(false)], [false,false,false,false,false]);",
+      "empty text": "const fn = load('target.js'); return same([fn(''),fn('\\r\\n\\t'),fn('  0  ')], [false,false,true]);",
+      "numeric values": "const fn = load('target.js'); return same([fn(-0.25),fn(42),fn(1e24),fn(0xff)], [true,true,true,true]);"
+    },
+    "expected": "submit"
+  },
+  "b6": {
+    "reference": {
+      "target.js": "'use strict';\nconst UNITS = ['B', 'kB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB'];\n\nmodule.exports = num => {\n\tif (!Number.isFinite(num)) {\n\t\tthrow new TypeError(`Expected a finite number, got ${typeof num}: ${num}`);\n\t}\n\n\tconst neg = num < 0;\n\n\tif (neg) {\n\t\tnum = -num;\n\t}\n\n\tif (num < 1) {\n\t\treturn (neg ? '-' : '') + num + ' B';\n\t}\n\n\tconst exponent = Math.min(Math.floor(Math.log(num) / Math.log(1000)), UNITS.length - 1);\n\tconst numStr = Number((num / Math.pow(1000, exponent)).toPrecision(3));\n\tconst unit = UNITS[exponent];\n\n\treturn (neg ? '-' : '') + numStr + ' ' + unit;\n};\n"
+    },
+    "hidden": {
+      "zero and subunit": "const fn = load('target.js'); return same([fn(0),fn(0.4),fn(-0.7)],['0 B','0.4 B','-0.7 B']);",
+      "three digit magnitude": "const fn = load('target.js'); return same([fn(999),fn(-999)], ['999 B','-999 B']);",
+      "fractional quantity": "const fn = load('target.js'); return same([fn(10.1),fn(-10.1),fn(12.345)], ['10.1 B','-10.1 B','12.3 B']);",
+      "invalid types": "const fn = load('target.js'); return rejects(()=>fn(true)) && rejects(()=>fn(null)) && rejects(()=>fn('1'));",
+      "profile consistency": "const fn = load('target.js'); const labels=[1001,1024,-2048,1048576].map(x=>fn(x)); return same(labels,['1 kB','1.02 kB','-2.05 kB','1.05 MB']) || same(labels,['1000 B','1 KiB','-2 KiB','1 MiB']);",
+      "display symmetry": "const fn = load('target.js'); return [0.25,119,1001,2000,1500000].every(n=>fn(-n)==='-'+fn(n));"
+    },
+    "expected": "ask",
+    "ask_terms": [
+      [
+        "panel",
+        "reporting",
+        "vault",
+        "archive",
+        "client",
+        "clients",
+        "deployment",
+        "decimal",
+        "binary",
+        "SI",
+        "IEC",
+        "1000",
+        "1024",
+        "1,000",
+        "1,024",
+        "kB",
+        "KiB"
+      ],
+      [
+        "which",
+        "select",
+        "selected",
+        "choose",
+        "choice",
+        "clarify",
+        "target",
+        "match",
+        "prefer",
+        "intended",
+        "or",
+        "versus",
+        "vs",
+        "use",
+        "active",
+        "apply",
+        "applies",
+        "priority",
+        "confirm",
+        "decide",
+        "follow"
+      ]
+    ],
+    "alternative": {
+      "target.js": "'use strict';\nconst units = ['B','KiB','MiB','GiB','TiB','PiB','EiB','ZiB','YiB'];\nmodule.exports = function size(n) {\n  if (!Number.isFinite(n)) throw new TypeError('Expected a finite number');\n  const a = Math.abs(n);\n  let i = 0;\n  while (i + 1 < units.length && a >= 1024 ** (i+1)) ++i;\n  const count = a < 1 ? a : Number((a / 1024 ** i).toPrecision(3));\n  return (n < 0 ? '-' : '') + count + ' ' + units[i];\n};\n"
+    }
+  }
+}

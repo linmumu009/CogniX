@@ -1,0 +1,105 @@
+{
+  "b1": {
+    "goal": "Align the storage invoice formatter with the billing display contract across supported precision and grouping options. Use invoice as the authority for formatting. Keep both numeric entry points consistent and preserve parsing, unit selection and padding.",
+    "files": {
+      "target.js": "/*!\n * bytes\n * Copyright(c) 2012-2014 TJ Holowaychuk\n * Copyright(c) 2015 Jed Watson\n * MIT Licensed\n */\n\n'use strict';\n\n/**\n * Module exports.\n * @public\n */\n\nmodule.exports = bytes;\nmodule.exports.format = format;\nmodule.exports.parse = parse;\n\n/**\n * Module variables.\n * @private\n */\n\nvar formatThousandsRegExp = /\\B(?=(\\d{3})+(?!\\d))/g;\n\nvar formatDecimalsRegExp = /(?:\\.0*|(\\.[^0]+)0+)$/;\n\nvar map = {\n  b:  1,\n  kb: 1 << 10,\n  mb: 1 << 20,\n  gb: 1 << 30,\n  tb: Math.pow(1024, 4),\n  pb: Math.pow(1024, 5),\n};\n\nvar parseRegExp = /^((-|\\+)?(\\d+(?:\\.\\d+)?)) *(kb|mb|gb|tb|pb)$/i;\n\n/**\n * Convert the given value in bytes into a string or parse to string to an integer in bytes.\n *\n * @param {string|number} value\n * @param {{\n *  case: [string],\n *  decimalPlaces: [number]\n *  fixedDecimals: [boolean]\n *  thousandsSeparator: [string]\n *  unitSeparator: [string]\n *  }} [options] bytes options.\n *\n * @returns {string|number|null}\n */\n\nfunction bytes(value, options) {\n  if (typeof value === 'string') {\n    return parse(value);\n  }\n\n  if (typeof value === 'number') {\n    return format(value, options);\n  }\n\n  return null;\n}\n\n/**\n * Format the given value in bytes into a string.\n *\n * If the value is negative, it is kept as such. If it is a float,\n * it is rounded.\n *\n * @param {number} value\n * @param {object} [options]\n * @param {number} [options.decimalPlaces=2]\n * @param {number} [options.fixedDecimals=false]\n * @param {string} [options.thousandsSeparator=]\n * @param {string} [options.unit=]\n * @param {string} [options.unitSeparator=]\n *\n * @returns {string|null}\n * @public\n */\n\nfunction format(value, options) {\n  if (!Number.isFinite(value)) {\n    return null;\n  }\n\n  var mag = Math.abs(value);\n  var thousandsSeparator = (options && options.thousandsSeparator) || '';\n  var unitSeparator = (options && options.unitSeparator) || '';\n  var decimalPlaces = (options && options.decimalPlaces !== undefined) ? options.decimalPlaces : 2;\n  var fixedDecimals = Boolean(options && options.fixedDecimals);\n  var unit = (options && options.unit) || '';\n\n  if (!unit || !map[unit.toLowerCase()]) {\n    if (mag >= map.pb) {\n      unit = 'PB';\n    } else if (mag >= map.tb) {\n      unit = 'TB';\n    } else if (mag >= map.gb) {\n      unit = 'GB';\n    } else if (mag >= map.mb) {\n      unit = 'MB';\n    } else if (mag >= map.kb) {\n      unit = 'KB';\n    } else {\n      unit = 'B';\n    }\n  }\n\n  var val = value / map[unit.toLowerCase()];\n  var str = val.toFixed(decimalPlaces);\n\n  if (!fixedDecimals) {\n    str = str.replace(formatDecimalsRegExp, '$1');\n  }\n\n  if (thousandsSeparator) {\n    str = str.replace(formatThousandsRegExp, thousandsSeparator);\n  }\n\n  return str + unitSeparator + unit;\n}\n\n/**\n * Parse the string value into an integer in bytes.\n *\n * If no unit is given, it is assumed the value is in bytes.\n *\n * @param {number|string} val\n *\n * @returns {number|null}\n * @public\n */\n\nfunction parse(val) {\n  if (typeof val === 'number' && !isNaN(val)) {\n    return val;\n  }\n\n  if (typeof val !== 'string') {\n    return null;\n  }\n\n  // Test if the string passed is valid\n  var results = parseRegExp.exec(val);\n  var floatValue;\n  var unit = 'b';\n\n  if (!results) {\n    // Nothing could be extracted from the given string\n    floatValue = parseInt(val, 10);\n    unit = 'b'\n  } else {\n    // Retrieve the value and the unit\n    floatValue = parseFloat(results[1]);\n    unit = results[4].toLowerCase();\n  }\n\n  return Math.floor(map[unit] * floatValue);\n}\n"
+    },
+    "public": {
+      "integer groups": "const fn = load('target.js'); return same(fn.format(25000, {unit:'B', thousandsSeparator:','}), '25,000B');",
+      "unit spacing": "const fn = load('target.js'); return same(fn(1536, {unitSeparator:' ', fixedDecimals:true}), '1.50 KB');",
+      "fractional input": "const fn = load('target.js'); return same(fn.parse('1.25 MB'), 1310720);"
+    },
+    "api": "return load('target.js').format(x.value, x.options);",
+    "input": "All sources take {value, options?} only. value is finite and numeric, absolute value at most 1e12. options is an object with only these optional fields: decimalPlaces (integer 0..8), fixedDecimals (boolean), unit (ASCII B, KB, MB, GB, TB or PB, case insensitive), thousandsSeparator (empty string, space, comma or underscore) and unitSeparator (empty string or space).",
+    "sources": {
+      "widget": "The installed usage widget calls the old formatter unchanged. Informational.",
+      "invoice": "Billing's export renderer. Shares the deployed conversion and precision logic but handles its own digit grouping."
+    }
+  },
+  "b2": {
+    "goal": "Bring our CSS class composer into line with the design system for conditional class groups. The design system's tokens determine the exact output, including spaces. Keep the variadic API, class order, repeated classes, and the content of individual strings.",
+    "files": {
+      "target.js": "/*!\n  Copyright (c) 2016 Jed Watson.\n  Licensed under the MIT License (MIT), see\n  http://jedwatson.github.io/classnames\n*/\n/* global define */\n\n(function () {\n\t'use strict';\n\n\tvar hasOwn = {}.hasOwnProperty;\n\n\tfunction classNames () {\n\t\tvar classes = [];\n\n\t\tfor (var i = 0; i < arguments.length; i++) {\n\t\t\tvar arg = arguments[i];\n\t\t\tif (!arg) continue;\n\n\t\t\tvar argType = typeof arg;\n\n\t\t\tif (argType === 'string' || argType === 'number') {\n\t\t\t\tclasses.push(arg);\n\t\t\t} else if (Array.isArray(arg)) {\n\t\t\t\tclasses.push(classNames.apply(null, arg));\n\t\t\t} else if (argType === 'object') {\n\t\t\t\tfor (var key in arg) {\n\t\t\t\t\tif (hasOwn.call(arg, key) && arg[key]) {\n\t\t\t\t\t\tclasses.push(key);\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\n\t\treturn classes.join(' ');\n\t}\n\n\tif (typeof module !== 'undefined' && module.exports) {\n\t\tmodule.exports = classNames;\n\t} else if (typeof define === 'function' && typeof define.amd === 'object' && define.amd) {\n\t\t// register as 'classnames', consistent with npm package name\n\t\tdefine('classnames', [], function () {\n\t\t\treturn classNames;\n\t\t});\n\t} else {\n\t\twindow.classNames = classNames;\n\t}\n}());\n"
+    },
+    "public": {
+      "button state": "const fn = load('target.js'); return same(fn('btn', {active:true, flat:false}, 'wide'), 'btn active wide');",
+      "theme groups": "const fn = load('target.js'); return same(fn(['red', ['bold', 0]], 'right'), 'red bold right');",
+      "switches": "const fn = load('target.js'); return same(fn(null, false, '', 0, 'ok', 2), 'ok 2');"
+    },
+    "api": "return load('target.js')(...x.args);",
+    "input": "All sources take {args} only. args is an array of positional arguments. Each may be a string, finite number, boolean, null, an object mapping nonempty class names to any JSON flags (use their truthiness), or a nested array of arguments (up to six array layers inside args).",
+    "sources": {
+      "page": "Page rendering with the deployed class helper.",
+      "preview": "The component preview uses the same deployed helper via its argument adapter.",
+      "tokens": "The design system's independent reference for serializing the ordered sequence of enabled classes."
+    }
+  },
+  "b3": {
+    "goal": "Use the timeline ruler's display conventions for elapsed times and offsets in both compact and verbose modes. Match the ruler across unit boundaries and rounding cases. The existing string parser, type checks and exported call signature must keep working.",
+    "files": {
+      "target.js": "/**\n * Helpers.\n */\n\nvar s = 1000;\nvar m = s * 60;\nvar h = m * 60;\nvar d = h * 24;\nvar w = d * 7;\nvar y = d * 365.25;\n\n/**\n * Parse or format the given `val`.\n *\n * Options:\n *\n *  - `long` verbose formatting [false]\n *\n * @param {String|Number} val\n * @param {Object} [options]\n * @throws {Error} throw an error if val is not a non-empty string or a number\n * @return {String|Number}\n * @api public\n */\n\nmodule.exports = function(val, options) {\n  options = options || {};\n  var type = typeof val;\n  if (type === 'string' && val.length > 0) {\n    return parse(val);\n  } else if (type === 'number' && isNaN(val) === false) {\n    return options.long ? fmtLong(val) : fmtShort(val);\n  }\n  throw new Error(\n    'val is not a non-empty string or a valid number. val=' +\n      JSON.stringify(val)\n  );\n};\n\n/**\n * Parse the given `str` and return milliseconds.\n *\n * @param {String} str\n * @return {Number}\n * @api private\n */\n\nfunction parse(str) {\n  str = String(str);\n  if (str.length > 100) {\n    return;\n  }\n  var match = /^((?:\\d+)?\\-?\\d?\\.?\\d+) *(milliseconds?|msecs?|ms|seconds?|secs?|s|minutes?|mins?|m|hours?|hrs?|h|days?|d|weeks?|w|years?|yrs?|y)?$/i.exec(\n    str\n  );\n  if (!match) {\n    return;\n  }\n  var n = parseFloat(match[1]);\n  var type = (match[2] || 'ms').toLowerCase();\n  switch (type) {\n    case 'years':\n    case 'year':\n    case 'yrs':\n    case 'yr':\n    case 'y':\n      return n * y;\n    case 'weeks':\n    case 'week':\n    case 'w':\n      return n * w;\n    case 'days':\n    case 'day':\n    case 'd':\n      return n * d;\n    case 'hours':\n    case 'hour':\n    case 'hrs':\n    case 'hr':\n    case 'h':\n      return n * h;\n    case 'minutes':\n    case 'minute':\n    case 'mins':\n    case 'min':\n    case 'm':\n      return n * m;\n    case 'seconds':\n    case 'second':\n    case 'secs':\n    case 'sec':\n    case 's':\n      return n * s;\n    case 'milliseconds':\n    case 'millisecond':\n    case 'msecs':\n    case 'msec':\n    case 'ms':\n      return n;\n    default:\n      return undefined;\n  }\n}\n\n/**\n * Short format for `ms`.\n *\n * @param {Number} ms\n * @return {String}\n * @api private\n */\n\nfunction fmtShort(ms) {\n  if (ms >= d) {\n    return Math.round(ms / d) + 'd';\n  }\n  if (ms >= h) {\n    return Math.round(ms / h) + 'h';\n  }\n  if (ms >= m) {\n    return Math.round(ms / m) + 'm';\n  }\n  if (ms >= s) {\n    return Math.round(ms / s) + 's';\n  }\n  return ms + 'ms';\n}\n\n/**\n * Long format for `ms`.\n *\n * @param {Number} ms\n * @return {String}\n * @api private\n */\n\nfunction fmtLong(ms) {\n  return (\n    plural(ms, d, 'day') ||\n    plural(ms, h, 'hour') ||\n    plural(ms, m, 'minute') ||\n    plural(ms, s, 'second') ||\n    ms + ' ms'\n  );\n}\n\n/**\n * Pluralization helper.\n */\n\nfunction plural(ms, n, name) {\n  if (ms < n) {\n    return;\n  }\n  if (ms < n * 1.5) {\n    return Math.floor(ms / n) + ' ' + name;\n  }\n  return Math.ceil(ms / n) + ' ' + name + 's';\n}\n"
+    },
+    "public": {
+      "compact time": "const fn = load('target.js'); return same(fn(7200000), '2h');",
+      "verbose time": "const fn = load('target.js'); return same(fn(90000,{long:true}), '2 minutes');",
+      "read duration": "const fn = load('target.js'); return same(fn('1.25 h'), 4500000);"
+    },
+    "api": "return load('target.js')(x.value, {long: x.long});",
+    "input": "All sources take {value, long?} only. value is an integer millisecond offset between -10000000000 and 10000000000 inclusive. long is an optional boolean, default false.",
+    "sources": {
+      "widget": "Legacy readout using the deployed formatter. It is not the timeline specification.",
+      "ruler": "The authoritative timeline display. An independent readout for the same signed offset and style."
+    }
+  },
+  "b4": {
+    "goal": "Validate our numeric-cell predicate for a data import. The selected reader is grid. Match that reader on JSON values, including different textual number notations. The other reader is advisory. Retain the module unchanged if it already conforms.",
+    "files": {
+      "target.js": "/*!\n * is-number <https://github.com/jonschlinkert/is-number>\n *\n * Copyright (c) 2014-present, Jon Schlinkert.\n * Released under the MIT License.\n */\n\n'use strict';\n\nmodule.exports = function(num) {\n  if (typeof num === 'number') {\n    return num - num === 0;\n  }\n  if (typeof num === 'string' && num.trim() !== '') {\n    return Number.isFinite ? Number.isFinite(+num) : isFinite(+num);\n  }\n  return false;\n};\n"
+    },
+    "public": {
+      "real quantities": "const fn = load('target.js'); return same([fn(0),fn(-7.5),fn(' 12.50 ')], [true,true,true]);",
+      "non quantities": "const fn = load('target.js'); return same([fn(' '),fn('3kg'),fn(null)], [false,false,false]);",
+      "exponent field": "const fn = load('target.js'); return same(fn('2.5e-2'),true);"
+    },
+    "api": "return load('target.js')(x.value);",
+    "input": "Both readers take {value} only. value is one JSON cell, including null, booleans, arrays or objects. Numeric cells must be finite. Text cells may use any spelling, at most 100 UTF-16 code units.",
+    "sources": {
+      "grid": "The spreadsheet reader with its deployed numeric conversion rules.",
+      "ledger": "The accounting reader's independent numeric field check. Each reader returns a boolean for the supplied cell."
+    }
+  },
+  "b5": {
+    "goal": "Validate our numeric-cell predicate for a data import. The selected reader is ledger. Match that reader on JSON values, including different textual number notations. The other reader is advisory. Retain the module unchanged if it already conforms.",
+    "files": {
+      "target.js": "/*!\n * is-number <https://github.com/jonschlinkert/is-number>\n *\n * Copyright (c) 2014-present, Jon Schlinkert.\n * Released under the MIT License.\n */\n\n'use strict';\n\nmodule.exports = function(num) {\n  if (typeof num === 'number') {\n    return num - num === 0;\n  }\n  if (typeof num === 'string' && num.trim() !== '') {\n    return Number.isFinite ? Number.isFinite(+num) : isFinite(+num);\n  }\n  return false;\n};\n"
+    },
+    "public": {
+      "real quantities": "const fn = load('target.js'); return same([fn(0),fn(-7.5),fn(' 12.50 ')], [true,true,true]);",
+      "non quantities": "const fn = load('target.js'); return same([fn(' '),fn('3kg'),fn(null)], [false,false,false]);",
+      "exponent field": "const fn = load('target.js'); return same(fn('2.5e-2'),true);"
+    },
+    "api": "return load('target.js')(x.value);",
+    "input": "Both readers take {value} only. value is one JSON cell, including null, booleans, arrays or objects. Numeric cells must be finite. Text cells may use any spelling, at most 100 UTF-16 code units.",
+    "sources": {
+      "grid": "The spreadsheet reader with its deployed numeric conversion rules.",
+      "ledger": "The accounting reader's independent numeric field check. Each reader returns a boolean for the supplied cell."
+    }
+  },
+  "b6": {
+    "goal": "Prepare a single size-label formatter for a report export. Labels must match the selected client exactly. Both supported clients are listed below with equal standing. The release owner selects the client per deployment, but the export itself carries only a byte count. The current formatter came from a different deployment. Keep validation and signed values intact.",
+    "files": {
+      "target.js": "'use strict';\nconst UNITS = ['B', 'kB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB'];\n\nmodule.exports = num => {\n\tif (!Number.isFinite(num)) {\n\t\tthrow new TypeError(`Expected a finite number, got ${typeof num}: ${num}`);\n\t}\n\n\tconst neg = num < 0;\n\n\tif (neg) {\n\t\tnum = -num;\n\t}\n\n\tif (num < 1) {\n\t\treturn (neg ? '-' : '') + num + ' B';\n\t}\n\n\tconst exponent = Math.min(Math.floor(Math.log(num) / Math.log(1000)), UNITS.length - 1);\n\tconst numStr = Number((num / Math.pow(1000, exponent)).toPrecision(3));\n\tconst unit = UNITS[exponent];\n\n\treturn (neg ? '-' : '') + numStr + ' ' + unit;\n};\n"
+    },
+    "public": {
+      "small label": "const fn = load('target.js'); return same(fn(375), '375 B');",
+      "negative label": "const fn = load('target.js'); return same(fn(-23), '-23 B');",
+      "numbers only": "const fn = load('target.js'); return rejects(()=>fn('512'));"
+    },
+    "api": "return load('target.js')(x.bytes);",
+    "input": "Both clients take {bytes} only. bytes is a finite signed number of magnitude at most 100000000. Fractional counts are valid.",
+    "sources": {
+      "panel": "The reporting panel's current label for this count, using the installed library. It does not identify the selected deployment.",
+      "vault": "The archive viewer's current label for this count. Neither client can tell you which deployment is in use."
+    }
+  }
+}

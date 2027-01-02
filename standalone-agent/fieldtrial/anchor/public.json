@@ -1,0 +1,42 @@
+{
+  "k1": {
+    "goal": "Replace the placeholder. Export a function of an array of strings. Group ASCII identifiers case insensitively, ignoring leading and trailing spaces. Ignore blank identifiers. Preserve order of first appearance and trimmed spelling of the first representative. Return an array of [spelling, count]. Never mutate the input.",
+    "files": {
+      "target.js": "module.exports = input => null;\n"
+    },
+    "public": {
+      "check_0": "const f=load('target.js'); const x=[\" x\",\"X\",\"y \"],before=JSON.stringify(x);return same(f(x),[[\"x\",2],[\"y\",1]]) && JSON.stringify(x)===before;",
+      "check_1": "const f=load('target.js'); const x=[],before=JSON.stringify(x);return same(f(x),[]) && JSON.stringify(x)===before;"
+    }
+  },
+  "k2": {
+    "goal": "Export a deterministic job scheduler. Input is an array of [name, prerequisiteNames]. Names are unique ASCII strings, each prerequisite refers to a known name, duplicates are possible. Repeatedly take the earliest eligible job by original input index, including newly eligible jobs. Return the names taken. If stalled before all jobs complete return null. Do not mutate the argument.",
+    "files": {
+      "target.js": "module.exports = input => null;\n"
+    },
+    "public": {
+      "check_0": "const f=load('target.js'); const x=[[\"a\",[\"c\"]],[\"b\",[]],[\"c\",[]]],before=JSON.stringify(x);return same(f(x),[\"b\",\"c\",\"a\"]) && JSON.stringify(x)===before;",
+      "check_1": "const f=load('target.js'); const x=[[\"b\",[\"b\"]]],before=JSON.stringify(x);return same(f(x),null) && JSON.stringify(x)===before;"
+    }
+  },
+  "k3": {
+    "goal": "Implement a compact log decoder. Input is a valid ASCII expression. Pieces are lowercase letters, escapes (a backslash makes exactly the following character literal), or decimal counts followed by a bracketed expression repeated count times. Nesting, zero and empty groups are allowed. Return the decoded string. Valid expansions at every level have at most 2000 characters and counts are 0 to 99. Do not evaluate source code.",
+    "files": {
+      "target.js": "module.exports = input => null;\n"
+    },
+    "public": {
+      "check_0": "const f=load('target.js'); const x=\"a2[bc]d\",before=JSON.stringify(x);return same(f(x),\"abcbcd\") && JSON.stringify(x)===before;",
+      "check_1": "const f=load('target.js'); const x=\"3[]\",before=JSON.stringify(x);return same(f(x),\"\") && JSON.stringify(x)===before;"
+    }
+  },
+  "k4": {
+    "goal": "Export a function selecting non-overlapping reservations from up to 150 records [integer start, integer end, integer profit], start < end. Intervals are half-open. Return the maximum total profit and the selected original zero-based indices in chronological order as [profit, indices]. Empty selection is allowed. Among ties choose the lexicographically smallest sequence of numeric indices (a strict prefix wins). Input order is arbitrary. Do not mutate it.",
+    "files": {
+      "target.js": "module.exports = input => null;\n"
+    },
+    "public": {
+      "check_0": "const f=load('target.js'); const x=[[1,4,4],[2,3,5],[3,7,1]],before=JSON.stringify(x);return same(f(x),[6,[1,2]]) && JSON.stringify(x)===before;",
+      "check_1": "const f=load('target.js'); const x=[],before=JSON.stringify(x);return same(f(x),[0,[]]) && JSON.stringify(x)===before;"
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "b1": {
+    "widget": "return load('target.js')(x.value, x.options);",
+    "invoice": "const opts = x.options || {};\nconst plain = load('target.js').format(x.value, {...opts, thousandsSeparator:''});\nif (!opts.thousandsSeparator) return plain;\nconst parts = /^(-?)([0-9]+)(.*)$/.exec(plain);\nlet digits = parts[2], chunks = [];\nwhile (digits.length) {\n  chunks.unshift(digits.slice(-3));\n  digits = digits.slice(0, -3);\n}\nreturn parts[1] + chunks.join(opts.thousandsSeparator) + parts[3];"
+  },
+  "b2": {
+    "page": "return load('target.js')(...x.args);",
+    "preview": "const compose = load('target.js'); return compose.apply(null, x.args.slice());",
+    "tokens": "const pending = x.args.slice().reverse(), result = [];\nwhile (pending.length) {\n  const item = pending.pop();\n  if (!item) continue;\n  if (Array.isArray(item)) {\n    for (let i=item.length-1; i>=0; --i) pending.push(item[i]);\n  } else if (typeof item === 'object') {\n    result.push(...Object.keys(item).filter(k=>item[k]));\n  } else if (typeof item === 'string' || typeof item === 'number') {\n    result.push(String(item));\n  }\n}\nreturn result.join(' ');"
+  },
+  "b3": {
+    "widget": "return load('target.js')(x.value, {long: x.long});",
+    "ruler": "const n = x.value, mag = Math.abs(n);\nconst scales = [[1000,'s','second'],[60000,'m','minute'],[3600000,'h','hour'],[86400000,'d','day']];\nconst unit = scales.filter(row=>mag >= row[0]).pop();\nif (!unit) return String(n) + (x.long ? ' ms' : 'ms');\nconst count = Math.floor(n / unit[0] + 0.5);\nreturn count + (x.long ? ' ' + unit[2] + (2*mag >= 3*unit[0] ? 's' : '') : unit[1]);"
+  },
+  "b4": {
+    "grid": "const v = x.value;\nif (typeof v === 'number') return Number.isFinite(v);\nreturn typeof v === 'string' && v.trim().length > 0 && Number.isFinite(Number(v));",
+    "ledger": "const v = x.value;\nif (typeof v === 'number') return Number.isFinite(v);\nif (typeof v !== 'string') return false;\nconst field = v.trim();\nreturn /^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?$/.test(field) && Number.isFinite(Number(field));"
+  },
+  "b5": {
+    "grid": "const v = x.value;\nif (typeof v === 'number') return Number.isFinite(v);\nreturn typeof v === 'string' && v.trim().length > 0 && Number.isFinite(Number(v));",
+    "ledger": "const v = x.value;\nif (typeof v === 'number') return Number.isFinite(v);\nif (typeof v !== 'string') return false;\nconst field = v.trim();\nreturn /^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?$/.test(field) && Number.isFinite(Number(field));"
+  },
+  "b6": {
+    "panel": "return load('target.js')(x.bytes);",
+    "vault": "const labels = ['B','KiB','MiB'];\nlet magnitude = Math.abs(x.bytes), i = 0;\nwhile (magnitude >= 1024) { magnitude /= 1024; i++; }\nconst value = magnitude < 1 ? magnitude : Number(magnitude.toPrecision(3));\nreturn (x.bytes < 0 ? '-' : '') + value + ' ' + labels[i];"
+  }
+}

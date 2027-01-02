@@ -1,5 +1,9 @@
 # 更新记录
 
+## 独立智能体 · 2027-01-02
+
+- 采集前锁定[真实工程原型 01](standalone-agent/fieldtrial/PROTOCOL.md)的委托、执行、匿名验收与[分组摘要](standalone-agent/fieldtrial/batch/seal.json)。登记 6 道历史修复、6 道调查与 4 道独立校准题。对两种解释器复验 566 项判定，以模拟连接跑通 344 个请求位置、176 条路径和中断后对账。实验只写临时副本和本批记录。
+
 ## 独立智能体 · 2027-01-01
 
 - 完成[单循环架构设计和可执行规格](standalone-agent/minimal/README.md)，提供[交互结构图](standalone-agent/minimal/architecture.html)和[复核步骤](standalone-agent/minimal/REPLAY.md)。模型可直接提请交付，普通调查记录与强制验收分开，宿主在本地生效时核对委托和版本。回放 132 条封存路径，复核 20 个决策情境、20 次中断和 20 组并发提交。[上游修复对照](standalone-agent/minimal/HISTORY.md)显示，在固定扩展之外加入重复差异否决，多拦住 1 份坏稿也误拦了 1 份修订版。未新增模型请求，未改正式应用或 CLI。

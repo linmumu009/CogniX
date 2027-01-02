@@ -6,6 +6,8 @@
 
 ## 怎样选择下一步，怎样发现自己判断错了
 
+[真实工程原型](fieldtrial/README.md) · [四种修复流程与三种记录方式](fieldtrial/PROTOCOL.md) · [上游变更](fieldtrial/work/README.md) · [调查情境](fieldtrial/investigation/README.md) · [独立验收](fieldtrial/judge/README.md)
+
 [单循环架构设计](minimal/README.md) · [交互查看 20 个决策情境](minimal/architecture.html) · [实验与反例](minimal/RESULTS.md) · [上游修复对照](minimal/HISTORY.md) · [复核命令](minimal/REPLAY.md)
 
 从一次模型提案开始。查证得到的读数可供下轮思考，只有明确授权的来源才能增加验收条件。在本目录执行 `python -X utf8 -B -S -m minimal`，观察相同的公开样例如何导向不同选择。此示例需要工程目录的 JS 依赖，使用脚本代替模型。

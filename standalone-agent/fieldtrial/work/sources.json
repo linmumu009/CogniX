@@ -1,0 +1,52 @@
+{
+  "a1": {
+    "repo": "date-fns/date-fns",
+    "before": "9966314c324b4ecf0c3d919d21557733fbca6701",
+    "after": "0e3604fcfa1325bbfbaaa661b987bbdb816dcd81",
+    "file": "src/differenceInMonths/index.js",
+    "test": "src/differenceInMonths/test.js",
+    "license": "LICENSE.md",
+    "related": "041c66b6518407ca50ece2dcc7d0fbd8defb6978"
+  },
+  "a2": {
+    "repo": "isaacs/yallist",
+    "before": "6512fafbc6933fc2cee85aaa1749aaab4ac5e04e",
+    "after": "7cb8c55710a0676100db1a3309ebba4cd57a8a33",
+    "file": "yallist.js",
+    "test": "test/basic.js",
+    "license": "LICENSE"
+  },
+  "a3": {
+    "repo": "micromatch/picomatch",
+    "before": "4f41a8edade7a5ab19832f7b40ecce46b288767f",
+    "after": "f2011653e8eaa13bae6dffed7e7016ea8e123485",
+    "file": "lib/scan.js",
+    "test": "test/api.scan.js",
+    "license": "LICENSE"
+  },
+  "a4": {
+    "repo": "dmnd/dedent",
+    "before": "aab442c691ba3608a5401df57b5e817533c9eed0",
+    "after": "304d0fc79567ef62da296b213525589ade7a711e",
+    "file": "src/dedent.ts",
+    "test": "src/dedent.test.ts",
+    "license": "LICENSE.md"
+  },
+  "a5": {
+    "repo": "juliangruber/balanced-match",
+    "before": "fbfc45132a8557ab039b3cee0117750bf6dedb6e",
+    "after": "c67679cc5470deb8af372bada118af9e84eed7ad",
+    "file": "index.js",
+    "test": "test/balanced.js",
+    "license": "README.md"
+  },
+  "a6": {
+    "repo": "mourner/tinyqueue",
+    "before": "559ca27e32a1dc6a117adb0d0720d20ef8a0e8d7",
+    "after": "0a59548415c7169d05bddeede6d5ca7b2f41b5d6",
+    "file": "index.js",
+    "test": "test.js",
+    "license": "LICENSE",
+    "related": "6b486f5be5f74f34f6e5d7249fc11ef88fd546ad"
+  }
+}

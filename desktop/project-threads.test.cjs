@@ -304,6 +304,27 @@ test('project dispatch rechecks its lease and visibility before launching and cl
   }
 });
 
+test('two readers of a shared directory do not both claim the same output in the parent receipts',async t=>{
+  const {start,watch,finish,commit}=await setup(t,['one','two']);
+  await start();
+  const {collect,tools}=watch();
+  const result=collect();
+  await commit(s=>{
+    last(s,'one').artifacts=[{id:'write',path:'shared.md',evidence:'reported'}];
+    last(s,'two').artifacts=[{id:'link',path:'shared.md',evidence:'reference'},
+      {id:'other',path:'private.md',evidence:'observed'}];
+  });
+  await finish('one','');
+  await finish('two','核对完成');
+  const report=await result;
+  assert.match(report,/"artifactCount":1/);
+  assert.match(report,/"artifactCount":0,"relatedFileCount":2/);
+  assert.doesNotMatch(report,/shared\.md|private\.md/);
+  const b=await tools.call('cognix_read_thread',{chatId:'two'});
+  assert.equal(b.threads[0].artifactCount,0);
+  assert.equal(b.threads[0].relatedFileCount,2);
+});
+
 test('a wait observes the exact delegated answer even after a later reply or a queued turn',async t=>{
   const {shared,start,watch,events,finish,commit}=await setup(t,['one','two']);
   await start();

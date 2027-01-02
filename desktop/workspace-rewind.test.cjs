@@ -10,7 +10,7 @@ const exec=require('node:util').promisify(require('node:child_process').execFile
 const {WorkspaceReviews}=require('./workspace-review.cjs');
 const {LibraryStore}=require('./library.cjs');
 const {writeAll}=require('./workspace-rewind-write.cjs');
-const {capture,hash}=require('./workspace-checkpoints.cjs');
+const {capture,hash,shellStep}=require('./workspace-checkpoints.cjs');
 
 const original=Buffer.from('\ufeff会议预算 42 万\r\n');
 async function setup(t,harness='codex',repository=false) {
@@ -101,6 +101,30 @@ test('same-size edits and edits made inside confirmation block the WHOLE batch, 
     assert.equal(await read('b.md'),['before-preview','inside-dialog'].includes(phase) ? '38 万' : '42 万');
   }
 });
+test('terminal tool variants block undo even with an unrelated localized title',()=>{
+  for (const name of ['PowerShell','pwsh','execute','shell_command','command_execution','commandExecution','终端命令']) {
+    assert.ok(shellStep({type:'step',kind:name,title:'other'}));
+    assert.ok(shellStep({type:'step',kind:'tool',title:name}));
+  }
+  assert.equal(shellStep({type:'step',kind:'edit',title:'shell.md'}),false);
+});
+
+test('a chained command on a Step edit blocks batch undo without logging command text',async t=>{
+  const {store,write,read,begin,report,finish,preview}=await setup(t,'stepcode');
+  const turn=await begin();
+  const decode=require('../native/events.cjs').createDecoder('stepcode');
+  const events=decode({type:'record',line:JSON.stringify({type:'tool_execution_start',
+    toolName:'write_file',toolCallId:'w',args:{path:'a.txt',then_run:'PRIVATE_FOLLOWUP',content:'PRIVATE_CONTENT'}})});
+  assert.doesNotMatch(JSON.stringify(events),/PRIVATE_/);
+  assert.ok(events.some(shellStep));
+  for (const event of events) store.observe(turn,event);
+  await write('a.txt','user');
+  report(turn,'a.txt');
+  await finish(turn,['a.txt'],'done');
+  assert.equal((await preview()).canApply,false);
+  assert.equal(await read('a.txt'),'user');
+});
+
 test('a watcher, shell, link, hidden file, missing original, interrupted turn or overlapping task never grants restoration',async t=>{
   for (const mode of ['observed','shell','hardlink','private','missing','interrupted','overlap','moved','disabled','late']) {
     const {store,cwd,write,read,file,begin,report,finish,preview}=await setup(t);

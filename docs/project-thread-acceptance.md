@@ -1,6 +1,12 @@
 # 桌面协作与更新源验收
 
-本页对应 [ced77bb 的桌面实现](https://github.com/linmumu009/CogniX/commit/ced77bb46d6ff3666f356afb3bbe85bb5ca812a9)。使用隔离档案、项目和本机模拟模型。真实 CLI 测试检查启动、实际收到的请求、会话关联、回传及请求次数，不评价云端模型的回答质量。各次测试都有独立的用例集合，不把用例数、配对数和模型请求数相加。
+使用隔离档案、项目和本机模拟模型。真实 CLI 测试检查启动、实际收到的请求、会话关联、回传及请求次数，不评价云端模型的回答质量。各次测试都有独立的用例集合，不把用例数、配对数和模型请求数相加。
+
+## 复测原先发现的三个问题
+
+1. **分工**。输入「用 Codex 和 Claude Code 新建两个线程，分别让前者写提纲、后者核对数据」。检查每个任务框、修改计划、取消和只批准一条。再批准两条，核对实际送出的正文分别为「写提纲」「核对数据」。两个工作副本可以写同名文件，不能覆盖原件。
+2. **从发送到停止与恢复**。分别测试空白项目首次提问和有草稿的对话。注入一条失败，汇总时仍需显示成功 1、失败 1。只重试失败项时检查成功方没有再次收到请求。另一轮让一个目标等待批准，另一个继续运行。从输入框点停止仅结束等待，两个目标仍在。取消整组确认不改变状态，确认后等到两条停止回执再显示已停止 2。
+3. **文件交付**。两条线程同时监看一个目录，A 报告写入、B 链接同一份报告。检查聊天卡、右栏摘要、输出列表、主线程汇总和交接文件。B 能打开引用，成果数为零。A 确认保留 42 万的交付副本，原件改成 38 万后切换两个版本。重启并在原位置放入同名替代文件，检查旧副本仍可另存，清理副本不影响替代文件。另测撤销预检与确认之间发生编辑，整批文件必须保持原样。
 
 ## 先看用户能否完成任务
 
@@ -44,7 +50,9 @@ npm test
 node scripts/verify-project-thread-ui.cjs
 node scripts/verify-project-threads.cjs --all-pairs
 node scripts/verify-project-threads.cjs --batch-controls
+node scripts/verify-project-threads.cjs --rewind
 node scripts/verify-artifact-delivery.cjs
+node scripts/verify-turn-files.cjs
 node scripts/verify-client-updates.cjs --delta --signed
 ~~~
 
@@ -56,9 +64,10 @@ node scripts/verify-managed-thread-batch.cjs --channels @libraries
 node scripts/verify-project-thread-pairs.cjs --channels @libraries
 node scripts/verify-managed-thread-assignments.cjs @libraries
 node scripts/verify-project-thread-desktop.cjs @libraries
+node scripts/verify-cli-file-evidence.cjs @libraries
 ~~~
 
-最后一条按检测到的构建分别运行。DeepSeek Harness 0.3.0-rc.2 及兼容性样本 0.2.3-alpha.3 会额外检查只读拒绝。旧版样本不计入 136 组配对。Mac 可用 `focus=deepseek` 单独复验这两版。
+桌面测试按检测到的构建分别运行。DeepSeek Harness 0.3.0-rc.2 及兼容性样本 0.2.3-alpha.3 会额外检查只读拒绝。旧版样本不计入 136 组配对。Mac 可用 `focus=deepseek` 单独复验这两版。文件测试按原生能力核对写入、拒绝或仅可审阅，ZCode 0.18.0 另用 `verify-zcode-guidance.cjs` 的 `--rewind` 检查原生预检。
 
 Mac 可通过 [Project threads on macOS](../.github/workflows/project-threads.yml) 的 `focus=all` 和 `real_pairs=true` 在 Apple 芯片和 Intel 上分别运行。[本轮 Mac 日志](https://github.com/linmumu009/CogniX/actions/runs/53145810488)分为桌面回归和真实配对。重新下载官方构建需要网络，模型端点只用本机回环地址。
 

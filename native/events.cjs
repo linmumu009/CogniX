@@ -166,7 +166,11 @@ function createDecoder(harness,{goalCommand = false,onUnknown,resumed = false,pr
       const detail = args?.command || args?.file_path || args?.path || args?.description || args?.query || '';
       const kind = /^(?:agent|task|spawn_agent)$/i.test(name) ? 'subtask' : /^(?:TodoWrite|write_todos|todo_write)$/i.test(name) ? 'plan' : 'tool';
       const preview = kind === 'plan' && Array.isArray(args?.todos) ? args.todos.slice(0,40).map(t => (t.status || '')+' '+(t.content || t.description || '')).join('\n') : detail;
-      step(id,kind,name,preview,'running');
+      // Step can chain a command to a write without a separate shell event.
+      // Record only that fact, never echo the following command or its input.
+      const followup = harness === 'stepcode' && args?.then_run;
+      const runsCommand = typeof followup === 'string' ? Boolean(followup.trim()) : Boolean(followup);
+      step(id,kind,name,preview,'running',runsCommand ? {runsCommand:true} : undefined);
       if (toolNames.size >= 256) toolNames.delete(toolNames.keys().next().value);
       toolNames.set(id,{name,kind,detail:String(preview).slice(0,2000)});
       pendingWrites.delete(id);

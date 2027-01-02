@@ -4,6 +4,7 @@ const {valid,describe,canFollow,taskText,readOnlyThread} = require('../renderer/
 const {planBatch,verifyBatch,verifyReused} = require('./project-thread-batches.cjs');
 const {isDeepStrictEqual:equal} = require('node:util');
 const {redact,estimate,budget} = require('../renderer/context-handoff.js');
+const {produced,related} = require('../renderer/turn-file-evidence.js');
 const approvalPlan = require('./project-thread-plan.cjs');
 
 const unavailable = '项目、对话或关联任务已变化，请检查后重试。';
@@ -135,7 +136,11 @@ function receipts(rows,includeText = false) {
       taskText(row.question.threadTask,false,{summary:true}) : row.question.text);
     if (includeText && row.status === 'done') {
       const safe = redact(row.reply.text || '');
-      if (row.reply.artifacts?.length) record.artifactCount=row.reply.artifacts.length;
+      if (Array.isArray(row.reply.artifacts) && row.reply.artifacts.length) {
+        record.artifactCount=row.reply.artifacts.filter(produced).length;
+        const references=row.reply.artifacts.filter(related).length;
+        if (references) record.relatedFileCount=references;
+      }
       record.text = prefix(safe,16000);
       if (record.text.length < safe.length) record.truncated = true;
     }

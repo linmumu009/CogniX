@@ -661,7 +661,9 @@ function updateAssistant(row,chat,m) {
   }
   if (window.CognixMediaImages?.isResult(m)) window.CognixMediaImages.renderResult(content,chat,m);
   content.hidden = !text && !content.childElementCount;
-  const runtimeNote = m.note || (m.status === 'pending' && !text ? uiText('正在等待回复…'):'');
+  const runtimeNote = m.threadLinks?.length && !m.inherited && m.status==='cancelled' && m.note==='已停止生成。' ?
+    uiText('原对话已停止。请查看下方各线程的状态。','The original chat stopped. Check the individual thread statuses below.') :
+    m.note || (m.status === 'pending' && !text ? uiText('正在等待回复…'):'');
   status.textContent = [m.contextNote,runtimeNote,m.artifactNote].filter(Boolean).join(' · ');
   status.classList.toggle('error',m.status === 'error');
   status.hidden = !status.textContent;

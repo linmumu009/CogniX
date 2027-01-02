@@ -141,9 +141,9 @@ function report(turn,event,name) {
   cache.post.set(name,{first:previous?.first || event.operation,last:event.operation,
     native:event.nativeCheckpoint===true,after:stamp(turn.cwd,name)});
 }
+const shellName=/^(?:bash|powershell|pwsh|shell|terminal|command|execute|run_shell_command|shell_command|execute_command|run_command|exec_command|command_?execution|执行命令|终端命令)$/i;
 function shellStep(event) {
-  return event.type==='step' && (['command','commandExecution','shell','bash','terminal'].includes(event.kind) ||
-    /^(?:bash|shell|run_shell_command|execute_command|run_command|exec_command|commandExecution|执行命令|终端命令)$/i.test(event.title));
+  return event.type==='step' && (event.runsCommand===true || shellName.test(event.kind) || shellName.test(event.title));
 }
 async function record(turn,after,outcome) {
   const {before,cwd,body,checkpoints:cache}=turn;

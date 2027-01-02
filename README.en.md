@@ -20,6 +20,8 @@ CogniX is a desktop workspace for coding, writing, and research on Windows and m
 
 Review a plan and approve only the assignments you want to run now. Expand **Task usage** to see reported tokens, missing reports and runtime across assignments, retries and summaries. Enter the applicable API prices for a cost estimate.
 
+Referenced files and observed changes appear separately and do not count toward thread outputs. To keep the delivered version after the original changes, save a copy in the file preview when you mark it as delivered.
+
 Open **Review turn changes** and choose **Check undo**. You can [undo file changes](docs/workspace-rewind.md) (Chinese) when every file in the turn passes verification. Later edits block the whole operation. The chat stays intact.
 
 **System icons** · Open **Desktop settings → Appearance and reading → System icon appearance** to match CogniX (default), follow the system, or choose a fixed light or dark icon for the Windows taskbar and tray or the Mac Dock. The macOS menu bar symbol adapts to its background. Windows may retain the original icon on pinned shortcuts.

@@ -45,22 +45,53 @@ async function verify() {
   };
   try {
     await fs.mkdir(cwd);
-    await fs.writeFile(file,first);
     const turn=new TurnOutputs(cwd,{chatId:'chat',replyId:'reply',runId:'run',harness:'codex'});
+    const reader=new TurnOutputs(cwd,{chatId:'observer',replyId:'reference',runId:'read',harness:'claude'});
+    turn.watch();reader.watch();
+    await new Promise(resolve=>setTimeout(resolve,35));
+    await fs.writeFile(file,first);
     turn.add(name);
+    const link='已阅读 [评审记录]('+name+')。';
+    reader.append(link);
     const store=new ArtifactStore(library);
-    const saved=await store.finish(turn);
+    const [saved,seen]=await Promise.all([store.finish(turn),store.finish(reader)]);
+    assert.deepEqual(saved.artifacts.map(f=>f.evidence),['reported']);
+    assert.deepEqual(seen.artifacts.map(f=>f.evidence),['reference']);
     library.close();
     const messages=[{role:'user',id:'q',parentId:null,text:'请核对项目预算。'},
       {role:'assistant',id:'reply',parentId:'q',status:'done',harness:'codex',...saved,
         text:'已核对预算，见 [评审记录]('+name+')。'}];
     const chat={id:'chat',title:'项目预算核对',cwd,messages,headId:'reply',draft:'',updated:Date.now(),harness:'codex',model:'gpt-5'};
     const write=(name,data)=>fs.writeFile(path.join(profile,name+'.json'),JSON.stringify(data));
-    await write('conversations',{version:2,chats:[chat],selected:'chat'});
+    const observer={...chat,id:'observer',headId:'reference',title:'交叉检查',harness:'claude',messages:[
+      {role:'user',id:'read-q',parentId:null,text:'只查看评审记录。'},
+      {role:'assistant',id:'reference',parentId:'read-q',status:'done',harness:'claude',...seen,text:link}]};
+    await write('conversations',{version:2,chats:[chat,observer],selected:'chat'});
     await write('desktop-navigation',{hotkey:'',tray:true,notifications:false,language:'zh-CN'});
     await write('approved-folders',[cwd]);
     await start();
     await expect(card.locator('.artifact-evidence')).toHaveText('工具报告写入');
+    await win.evaluate(()=>CognixWorkspace.open('summary'));
+    await expect(win.locator('.wb-summary-files')).toContainText(name);
+    await win.evaluate(()=>CognixNavigation.openConversation('observer'));
+    await expect(win.locator('#messages .answer-references .artifact-evidence')).toHaveText('引用 · 观察到变化');
+    await expect(win.locator('#messages .answer-outputs')).toHaveCount(0);
+    await win.evaluate(()=>CognixWorkspace.open('summary'));
+    await expect(win.locator('.wb-summary-files')).toContainText('暂无成果文件');
+    await shot('00-reference');
+    await win.evaluate(()=>CognixWorkspace.open('outputs'));
+    await expect(win.locator('.wb-output-list')).toContainText('此对话暂无成果文件');
+    await card.click();
+    await expect(pane.locator('.answer-preview-body')).toContainText('初稿 42 万');
+    await pane.locator('.delivery-info summary').click();
+    await click('仅标记交付');
+    await expect(card.locator('.artifact-evidence')).toHaveText('已交付 · 引用');
+    await win.evaluate(()=>CognixNavigation.openConversation('chat'));
+    await expect(card.locator('.artifact-evidence')).toHaveText('工具报告写入');
+    await win.evaluate(()=>CognixWorkspace.open('outputs'));
+    await expect(win.locator('.wb-output-list')).toContainText(name);
+    await win.evaluate(()=>CognixWorkspace.close());
+    console.log('Writer and concurrent reader kept separate receipts, summary, output lists and delivery evidence.');
     await card.click();
     await expect(pane.locator('.answer-preview-body')).toContainText('初稿 42 万');
     await pane.locator('.delivery-info summary').click();
@@ -83,6 +114,7 @@ async function verify() {
     await expect.poll(()=>fs.readFile(dest,'utf8').catch(()=>null)).toBe(first);
     await click('当前文件');
     await expect(pane.locator('.answer-preview-body')).toContainText('调整为 38 万');
+    await shot('02-current-version');
     await app.close();
     app=null;
     await fs.rename(file,path.join(cwd,'moved.md'));

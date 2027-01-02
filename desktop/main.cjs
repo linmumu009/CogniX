@@ -1246,7 +1246,8 @@ function installHandlers() {
         try {
           await reviews.finish(changes,last.observed.values(),result.type);
           if (changes && (changes.body.files.length || changes.body.prior.length)) result.reviewId = changes.id;
-          if (changes?.body.files.length) result.changedPaths = changes.body.files.slice(0,12).map(file=>file.path);
+          const reportedPaths = changes?.body.files.filter(file=>file.reported).slice(0,12).map(file=>file.path);
+          if (reportedPaths?.length) result.changedPaths = reportedPaths;
           if (!changes) result.artifactNote = [result.artifactNote,'未能取得运行前的工作区基线。'].filter(Boolean).join(' ');
         } catch { result.artifactNote = [result.artifactNote,'本轮代码审阅记录未能保存。'].filter(Boolean).join(' '); }
         return result;

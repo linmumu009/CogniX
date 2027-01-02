@@ -369,12 +369,13 @@
     const outputs=new Map();
     for (const reply of replies) {
       for (const file of reply.artifacts || []) {
-        if (file?.id && file.name && file.path && !outputs.has(file.id)) outputs.set(file.id,{file,reply});
+        if (file?.id && file.name && file.path && !outputs.has(file.id) && !CognixTurnFileEvidence.related(file))
+          outputs.set(file.id,{file,reply});
         if (outputs.size===4) break;
       }
       if (outputs.size===4) break;
     }
-    const key=JSON.stringify([document.documentElement.lang,...[...outputs.values()].map(({file,reply})=>[file.id,reply.id,file.name,file.path])]);
+    const key=JSON.stringify([document.documentElement.lang,...[...outputs.values()].map(({file,reply})=>[file.id,reply.id,file.name,file.path,file.evidence])]);
     if (files.dataset.items!==key) {
       files.dataset.items=key;
       const rows=[...outputs.values()].map(({file,reply})=>{

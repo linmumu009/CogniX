@@ -16,7 +16,8 @@ const {approvalFor}=require('../desktop/approval-modes.cjs');
 const {WorkspaceReviews}=require('../desktop/workspace-review.cjs');
 const {LibraryStore}=require('../desktop/library.cjs');
 
-const pinned={codex:['0.117.0'],stepcode:['0.1.8'],gemini:['0.71.1'],qwen:['0.28.6']};
+const pinned={codex:['0.117.0'],stepcode:['0.1.8','0.2.0'],gemini:['0.71.1'],qwen:['0.28.6','0.35.1'],
+  antigravity:['1.5.28']};
 const agents=['codex','claude','gemini','qwen','deepseek','antigravity','stepcode'];
 async function exercise(library,harness,version,dir) {
   const source=harness+'@'+version;

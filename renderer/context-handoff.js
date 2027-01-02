@@ -3,6 +3,7 @@
 // One local planning pass for CLI handoffs and explicit thread references.
 // Only the projected strings in plan.exchanges may enter the prompt.
 const CognixHandoff = (() => {
+  const {resultPaths} = typeof require === 'function' ? require('./turn-file-evidence.js') : CognixTurnFileEvidence;
   const choices = {
     handoffMode:['smart','recent','summary','off'],
     handoffPercent:['20','10','30','40','50'],
@@ -52,7 +53,7 @@ const CognixHandoff = (() => {
     const tools = (reply.timeline || []).filter(item => item.kind === 'tool');
     const failures = tools.filter(item => ['error','cancelled'].includes(item.status)).length;
     const done = tools.filter(item => item.status === 'done').length;
-    const files = [...new Set([...(reply.changedPaths || []),...(reply.artifacts || []).map(a=>a.path || a.name)]
+    const files = [...new Set(resultPaths(reply)
       .filter(name=>typeof name === 'string' && name.length <= 240 && !/(^[/\\]|^[a-z]:|[\x00-\x1f]|(^|[/\\])\.\.([/\\]|$)|(^|[/\\])\.env\b)/i.test(name))
       .map(redact))].slice(0,12);
     if (!tools.length && reply.toolSummary) {

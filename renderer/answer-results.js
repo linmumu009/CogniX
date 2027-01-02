@@ -824,13 +824,14 @@
     const outputs=new Map();
     for (const reply of displayConversationPath(chat).slice().reverse()) {
       for (const file of reply.artifacts || []) {
-        if (!file?.id || typeof file.name!=='string' || typeof file.path!=='string' || outputs.has(file.id)) continue;
+        if (!file?.id || typeof file.name!=='string' || typeof file.path!=='string' || outputs.has(file.id) ||
+          CognixTurnFileEvidence.related(file)) continue;
         outputs.set(file.id,{reply,file});
       }
     }
     const key=JSON.stringify([...outputs.values()].map(({reply,file})=>{
       const source = window.displayOrigin?.(reply);
-      return [reply.id,source?.chat.id,source?.message.id,reply.reviewId,file.id,file.name,file.path];
+      return [reply.id,source?.chat.id,source?.message.id,reply.reviewId,file.id,file.name,file.path,file.evidence];
     }));
     if (list.dataset.items===key) return;
     list.dataset.items=key;
@@ -981,11 +982,14 @@
         }
       });
     }
-    if (artifacts.length) {
-      const group = element('section','answer-artifacts');
-      group.setAttribute('aria-label',t('本轮文件','Files from this turn'));
-      group.append(element('h3','',t('本轮文件','Files from this turn')));
-      for (const file of artifacts) group.append(artifactCard(chat,message,file));
+    for (const related of [false,true]) {
+      const items=artifacts.filter(file=>CognixTurnFileEvidence.related(file)===related);
+      if (!items.length) continue;
+      const group = element('section',related ? 'answer-artifacts answer-references' : 'answer-artifacts answer-outputs');
+      const label = related ? t('引用与观察到的文件','Referenced and observed files') : t('本轮文件','Files from this turn');
+      group.setAttribute('aria-label',label);
+      group.append(element('h3','',label));
+      for (const file of items) group.append(artifactCard(chat,message,file));
       content.append(group);
     }
     if (sourceArea !== content) sourceArea.replaceChildren();

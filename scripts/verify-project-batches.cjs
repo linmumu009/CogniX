@@ -149,10 +149,14 @@ module.exports=async function({app,win,expect,source,runLog,stateOf,complete,che
   const waitNote=receipt(active).locator('.thread-wait-note');
   await expect(waitNote).toHaveText('仍在等待');
   await shot('approval');
-  await action('wait',active).click();
+  await expect(action('wait',active)).toBeEnabled();
+  await expect(win.locator('#send')).toHaveAttribute('aria-label','停止等待，独立线程继续执行');
+  await win.locator('#send').click();
   await expect.poll(async()=>(await stateOf()).reply.status).toBe('cancelled');
   await expect(waitNote).toHaveText('已停止等待');
+  await expect(win.locator('#message-'+active+'-state')).toContainText('原对话已停止');
   await wait(2);
+  await shot('stopped-wait');
   await action('all',active).click();
   await win.keyboard.press('Escape');
   await wait(2);
@@ -162,6 +166,7 @@ module.exports=async function({app,win,expect,source,runLog,stateOf,complete,che
   await expect.poll(async()=>(await stateOf()).linked.map(r=>r.status)).toEqual(['cancelled','cancelled']);
   await expect(receipt(active).locator('.thread-totals')).toContainText('已停止 2');
   await expect(waitNote).toHaveCount(0);
+  await shot('stopped-all');
   console.log('Wait cancellation left both turns active, exact batch cancellation settled both receipts.');
 
   const failedParent=await source('qwen');
@@ -169,7 +174,13 @@ module.exports=async function({app,win,expect,source,runLog,stateOf,complete,che
   const partial=await complete();
   assert.deepEqual(partial.linked.map(r=>r.status),['done','error']);
   const old=partial.reply.id;
+  const outcome=win.locator('[data-id="'+old+'"] .thread-incomplete');
+  await expect(outcome).toHaveText('部分完成 · 成功 1/2 · #2 Codex 失败');
+  assert.ok(await outcome.evaluate(n=>n.nextElementSibling?.matches('.message-content')));
+  await expect(receipt(old).locator('.thread-totals')).toContainText('成功 1');
+  await expect(receipt(old).locator('.thread-totals')).toContainText('失败 1');
   await expect(action('retry',old)).toBeEnabled();
+  await shot('partial-failure');
   await checked('later independent follow-up',{targetChatId:partial.linked[0].id});
   const followup=await complete();
   const beforeRetry=(await runLog()).length;

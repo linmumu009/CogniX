@@ -3,6 +3,7 @@
 // A reply is the saved projection of a turn. Keep process handles and private
 // request drafts outside it so opening a conversation only needs this snapshot.
 const CognixConversationTurn = (() => {
+  const {hasResult} = typeof require === 'function' ? require('./turn-file-evidence.js') : CognixTurnFileEvidence;
   const terminal = new Set(['done','error','cancelled']);
   const seenRequests = new WeakMap();
   const entries = reply => Array.isArray(reply?.timeline) ? reply.timeline : [];
@@ -90,7 +91,7 @@ const CognixConversationTurn = (() => {
     if (event.reviewId) reply.reviewId = event.reviewId;
     if (event.changedPaths?.length) reply.changedPaths = event.changedPaths;
     reply.note = event.message || (event.type === 'cancelled' ? '已停止生成。' : event.type === 'error' ? '运行失败。' :
-      (reply.text || reply.artifacts?.length ? '' : '智能体结束了本轮任务，未返回文本。'));
+      (reply.text || hasResult(reply.artifacts) ? '' : '智能体结束了本轮任务，未返回文本。'));
     for (const item of entries(reply)) {
       if (item.status === 'waiting') {item.outcome = 'expired'; item.status = 'closed';}
       else if (item.status === 'running') item.status = 'closed';

@@ -32,7 +32,9 @@ test('all 64 local handoff routes retain long answers without copying inputs, se
     for (let i=1;i<=6;i++) append(chat,i);
     const {q}=append(chat,7,{text:'甲'.repeat(1800)+'middle'+'乙'.repeat(1800),
       timeline:[{kind:'tool',status:'done',title:'RAW',detail:'LOG'},{kind:'question',isSecret:true,title:'SECRET'}],
-      changedPaths:['report.md','D:\\private.txt','../parent','.env'],artifacts:[{path:'ok.docx',id:'artifact-secret'}],
+      changedPaths:['report.md','D:\\private.txt','../parent','.env','sub\\OBSERVER.md','only-a-link.md'],
+      artifacts:[{path:'ok.docx',id:'artifact-secret'},{path:'only-a-link.md',evidence:'reference'},
+        {path:'sub/observer.md',evidence:'observed'}],
       sessionId:'SESSION',reviewId:'REVIEW'});
     q.attachments=[{text:'PRIVATE FILE'}];
     for (const to of agents) {

@@ -8,6 +8,7 @@ const {pipeline} = require('node:stream/promises');
 const {previewBytes, readHandle, maxFileBytes} = require('./files.cjs');
 const {ensureDeliveries,recordEvidence,digest} = require('./artifact-delivery.cjs');
 const {privateFile} = require('./project-private-files.cjs');
+const {hasResult} = require('../renderer/turn-file-evidence.js');
 
 const maxArtifacts = 64;
 // Only ask the OS to open common document types. Scripts, shortcuts and
@@ -43,7 +44,7 @@ function identity(stats) {
 const pathKey = relative => process.platform === 'win32' ? relative.toLowerCase() : relative;
 
 function turnResult(terminal, files) {
-  if (terminal?.reason === 'emptyReply' && terminal.type === 'error' && files.artifacts?.length)
+  if (terminal?.reason === 'emptyReply' && terminal.type === 'error' && hasResult(files.artifacts))
     return {type:'done', ...(terminal.usage && {usage:terminal.usage}), ...files};
   return {...terminal, ...files};
 }

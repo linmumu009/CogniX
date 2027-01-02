@@ -384,16 +384,35 @@ window.CognixProjectThreadUI = (() => {
     return box;
   }
 
+  // Keep the actual batch outcome above a potentially long model summary.
+  // Only use the current, readable receipt. Never copy task text into a notice.
+  function showIncomplete(row,links,actions) {
+    let note=row.querySelector('.thread-incomplete');
+    const done=actions?.totals.done;
+    if (!done || actions.pending || done===links.length) {note?.remove();return;}
+    const missing=links.flatMap((link,i)=>link.status==='done' ? [] :
+      [['#'+(i+1),link.harness && provider(link.harness).name,label(link.status)].filter(Boolean).join(' ')]);
+    const text=t('部分完成 · 成功 {n}/{total}','Partially completed · {n}/{total} succeeded',
+      {n:done,total:links.length})+' · '+missing.join(' · ');
+    if (!note) {
+      note=element('div','thread-incomplete');
+      note.setAttribute('role','status');
+      row.insertBefore(note,row.querySelector('.message-content'));
+    }
+    if (note.textContent!==text) note.textContent=text;
+  }
+
   function renderReply(row,chat,message,controls) {
     let host = row.querySelector('.thread-receipt');
     const links = linksFor(chat,message,true);
-    if (!links.length) {host?.remove();return;}
+    if (!links.length) {host?.remove();row.querySelector('.thread-incomplete')?.remove();return;}
     if (!host) {
       host = element('section','thread-receipt');
       row.insertBefore(host,row.querySelector('.reply-footer'));
     }
     controls ||= controlsFor(chat);
     const actions=CognixThreadActions.controls(chat,message,links,controls.busy);
+    showIncomplete(row,links,actions);
     const usage=CognixThreadUsage.task(state.chats,chat,message,readable);
     const approved=message.threadBatch?.approved;
     paint(host,[controls.id,controls.busy,message.status,message.threadWaitTimedOut,links,links.map(controls.follow),actions,usage,approved],() => {

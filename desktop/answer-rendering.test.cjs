@@ -70,7 +70,7 @@ function setup() {
     selected:()=>({}),CognixWorkspace:workspace,CognixDocumentView:{zoom:()=>element('label')},
     renderArtifactComments:()=>element('details'),cleanError:error=>error.message,
     URL,queueMicrotask};
-  for (const name of ['conversation-turn.js','markdown.js','answer-results.js']) {
+  for (const name of ['turn-file-evidence.js','conversation-turn.js','markdown.js','answer-results.js']) {
     vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../renderer',name),'utf8'),api);
   }
   return {window,formulas,viewed,tabs,globals:api};

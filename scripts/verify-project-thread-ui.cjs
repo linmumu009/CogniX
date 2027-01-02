@@ -326,7 +326,8 @@ async function verify() {
       ()=>{state.chats.find(c=>c.id==='child').headId='child-later';});
     await locator('#threadPrompt').fill('保持对话上下文吗？');
     await locator('.thread-form button[type=submit]').click();
-    assert.equal(await win.evaluate(()=>window.threadCalls[1][1].targetChatId),'child');
+    await expect.poll(()=>win.evaluate(()=>window.threadCalls[1]?.[1]?.targetChatId)).toBe('child');
+    await expect(locator('.thread-form')).toBeHidden();
     // The receipt describes the original turn, even if the linked chat has
     // switched to another connection with the same name and model ID.
     await win.evaluate(()=>{
@@ -379,6 +380,7 @@ async function verify() {
 
     await project.hover();
     await locator('.project-history-new').click();
+    await expect.poll(()=>win.evaluate(()=>selected()?.messages.length)).toBe(0);
     const blank=await win.evaluate(()=>({id:selected().id,size:selected().messages.length}));
     assert.equal(blank.size,0);
     await expect(locator('#projectThreadShortcut')).toHaveText('新建线程');
@@ -386,7 +388,9 @@ async function verify() {
     await locator('#projectThreadShortcut').click();
     await locator('#threadPrompt').fill('这是新项目对话的第一条提问。');
     await locator('.thread-form button[type=submit]').click();
-    assert.equal(await win.evaluate(()=>window.threadCalls[2][0]),blank.id);
+    await expect.poll(()=>win.evaluate(()=>window.threadCalls[2]?.[0])).toBe(blank.id);
+    await expect(locator('.thread-form')).toBeHidden();
+    assert.equal(await win.evaluate(()=>window.threadCalls.length),3);
     await prompt.fill('/thread');
     await locator('#mentions [role=option]').filter({hasText:'/thread ·'}).click();
     await expect(locator('#threadPrompt')).toBeFocused();
@@ -489,7 +493,15 @@ async function verify() {
     console.log('PASS project threads, blank projects, sidebar filters, exact turns, masked previews, busy branches, focus, draft isolation, routes, stale confirmations, follow-up, approvals, targeted stop, language and sizing.');
   } catch (error) {
     console.error(errors);
-    if (win) await shot('failure').catch(()=>{});
+    if (win) {
+      await shot('failure').catch(()=>{});
+      console.error('Thread UI at failure',await win.evaluate(()=>({
+        help:document.querySelector('#threadSendHelp')?.textContent,
+        choices:document.querySelectorAll('.thread-form input:checked').length,
+        calls:window.threadCalls?.length,
+        selected:typeof selected==='function' && selected()?.id,
+      })).catch(()=>null));
+    }
     throw error;
   } finally {
     await view?.dispose();

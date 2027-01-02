@@ -4,6 +4,7 @@
 // A copied branch, imported message or stale link cannot grant read access.
 const CognixProjectThreadState = (() => {
   const workspacePath = typeof require === 'function' ? require('./conversation.js').currentWorkspacePath : currentWorkspacePath;
+  const {hasResult} = typeof require === 'function' ? require('./turn-file-evidence.js') : CognixTurnFileEvidence;
   const valid = c => Boolean(c?.projectId && !c.sideChat && !c.sealed && !c.historyOnly && !c.temporary &&
     Array.isArray(c.messages));
   const related = (a,b) => valid(a) && valid(b) && a !== b && a.id !== b.id &&
@@ -23,8 +24,7 @@ const CognixProjectThreadState = (() => {
       return waiting ? (waiting.kind === 'question' ? 'question' : 'approval') : 'running';
     }
     if (reply.status === 'cancelled') return reply.threadInterrupted ? 'interrupted' : 'cancelled';
-    if (reply.status === 'done') return reply.text?.trim() ||
-      Array.isArray(reply.artifacts) && reply.artifacts.some(file=>typeof file?.id==='string' && file.id) ? 'done' : 'error';
+    if (reply.status === 'done') return reply.text?.trim() || hasResult(reply.artifacts) ? 'done' : 'error';
     return reply.status === 'error' ? 'error' : 'unknown';
   }
 

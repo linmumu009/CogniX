@@ -7,6 +7,18 @@ const os = require('node:os');
 const path = require('node:path');
 const {LibraryStore} = require('./library.cjs');
 const {ArtifactStore, TurnOutputs, sourceURL, turnResult} = require('./artifacts.cjs');
+const {statusOf} = require('../renderer/project-thread-state.js');
+
+test('an observed change or a reference alone cannot rescue an empty response',()=>{
+  const empty={type:'error',reason:'emptyReply'};
+  for (const [evidence,expected] of [['reported','done'],['output','done'],['observed','error'],
+    ['reference','error'],['unsupported','error'],[undefined,'done']]) {
+    const artifacts=[{id:'item',evidence}];
+    assert.equal(turnResult(empty,{artifacts}).type,expected);
+    assert.equal(statusOf({status:'done',text:' ',artifacts}),expected);
+    assert.equal(statusOf({status:'done',text:'OK',artifacts}),'done');
+  }
+});
 const {launchTurn} = require('./bridge.cjs');
 const {pdf} = require('../scripts/office-fixtures.cjs');
 

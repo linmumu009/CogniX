@@ -22,6 +22,8 @@ window.CognixArtifactDelivery = (() => {
     return {chatId:origin?.chat.id || chat.id,replyId:origin?.message.id || message.id,artifactId:file.id};
   }
   function badgeText(kind,delivered,compact) {
+    if (delivered && kind==='reference') return t('已交付 · 引用','Delivered · reference');
+    if (delivered && kind==='observed') return t('已交付 · 观察到变化','Delivered · change observed');
     if (delivered) return t('已交付','Delivered');
     if (compact && kind==='reference') return t('引用','Reference');
     return evidence(kind);

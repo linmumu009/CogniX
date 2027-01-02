@@ -143,6 +143,11 @@ async function completed(win,count) {
 async function send(win,submit) {
   // On a cold profile, resolving the managed binaries and persisting new
   // workspaces can take longer than Playwright's default assertion timeout.
+  if (await submit.textContent()==='审阅计划') {
+    await submit.click();
+    await expect(win.locator('.thread-plan-review')).toBeVisible();
+    await expect(submit).toContainText('批准并执行');
+  }
   await submit.click();
   try {await expect(submit).toBeHidden({timeout:30000});}
   catch (error) {

@@ -95,10 +95,23 @@ async function planCopies(directory,targets) {
     }
     plans.push({files:names,bytes,deliveries});
   }
-  return {plans,async populate(rows) {
+  return {plans,async fingerprints() {
+    const digests=new Map();
+    for (const [name,{filename,stats}] of shared) {
+      const bytes=await readFile(filename,stats,64*1024**2);
+      digests.set(name,createHash('sha256').update(bytes).digest('hex'));
+    }
+    return plans.map(p=>p.files.map(name=>digests.get(name)));
+  },async populate(rows) {
     for (const [name,{filename,stats,indexes}] of shared) {
       const bytes = await readFile(filename,stats,64*1024**2);
-      for (const index of indexes) await writeFile(rows[index],name,bytes);
+      const digest=createHash('sha256').update(bytes).digest('hex');
+      for (const index of indexes) {
+        const expected=targets[index].digests;
+        if (expected && expected[plans[index].files.indexOf(name)]!==digest)
+          throw Error('计划中的材料已变更。请重新审阅后再批准。');
+        await writeFile(rows[index],name,bytes);
+      }
     }
     for (const [index,item] of plans.entries()) {
       for (const [i,{data}] of item.deliveries.entries()) await writeFile(rows[index],item.files[i],data);
@@ -281,4 +294,4 @@ class ThreadWorkspaces {
   }
 }
 
-module.exports = {ThreadWorkspaces,deliveryPath};
+module.exports = {ThreadWorkspaces,deliveryPath,planCopies,directoryKey};

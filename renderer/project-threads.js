@@ -185,7 +185,7 @@ window.CognixProjectThreads = (() => {
   }
 
   async function submit(chat,{prompt,originalText,harness,harnesses,exclude=[],targetChatId,count=1,direct=false,
-    tasks,modelKeys,split=false,operation,previous,placement,base,merge},onError,reviewProgress) {
+    tasks,modelKeys,split=false,operation,previous,placement,base,merge,approved},onError,reviewProgress) {
     const reject = message => {
       if (onError) onError(message);
       else notice(message,{tone:'error'});
@@ -239,6 +239,7 @@ window.CognixProjectThreads = (() => {
     const link = ({chatId,replyId}) => ({chatId,replyId});
     const group = {replyId:source.replyId,targets:children.map(({chatId,replyId,runId,headId,create,chat}) =>
       ({chatId,replyId,runId,headId,create,harness:chat.harness})),sourceHarness:chat.harness,
+      ...(approved && {approvalId:approved.id}),
       ...(harnesses && new Set(agents).size===count && {distinct:true}),...(split && {split:true}),
       ...(operation && {operation,previous}),...(placement && {placement})};
     // A reviewed command may have been redacted or re-routed. Its old text
@@ -253,6 +254,7 @@ window.CognixProjectThreads = (() => {
         ' · '+[...new Set(agents)].map(id=>provider(id).name).join(' / ')+'\n'+graph.taskText(items[0],english,{summary:true}));
     source.links = graph.combine(plan,children.map(link));
     source.batch = {...(placement && {placement}),...(split && {split:true}),
+      ...(approved && {approved:approved.meta}),
       ...(operation==='retry' && {retryOf:previous}),...(summary && {summaryOf:previous})};
     source.consumeDraft = originalText !== undefined;
     if (placement==='read-only' && chat.harness==='deepseek') source.limit={mode:'deepseek-read-only'};

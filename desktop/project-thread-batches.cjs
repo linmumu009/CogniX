@@ -8,9 +8,10 @@ const same = (a,b) => a?.chatId===b?.chatId && a?.replyId===b?.replyId &&
   (a?.fromReplyId || '')===(b?.fromReplyId || '');
 
 // Persist plain UI metadata, never a path, authority, native session or key.
-function batchInfo(group) {
+function batchInfo(group,plan) {
   const {placement,operation,previous,split} = group;
   return {...(placement && {placement}),...(split && {split:true}),
+    ...(plan && {approved:plan.meta}),
     ...(operation==='summary' && {summaryOf:previous}),...(operation==='retry' && {retryOf:previous})};
 }
 function evidence(row) {
@@ -42,8 +43,8 @@ function planBatch(chats,source,group) {
 function verifyBatch(chats,source,reply,lease) {
   const {threadGroup:group,prior}=lease;
   const targets=lease.reportTargets || group.targets;
-  if (group.operation || group.placement || group.split) {
-    if (!equal(reply?.threadBatch,batchInfo(group))) throw Error(stale);
+  if (group.operation || group.placement || group.split || group.approvalId) {
+    if (!equal(reply?.threadBatch,batchInfo(group,lease.plan))) throw Error(stale);
   } else if (reply?.threadBatch) throw Error(stale);
   if (!Array.isArray(reply?.threadLinks) || reply.threadLinks.length!==targets.length ||
       !reply.threadLinks.every((link,i)=>same(link,targets[i]))) throw Error(stale);

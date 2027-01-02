@@ -160,6 +160,11 @@ function portableTask(message) {
   const prompt=str(task.prompt,32000,'线程任务');
   if (!prompt.trim() || prompt.trimStart().startsWith('/') || message.text.length>32000) fail('线程任务');
   const saved={prompt,english:task.english===true};
+  if (task.stage!=null) {
+    if (!Object.hasOwn(threads.stages,task.stage)) fail('任务阶段');
+    saved.stage=task.stage;
+  }
+  if (task.plannedFiles!=null) str(task.plannedFiles,4096,'拟改文件');
   for (const key of ['role','deliverable']) if (task[key]!=null) saved[key]=str(task[key],32000,'线程分工');
   if (task.material!=null) str(task.material,32000,'任务节选');
   if (task.files!=null) {
@@ -394,6 +399,15 @@ function copyBatches(owner,peers,position,markInterrupted) {
       if (retry) {meta.retryOf=previous;retried.add(previous);}
       else meta.summaryOf=previous;
       markInterrupted(source[i],saved);
+    }
+    const approval=batch?.approved;
+    if (!summary && Array.isArray(approval?.slots) && approval.slots.length===direct.length && direct.length &&
+        Array.isArray(approval.stages) && approval.stages.length===direct.length && approval.stages.every(s=>Object.hasOwn(threads.stages,s)) &&
+        Number.isInteger(approval.revision) && approval.revision>0 && approval.revision<=10000 &&
+        Number.isInteger(approval.total) && approval.total<=4 && [0,5,15,30,60,120].includes(approval.minutes) &&
+        approval.slots.every((n,j)=>Number.isInteger(n) && n>(approval.slots[j-1] || 0) && n<=approval.total)) {
+      const {revision,slots,total,stages,minutes}=approval;
+      meta.approved={revision,slots,total,stages,minutes};
     }
     if (Object.keys(meta).length) saved.threadBatch=meta;
     active.set(saved.id,i);

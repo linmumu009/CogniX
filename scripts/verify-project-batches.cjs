@@ -20,13 +20,27 @@ module.exports=async function({app,win,expect,source,runLog,stateOf,complete,che
   const pending=()=>app.evaluate(()=>globalThis.threadQA.pending.size);
   const wait=async n=>expect.poll(pending,{timeout:10000}).toBe(n);
   const confirm=()=>win.locator('#modal .dialog-actions button').last().click();
+  const approve=async()=>{
+    if (await submit.textContent()!=='审阅计划') return;
+    const before=(await runLog()).length;
+    await submit.click();
+    await expect(win.locator('.thread-plan-review')).toBeVisible();
+    await expect(submit).toContainText('批准并执行');
+    assert.equal((await runLog()).length,before);
+  };
   const send=async()=>{
     await expect(submit).toBeEnabled();
+    await approve();
     await submit.click();
     try {await expect(win.locator('.thread-form')).toBeHidden({timeout:6000});}
     catch(error) {console.error('Form:',await win.locator('#threadSendHelp').textContent());throw error;}
   };
   const announce=async text=>{await input.fill(text);await input.press('Enter');};
+  const assign=async (tasks,include)=>{
+    await win.evaluate(intent=>CognixProjectThreadUI.compose(selected(),undefined,intent),
+      {count:tasks.length,split:true,placement:'copy',tasks,include,distinct:Boolean(include)});
+    await send();
+  };
   const control=async (id,kind,extra={})=>app.evaluate((_,{id,kind,extra})=>{
     const run=globalThis.threadQA.pending.get(id);
     if (kind==='emit') run.emit(extra);
@@ -61,6 +75,7 @@ module.exports=async function({app,win,expect,source,runLog,stateOf,complete,che
   for (const stage of ['probe','workspace']) {
     await announce(command);
     await app.evaluate((_,name)=>{globalThis.threadQA.pauseAt=name;},stage);
+    await approve();
     await submit.click();
     try {
       await expect.poll(()=>app.evaluate(()=>Boolean(globalThis.threadQA.continue))).toBe(true);
@@ -92,6 +107,8 @@ module.exports=async function({app,win,expect,source,runLog,stateOf,complete,che
   assert.equal(new Set(starts.map(r=>r.cwd)).size,3);
   assert.ok(starts.every(r=>r.managed==='1' && !r.external));
   await expect(receipt(group.reply.id).locator('.thread-totals')).toContainText('成功 2');
+  await expect(receipt(group.reply.id).locator('.thread-usage summary')).toContainText('已上报 80 token · 1 次未上报');
+  assert.ok(group.reply.threadRunId && group.reply.threadLaunchedAt);
   await shot('receipt');
   const directory=starts[2].cwd;
   console.log('Reviewed roster, exact per-agent prompts and three independent working directories passed.');
@@ -148,8 +165,7 @@ module.exports=async function({app,win,expect,source,runLog,stateOf,complete,che
   console.log('Wait cancellation left both turns active, exact batch cancellation settled both receipts.');
 
   const failedParent=await source('qwen');
-  await checked('ignored',{count:2,split:true,harnesses:['qwen','codex'],
-    tasks:[{prompt:'keep the success'},{prompt:'[error]'}]});
+  await assign([{prompt:'keep the success'},{prompt:'[error]'}],['qwen','codex']);
   const partial=await complete();
   assert.deepEqual(partial.linked.map(r=>r.status),['done','error']);
   const old=partial.reply.id;
@@ -225,14 +241,71 @@ module.exports=async function({app,win,expect,source,runLog,stateOf,complete,che
   assert.equal((await runLog()).length,beforeStop+1);
   console.log('Sequential launch blocked until durable completion, and cancellation prevented queued launches.');
 
+  // Review two versions, approving only the research owner in the second.
+  await source('codex');
+  const marker='withheld-private-brief';
+  const startPlan=(await runLog()).length;
+  await announce(command);
+  const options=win.locator('.thread-options summary');
+  await options.nth(0).click();
+  await options.nth(1).click();
+  await win.locator('#threadStage').selectOption('write');
+  await win.locator('#threadPlannedFiles').fill('proposal.md');
+  await win.locator('#threadMaterial').fill(marker);
+  await win.locator('#threadStage1').selectOption('research');
+  await win.locator('#threadDeliverable1').fill('列出依据');
+  await win.locator('#threadMinutes').selectOption('15');
+  await approve();
+  const planView=win.locator('.thread-plan-review');
+  await expect(planView).toContainText('计划 v1');
+  await expect(planView).toContainText('proposal.md');
+  assert.deepEqual(await fit(),[]);
+  await shot('review-plan');
+  await win.locator('#threadPlanEdit').click();
+  await win.locator('#threadRun').uncheck();
+  await win.locator('#threadDeliverable1').fill('列出三条依据');
+  await approve();
+  await expect(planView).toContainText('计划 v2');
+  await expect(planView).toContainText('执行范围');
+  await expect(planView).toContainText('#2 验收');
+  await expect(planView).toContainText('跳过 #1');
+  await expect(planView).not.toContainText(marker);
+  await shot('review-selected');
+  assert.equal((await runLog()).length,startPlan);
+  await submit.click();
+  await expect(submit).toBeHidden();
+  const selectedPlan=await complete();
+  assert.equal(selectedPlan.linked.length,1);
+  const approvedRuns=(await runLog()).slice(startPlan);
+  assert.equal(approvedRuns.length,2);
+  assert.equal(approvedRuns[0].harness,'claude');
+  assert.ok(approvedRuns[0].prompt.includes('只做调研') && approvedRuns[0].prompt.includes('列出三条依据'));
+  assert.ok(approvedRuns.every(r=>!r.prompt.includes(marker) && !r.prompt.includes('proposal.md') && !r.prompt.includes('写提纲')));
+  assert.deepEqual(selectedPlan.reply.threadBatch.approved,{total:2,revision:2,slots:[2],minutes:15,stages:['research']});
+  await expect(receipt(selectedPlan.reply.id).locator('.thread-approved')).toContainText('已批准 v2');
+  console.log('Revised plan sent only the approved research step. Writing task and its material stayed local.');
+
   await source('qwen');
   assert.ok(path.relative(profile,directory).split(path.sep)[0]!=='..' && !path.isAbsolute(path.relative(profile,directory)));
   const name='budget.md';
   const file=path.join(directory,name);
   await fs.writeFile(file,'original');
-  await checked('[hold]',{count:2,split:true,placement:'copy',tasks:[
+  const beforeChange=(await runLog()).length;
+  await win.evaluate(name=>CognixProjectThreadUI.compose(selected(),undefined,{count:2,split:true,
+    tasks:[{prompt:'read',files:[name]},{prompt:'prepare'}]}),name);
+  await approve();
+  await fs.writeFile(file,'overwritten');
+  await submit.click();
+  await expect(win.locator('#threadSendHelp')).toContainText('材料已变更');
+  assert.equal((await runLog()).length,beforeChange);
+  await approve();
+  await expect(planView).toContainText('#1 材料文件');
+  await win.keyboard.press('Escape');
+  await fs.writeFile(file,'original');
+  console.log('A modified input required a fresh review. No partial dispatch or silent substitution.');
+  await assign([
     {prompt:'[hold] write first',role:'A',files:[name],material:'brief A',deliverable:'give a first draft'},
-    {prompt:'[hold] write second',role:'B',files:[name],material:'brief B'}]});
+    {prompt:'[hold] write second',role:'B',files:[name],material:'brief B'}]);
   await wait(2);
   const writers=(await runLog()).slice(-2).sort((a,b)=>a.prompt.includes('first') ? -1 : 1);
   for (const [i,w] of writers.entries()) {
@@ -374,7 +447,7 @@ module.exports=async function({app,win,expect,source,runLog,stateOf,complete,che
       await source('codex');
       const tasks=harnesses.map(id=>({prompt:'prompt-'+id,role:'role-'+id,
         deliverable:'result-'+id,material:'private-'+id}));
-      await checked('',{count:4,split:true,placement:'copy',harnesses,tasks});
+      await assign(tasks,harnesses);
       const status=await complete();
       assert.equal(status.linked.length,4);
       const launches=(await runLog()).slice(start);

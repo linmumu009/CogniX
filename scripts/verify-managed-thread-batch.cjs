@@ -112,6 +112,10 @@ async function checkBatch(builds) {
     assert.deepEqual(count(),[2,1,1,0]);
     await input.press('Enter');
     await win.locator('.thread-form button[type=submit]').click();
+    await expect(win.locator('.thread-plan-review')).toContainText('写提纲');
+    await expect(win.locator('.thread-plan-review')).toContainText('核对数据');
+    assert.deepEqual(count(),[2,1,1,0]);
+    await win.locator('.thread-form button[type=submit]').click();
     await expect.poll(async()=>{
       const row=await readDesktop(win);
       return row.linked.length===2 && row.status==='done';

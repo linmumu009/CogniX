@@ -23,6 +23,7 @@ const {checkThreadStart,projectThreadRun} = require('./project-threads.cjs');
 const {cancelBatch,waitForPredecessors} = require('./project-thread-batches.cjs');
 const {ThreadWorkspaces} = require('./project-thread-workspaces.cjs');
 const {placement} = require('./project-thread-placement.cjs');
+const threadPlan = require('./project-thread-plan.cjs');
 const {cleanupQwenRunSettings} = require('./qwen-media-turn.cjs');
 const {bridgePaths, checkHarnessUpdate, installHarness, listHarnesses, openHarnessLogin, prepareImageDirectory, validateRun, launchTurn, withHarnessInUse, readCodexModelSettings} = require('./bridge.cjs');
 const {clearCodexModelCache} = require('./codex-models.cjs');
@@ -688,6 +689,7 @@ function installHandlers() {
     if (windows.exiting) throw new Error('CogniX 正在退出。');
     if (!privacy.prefs.historyEnabled) throw new Error('已关闭聊天历史，请使用临时聊天。');
     for (const run of runs.values()) if (run.chatId === request.chatId) run.prediction?.cancel();
+    let approved;
     if (request.threadGroup) {
       if (!privacy.prefs.internalThreads) throw new Error('项目线程协作已关闭。');
       const paths=bridge();
@@ -701,6 +703,7 @@ function installHandlers() {
       if (request.threadGroup.targets.length>1 && !request.threadGroup.placement)
         throw new Error('请先选择每个线程的工作目录或逐个执行。');
       const {chats}=await shared.read();
+      approved=await threadPlan.take({entry,projects,workspace},chats.find(c=>c.id===request.chatId),request.threadGroup,items);
       const prior=[request.chatId,...request.threadGroup.targets.filter(t=>!t.create).map(t=>t.chatId)];
       for (const id of prior) {
         const chat=chats.find(c=>c.id===id);
@@ -709,7 +712,7 @@ function installHandlers() {
       if (!privacy.prefs.internalThreads) throw new Error('项目线程协作已关闭。');
       if (!privacy.prefs.historyEnabled || entry.win.isDestroyed() || windows.exiting) throw new Error('线程请求已失效。');
     }
-    return shared.reserve(request,entry.id);
+    return shared.reserve(request,entry.id,approved);
   });
   handle('run:queue', request => {
     if (windows.exiting) throw new Error('CogniX 正在退出。');
@@ -1019,11 +1022,13 @@ function installHandlers() {
     const requireLease = () => {
       if (!lease || shared.leases.get(request.chatId) !== lease) throw new Error('此请求的生成权限已失效。');
     };
+    let planExpired=false;
     const emit = event => {
       if (event.type === 'session' && request.forkFrom) {
         const lease = shared.leases.get(request.chatId);
         if (lease?.runId === request.runId) delete lease.forkSource;
       }
+      if (planExpired && event.type==='cancelled') event={...event,message:shellText('达到计划时限，已停止。','Stopped at the plan time limit.')};
       forwardRunEvent(owner,'run:event',{...event,runId:request.runId});
     };
     const notify = async reason => {
@@ -1281,6 +1286,7 @@ function installHandlers() {
       outputs.watch();
       try {
         await scheduleHost.authorize(entry.id,request);
+        if (lease.approvedDirectory) await threadPlan.verifyDirectory(lease,chat,cwd);
         if (threadReport || lease.threadSource) await shared.read(); // Drain earlier changes from other windows.
         if (cancelled || windows.exiting) {
           outputs.stopWatching();
@@ -1339,7 +1345,14 @@ function installHandlers() {
       const turn = await starting;
       await turn?.stop();
     }});
+    const clearDeadline=threadPlan.limitRun(lease,()=>{
+      if (shared.leases.get(request.chatId)!==lease || cancelled) return;
+      planExpired=true;
+      shared.requestCancel(request.runId);
+      void runs.get(request.runId)?.stop().catch(()=>{});
+    });
     const retire = () => {
+      clearDeadline();
       waiting.abort();
       runs.delete(request.runId);
       void windows.retireHidden(entry);

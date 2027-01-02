@@ -3,7 +3,8 @@
 const path = require('node:path');
 const graph = require('../renderer/project-thread-state.js');
 const {listDeliveries,readDelivery,verifyDelivery} = require('./artifact-delivery.cjs');
-const {deliveryPath} = require('./project-thread-workspaces.cjs');
+const {deliveryPath,directoryKey} = require('./project-thread-workspaces.cjs');
+const plan = require('./project-thread-plan.cjs');
 const {isDeepStrictEqual:equal} = require('node:util');
 
 const changed = '项目、材料或任务已变化，未向智能体发送。请重新确认。';
@@ -68,6 +69,10 @@ async function prepare(ctx,input) {
   let ids;
   try {
     const directory=await original(ctx,chat);
+    if (lease.plan) {
+      plan.verifyInput(lease.plan,directory,input,targets);
+      if (lease.plan.identity!==await directoryKey(directory)) throw Error(changed);
+    }
     if (input.merge) {
       const {items,replyId}=input.merge;
       if (mode!=='copy' || targets.length!==1 || targets[0].files.length || !Array.isArray(items) ||
@@ -155,6 +160,7 @@ async function placement(ctx,action,input) {
     });
   }
   if (!ctx.privacy.prefs.internalThreads || chat.archived) throw Error(changed);
+  if (action==='plan') return plan.preview(ctx,chat,input.plan);
   if (action==='prepare') return prepare(ctx,input);
   if (action==='deliveries') return deliveries(ctx,input);
   const directory=await original(ctx,chat);

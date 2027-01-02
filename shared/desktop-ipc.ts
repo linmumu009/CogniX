@@ -129,7 +129,7 @@ const runRequest = shape({...runFields,...contextFields,chatId:id,sessionId:opti
   browserTool:optional(shape({tabId:id,grantId:id,origin:nonblank(2048)})),browserToolRegistered:optional(bool),
   researchMode:optional(oneOf('live','disabled')),resetReasoningEffort:optional(bool),previousUsage:optional(tokenCounts)});
 const temporaryRequest = shape({...runFields,providerId:nonblank(256),model:nonblank(256)});
-const threadGroup = shape({replyId:id,sourceHarness:optional(harness),distinct:optional(bool),
+const threadGroup = shape({replyId:id,sourceHarness:optional(harness),distinct:optional(bool),approvalId:optional(id),
   operation:optional(oneOf('summary','retry')),previous:optional(id),split:optional(bool),
   placement:optional(oneOf('copy','git','serial','read-only')),targets:list(shape({
   chatId:id,runId:id,replyId:id,headId:nullable(id),create:bool,harness:optional(harness),

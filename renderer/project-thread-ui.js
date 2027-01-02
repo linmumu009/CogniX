@@ -143,7 +143,8 @@ window.CognixProjectThreadUI = (() => {
           cancel.focus();
           return;
         }
-        compose(current,route?.value,follow ? {...intent,prompt:prompt.value} : editor.reviewOptions());
+        compose(current,route?.value,follow ? {...intent,prompt:prompt.value} :
+          {...editor.reviewOptions(),priorPlan:planner?.previous});
       });
       review.hidden=true;
       const manage=button(t('智能体管理','Manage agents'),'dialog-btn',()=>CognixPreferences.open(null,{page:'agents'}));
@@ -163,6 +164,7 @@ window.CognixProjectThreadUI = (() => {
         prompt.dataset.modalFocus='';
         prompt.setAttribute('aria-describedby','threadSendHelp');
       } else editor=CognixThreadEditor.create({chat,choices,intent,fields,refresh});
+      const planner=!follow && CognixThreadPlan.create({fields,actions,submit,refresh,previous:intent.priorPlan});
       function read() {
         if (!follow) return editor.read();
         const chosen=choices.find(item=>item.id===route.value);
@@ -179,6 +181,7 @@ window.CognixProjectThreadUI = (() => {
       function refresh() {
         if (busy || !review.hidden) return;
         const row=read();
+        if (planner) planner.sync(row);
         manage.hidden=!row.manage;
         submit.disabled=busy || row.disabled;
         help.classList.toggle('thread-warning',Boolean(row.issue || row.caution));
@@ -199,7 +202,8 @@ window.CognixProjectThreadUI = (() => {
         event.preventDefault();
         refresh();
         if (submit.disabled || busy || !review.hidden) return;
-        const {settings,ids,models}=read();
+        const data=read();
+        const {settings,ids,models}=data;
         const current=selected();
         const valid=current?.id===sourceId && core().available(current) && !activeIn(sourceId) &&
           core().snapshot(current)===snapshot && projectFor(current)?.name===projectName && location(current)===originalLocation;
@@ -212,6 +216,7 @@ window.CognixProjectThreadUI = (() => {
         }) || models?.some((v,i)=>v && !updated.find(c=>c.id===(ids[i] || ids[0]))?.variants?.some(next=>
           next.key===v.key && next.snapshot===v.snapshot && next.model===v.model && next.mode===v.mode && !next.disabled));
         if (stale) {
+          if (planner) planner.edit();
           submit.hidden=submit.disabled=true;
           review.hidden=false;
           help.classList.add('thread-warning');
@@ -240,6 +245,11 @@ window.CognixProjectThreadUI = (() => {
         help.classList.remove('thread-warning');
         help.textContent=t('正在核对任务和模型…','Checking tasks and models…');
         try {
+          if (data.planner && !planner.active) {
+            await planner.preview(current,data,()=>open() && selected()?.id===sourceId);
+            return;
+          }
+          if (planner?.active) settings.approved=planner.grant(current,data);
           const ok=await core().submit(current,{...settings,originalText:intent.originalText},message=>{problem=message;},progress);
           if (ok && open()) closeModal();
           if (!ok && !problem && (committing || open())) problem=t('未能确认保存，请先在项目中查看。','Could not confirm the save. Check the project before retrying.');
@@ -249,6 +259,7 @@ window.CognixProjectThreadUI = (() => {
           form.removeAttribute('aria-busy');
           cancel.textContent=t('取消','Cancel');
           for (const control of controls) control.disabled=false;
+          if (problem && planner) planner.edit();
           refresh();
           if (problem) {
             help.textContent=problem;
@@ -384,7 +395,8 @@ window.CognixProjectThreadUI = (() => {
     controls ||= controlsFor(chat);
     const actions=CognixThreadActions.controls(chat,message,links,controls.busy);
     const usage=CognixThreadUsage.task(state.chats,chat,message,readable);
-    paint(host,[controls.id,controls.busy,message.status,message.threadWaitTimedOut,links,links.map(controls.follow),actions,usage],() => {
+    const approved=message.threadBatch?.approved;
+    paint(host,[controls.id,controls.busy,message.status,message.threadWaitTimedOut,links,links.map(controls.follow),actions,usage,approved],() => {
       host.setAttribute('aria-label',t('关联对话','Linked chats'));
       const header = button('','thread-panel-link',() => open());
       header.append(CognixIcon('layers'),element('span','',t('关联对话','Linked chats')),CognixIcon('chevron-right'));
@@ -397,7 +409,7 @@ window.CognixProjectThreadUI = (() => {
       }
       header.setAttribute('aria-controls','workspaceDialog');
       const [totals,commands]=CognixThreadActions.bar(chat,message,actions,action);
-      return [action(header,'panel'),totals,...links.map(link => result(controls,link)),
+      return [action(header,'panel'),...CognixThreadPlan.receipt(approved),totals,...links.map(link => result(controls,link)),
         ...CognixThreadUsageUI.render(usage,message.id,action),commands];
     });
   }

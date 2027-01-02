@@ -85,13 +85,14 @@ window.CognixThreadActions = (() => {
       // merge's inputs/1/name can refer to a different file in the project.
       // Ask for new files rather than following an old path in a new folder.
       if (!task) return {prompt:row.question.text};
-      const {prompt,role,deliverable,material}=task;
-      return {prompt,role,deliverable,material};
+      const {prompt,role,deliverable,material,stage,plannedFiles}=task;
+      return {prompt,role,deliverable,material,stage,plannedFiles};
     });
     const placement=reply.threadBatch?.placement;
     // A failed follow-up is never resent to the existing session. On a
     // retry the user explicitly reviews context and grants fresh inputs.
     ui().compose(chat,undefined,{operation:'retry',previous:reply.id,include,count:tasks.length,tasks,modelKeys,
+      requirePlan:Boolean(reply.threadBatch?.approved),minutes:reply.threadBatch?.approved?.minutes,
       split:tasks.length>1,placement:placement==='git' || placement==='read-only' ? placement : 'copy',
       needsFiles:plan.replace.map(graph.needsFiles),
       base:plan.replace[0].chat.threadWorkspace?.base});

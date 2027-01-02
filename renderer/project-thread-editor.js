@@ -71,7 +71,15 @@ window.CognixThreadEditor = (() => {
     const check=element('input');
     check.type='checkbox';
     caution.append(check,element('span','',t('我已核对每个线程的任务、模型和工作目录','I have checked the tasks, models and folders')));
-    fields.append(hint,board,scope,caution);
+    const enable=element('input'),planToggle=element('label','thread-plan-toggle');
+    enable.type='checkbox';enable.id='threadPlanEnabled';
+    enable.checked=Boolean(intent.planReview);
+    planToggle.append(enable,element('span','',t('发送前审阅计划','Review plan before sending')));
+    const limit=field(scope,t('计划时限','Plan time limit'),'threadMinutes');
+    for (const value of [0,5,15,30,60,120])
+      limit.add(new Option(value ? t('{n} 分钟','{n} minutes',{n:value}) : t('不限时','No time limit'),String(value)));
+    limit.value=String(intent.minutes || 0);
+    fields.append(hint,board,scope,planToggle,caution);
 
     let split=Boolean(intent.split || retry && n()>1);
     let review=Boolean(retry || intent.unresolvedTasks || chat.threadWorkspace);
@@ -79,6 +87,7 @@ window.CognixThreadEditor = (() => {
     const rows=[];
     const countVisible=()=>Math.max(n(),1);
     const separate=()=>split && n()>1;
+    const planning=()=>!merge && (separate() || enable.checked || intent.requirePlan);
     const different=()=>n()>1 && (distinct.checked || retry);
     const visible=()=>rows.slice(0,countVisible());
     const selectRows=()=>different() ? visible() : [rows[0]];
@@ -142,7 +151,11 @@ window.CognixThreadEditor = (() => {
       const header=element('div','thread-row-heading');
       const mark=element('span','thread-agent-mark');
       const title=element('strong','',t('线程 {n}','Thread {n}',{n:index+1}));
-      header.append(title,mark);
+      const run=element('input'),pick=element('label','thread-plan-toggle');
+      run.type='checkbox';run.id='threadRun'+key;
+      run.checked=intent.selectedSlots?.includes(index+1) ?? true;
+      pick.append(run,element('span','',t('本次执行','Include now')));
+      header.append(title,mark,pick);
       const selectors=element('div','thread-selectors');
       const route=field(selectors,t('智能体','Agent'),'threadRoute'+key);
       const model=field(selectors,t('模型','Model'),'threadModel'+key);
@@ -167,6 +180,13 @@ window.CognixThreadEditor = (() => {
       const extra=element('details','thread-options');
       const toggle=element('summary','',t('角色、交付要求和参考文字','Role, deliverable and reference text'));
       const optional=element('div','thread-brief');
+      const stage=field(optional,t('阶段','Stage'),'threadStage'+key);
+      for (const [value,labels] of Object.entries(graph.stages)) stage.add(new Option(t(...labels),value));
+      stage.value=task.stage || 'task';
+      const plannedFiles=field(optional,t('拟改文件','Proposed edits'),'threadPlannedFiles'+key,'input');
+      plannedFiles.value=task.plannedFiles || '';
+      plannedFiles.maxLength=4096;
+      plannedFiles.placeholder=t('可选，按项目相对路径填写','Optional project paths');
       const role=field(optional,t('角色','Role'),'threadRole'+key,'input');
       role.value=task.role || '';
       role.maxLength=100;
@@ -176,7 +196,7 @@ window.CognixThreadEditor = (() => {
       material.rows=2;
       material.value=task.material || '';
       extra.append(toggle,optional);
-      extra.open=Boolean(role.value || deliverable.value || material.value);
+      extra.open=Boolean(role.value || deliverable.value || material.value || plannedFiles.value || task.stage);
       const filesBox=element('div','thread-file-list');
       const add=button(t('选择项目材料','Select project files'),'thread-new',async()=>{
         if (waiting) return;
@@ -195,6 +215,7 @@ window.CognixThreadEditor = (() => {
       taskBox.append(extra,filesBox,add);
       container.append(header,selectors,taskBox);
       const row={index,container,header,mark,selectors,route,model,taskBox,prompt,role,material,deliverable,add,filesBox,
+        run,pick,stage,plannedFiles,toggle,
         files:[...(task.files || [])]};
       route.onchange=()=>{
         if (separate()) reconfirm();
@@ -277,6 +298,8 @@ window.CognixThreadEditor = (() => {
       const multi=n()>1;
       layout.hidden=!multi || locked;
       mode.hidden=!multi || locked;
+      planToggle.hidden=Boolean(merge || separate() || intent.requirePlan);
+      limit.parentElement.hidden=!planning();
       heading.hidden=locked;
       same.setAttribute('aria-pressed',String(!separate()));
       divide.setAttribute('aria-pressed',String(separate()));
@@ -289,6 +312,10 @@ window.CognixThreadEditor = (() => {
       }
       for (const row of visible()) {
         const second=row.index>0;
+        row.pick.hidden=!separate() || locked;
+        row.stage.parentElement.hidden=row.plannedFiles.parentElement.hidden=!planning();
+        row.toggle.textContent=planning() ? t('阶段、拟改文件、验收与材料','Stage, edits, acceptance and inputs') :
+          t('角色、交付要求和参考文字','Role, deliverable and reference text');
         row.header.hidden=!multi || !different() && !separate();
         row.selectors.hidden=second && !different() && !separate();
         row.route.parentElement.hidden=second && !different();
@@ -305,27 +332,34 @@ window.CognixThreadEditor = (() => {
       placement();
     }
     count.onchange=distinct.onchange=()=>{if (split) reconfirm();render();};
+    enable.onchange=()=>{check.checked=false;render();};
     render();
 
     function task(row) {
       const value={prompt:row.prompt.value};
       for (const key of ['role','material','deliverable']) if (row[key].value.trim()) value[key]=row[key].value.trim();
+      if (planning() && row.stage.value!=='task') value.stage=row.stage.value;
+      if (planning() && row.plannedFiles.value.trim()) value.plannedFiles=row.plannedFiles.value.trim();
       if (row.files.length) value.files=row.files.slice();
       return value;
     }
     function read() {
-      const ids=selectRows().map(r=>r.route.value);
-      const tasks=visible().map(r=>task(separate() ? r : rows[0]));
-      const models=visible().map(modelFor);
-      const reselect=visible().find(r=>r.needsModel && (!r.index || separate() || different()));
-      const missing=visible().some((row,i)=>!target(row) || target(row).disabled ||
+      const selectedRows=visible().filter(r=>!separate() || locked || r.run.checked);
+      const ids=(different() ? selectedRows : [rows[0]]).map(r=>r.route.value);
+      const tasks=selectedRows.map(r=>task(separate() ? r : rows[0]));
+      const models=selectedRows.map(modelFor);
+      const reselect=selectedRows.find(r=>r.needsModel && (!r.index || separate() || different()));
+      const missing=selectedRows.some((row,i)=>!target(row) || target(row).disabled ||
         target(row).variants && (!models[i] || models[i].disabled));
-      const shortage=different() && !retry && plan.available<n();
+      const shortage=different() && !retry && plan.available<selectedRows.length;
       const repeated=different() && !retry && new Set(ids).size!==ids.length;
       const invalid=tasks.some(a=>!a.prompt.trim());
       const mode=place.value;
       let issue;
       if (!n()) issue=t('每次可新建 1 至 4 个线程，请选择数量。','Choose between one and four new threads.');
+      else if (!selectedRows.length) issue=t('请至少选择一个本次执行的阶段。','Select at least one stage to run.');
+      else if (tasks.some(a=>a.stage==='research' && a.plannedFiles))
+        issue=t('调研阶段不能安排文件写入。请清空拟改文件或更换阶段。','Remove proposed edits from research or choose another stage.');
       else if (shortage) issue=t('当前仅有 {n} 个符合条件的智能体。请减少线程数或检查安装和模型配置。','Only {n} eligible agents. Reduce the count or check installations and models.',{n:plan.available});
       else if (repeated) issue=t('请为每个线程选择不同的智能体。','Choose a different agent for each thread.');
       else if (intent.unresolved && !ids[0]) issue=t('无法确定智能体名称或数量，请核对每个目标和首条消息。','Check the agent names, count and first message.');
@@ -340,26 +374,28 @@ window.CognixThreadEditor = (() => {
         issue=t('重试前请重新选择项目材料。','Select the required project files again before retrying.');
       else if (tasks.some(a=>a.files?.length>64)) issue=t('每个线程最多选择 64 个文件。','Choose at most 64 files per thread.');
       else if (mode==='git' && (reading || !base.value)) issue=details.textContent;
-      else if (n()>1 && mode!=='serial' && models.some(v=>v && !v.mode))
+      else if (selectedRows.length>1 && mode!=='serial' && models.some(v=>v && !v.mode))
         issue=t('当前版本无法核验权限模式，请选择逐个执行或取消。','The permission mode cannot be verified. Choose sequential execution or cancel.');
       else if (separate() && invalid) issue=t('请逐条填写要分配的任务。','Enter a task for each thread.');
       const message=(n()>1 ? (separate() ? t('各线程只收到各自的任务。','Each thread receives only its own task. ') :
         t('向 {n} 个独立线程发送同一条消息。','Send the same message to {n} threads. ',{n:n()})) :
         t('只发送上面的消息和所选材料，不附带原对话。','Only the message and selected materials will be sent. '))+
         t('各线程分别消耗模型额度，原对话的智能体会汇总本次问答。','Each thread uses model quota. The original agent will summarize these exchanges.');
-      const settings={harness:ids[0],count:n(),prompt:tasks[0].prompt,
+      const settings={harness:ids[0],count:selectedRows.length,prompt:tasks[0]?.prompt,
         ...(ids.length>1 && {harnesses:ids}),...(intent.exclude?.length && {exclude:intent.exclude}),
-        ...(separate() && {split:true}),...(separate() || Object.keys(tasks[0]).length>1 ? {tasks} : {}),
+        ...(separate() && {split:true}),...(planning() || separate() || Object.keys(tasks[0]).length>1 ? {tasks} : {}),
         ...(models.every(Boolean) && {modelKeys:models.map(v=>v.key)}),
         ...(mode && {placement:mode}),...(mode==='git' && {base:base.value}),...(merge && {merge}),
         ...(retry && {operation:'retry',previous:intent.previous})};
-      return {settings,ids,models,manage:missing || shortage,issue,message,
+      const planner=planning() ? {slots:selectedRows.map(r=>r.index+1),total:n(),minutes:Number(limit.value)} : null;
+      return {settings,ids,models,planner,manage:missing || shortage,issue,message,
         disabled:Boolean(issue || invalid || waiting || !caution.hidden && !check.checked)};
     }
     function reviewOptions() {
-      const {settings,ids,models}=read();
-      return {...intent,...settings,include:ids,distinct:distinct.checked,split:separate(),unresolved:false,
-        modelKeys:models.map(v=>v?.key ?? ''),tasks:taskRows().map(task),reviewed:true,placement:place.value};
+      const {settings,planner}=read();
+      return {...intent,...settings,count:n(),include:selectRows().map(r=>r.route.value),distinct:distinct.checked,split:separate(),unresolved:false,
+        selectedSlots:planner?.slots,planReview:enable.checked,minutes:Number(limit.value),
+        modelKeys:visible().map(r=>modelFor(r)?.key ?? ''),tasks:taskRows().map(task),reviewed:true,placement:place.value};
     }
     return {read,reviewOptions};
   }

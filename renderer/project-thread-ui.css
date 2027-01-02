@@ -167,6 +167,25 @@
 .thread-assignment {margin-inline-start:auto;font-size:var(--type-caption)}
 .thread-row-heading {font-size:var(--type-caption);color:var(--muted)}
 .thread-row-heading strong {font-weight:550}
+.thread-plan-toggle {display:flex;align-items:center;gap:6px;font-size:var(--type-caption);cursor:pointer}
+.thread-row-heading .thread-plan-toggle {margin-inline-start:auto;flex:none}
+.thread-row-heading {flex-wrap:wrap}
+.thread-plan-review {font-size:var(--type-control);line-height:1.5;overflow-wrap:anywhere;user-select:text;gap:6px}
+.thread-plan-review h3 {margin:0 0 6px;font-size:var(--type-control);font-weight:600}
+.thread-plan-review h3:focus {outline:none}
+.thread-plan-card {border-top:1px solid var(--line);padding:10px 0 4px;display:grid;gap:6px;grid-template-columns:minmax(0,1fr)}
+.thread-plan-owner {display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:var(--type-caption)}
+.thread-plan-owner .provider-mark {width:var(--menu-icon);height:var(--menu-icon)}
+.thread-plan-owner strong {font-weight:560}
+.thread-plan-owner > :last-child {color:var(--muted);min-width:0}
+.thread-plan-text {white-space:pre-wrap;max-height:10em;overflow:auto}
+.thread-plan-line {display:grid;grid-template-columns:minmax(0,min(25%,6em)) minmax(0,1fr);gap:6px;
+  white-space:pre-wrap;font-size:var(--type-caption)}
+.thread-plan-line > :first-child,.thread-plan-exact {color:var(--muted)}
+.thread-plan-exact {font-size:var(--type-caption)}
+.thread-plan-exact summary {cursor:pointer}
+.thread-plan-exact .thread-plan-text {color:var(--ink);background:var(--work-quiet);padding:8px;margin-top:4px;border-radius:var(--control-radius)}
+.thread-approved {padding:0 var(--menu-pad-x) 5px;font-size:var(--type-caption);color:var(--muted);overflow-wrap:anywhere}
 .thread-agent-mark .provider-mark {width:16px;height:16px}
 .thread-card + .thread-card {border-top:1px solid var(--line);padding-top:12px}
 .thread-selectors:has(> :nth-child(2):not([hidden])):not(:has(> :first-child[hidden])) {grid-template-columns:minmax(0,2fr) minmax(0,3fr)}

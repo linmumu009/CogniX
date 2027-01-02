@@ -99,9 +99,20 @@ const CognixProjectThreadState = (() => {
     const task=row.question?.threadTask;
     return Boolean(task?.files?.length || task?.needsFiles===true);
   }
+  const stages={
+    task:['执行任务','Task'],research:['调研','Research'],write:['撰写或修改','Write or edit'],check:['核对','Review'],
+  };
   function taskText(task,english=false,{summary=false}={}) {
     const {prompt,role,deliverable,material,files}=task;
     const parts=[prompt];
+    if (task.stage && task.stage!=='task' && Object.hasOwn(stages,task.stage)) {
+      parts.push((english ? 'Stage' : '阶段')+'\n'+stages[task.stage][Number(english)]);
+      if (task.stage==='research') parts.push(english ?
+        'Research only. Return your findings in the reply. Do not write files or send materials to others.' :
+        '只做调研，在回复里提供结果。不要写入文件或向他人发送材料。');
+    }
+    if (!summary && task.plannedFiles) parts.push((english ?
+      'Proposed files only. This is not permission to write.' : '拟改文件，仍需遵守写入权限')+'\n'+task.plannedFiles);
     if (role) parts.push((english ? 'Role' : '角色')+'\n'+role);
     if (deliverable) parts.push((english ? 'Deliverable and acceptance criteria' : '交付与验收要求')+'\n'+deliverable);
     if (!summary && files?.length) parts.push((english ? 'Files in this workspace' : '本工作区内的材料')+'\n'+JSON.stringify(files));
@@ -159,7 +170,7 @@ const CognixProjectThreadState = (() => {
     return path.findLast(m => m.role === 'user' && m.threadSource) === rows[0].question &&
       path.includes(rows[0].reply);
   }
-  return {valid,related,matches,describe,origin,returnLink,statusOf,canFollow,active,failed,counts,recovery,combine,taskText,readOnlyThread,needsFiles};
+  return {valid,related,matches,describe,origin,returnLink,statusOf,canFollow,active,failed,counts,recovery,combine,taskText,readOnlyThread,needsFiles,stages};
 })();
 
 if (typeof module !== 'undefined') module.exports = CognixProjectThreadState;

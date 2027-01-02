@@ -246,7 +246,7 @@ test('project dispatch rechecks its lease and visibility before launching and cl
       if (phase==='authorization') removing=shared.commit({edits:[{id:'one',remove:true}]},{source:2});
     }
     vm.runInNewContext(handler,{
-      shared,projectThreadRun,checkThreadStart,AbortController,runs,
+      shared,projectThreadRun,checkThreadStart,AbortController,runs,threadPlan:require('./project-thread-plan.cjs'),
       externalIntent:require('./agent-boundary.cjs').externalIntent,threadIntent:require('../renderer/project-thread-intent.js'),
       withWindow:(_,fn)=>{dispatch=fn;},validateRun:require('./bridge.cjs').validateRun,extensions:{checkStart:none},profileKey:none,
       scheduleHost:{validateRequest:none,authorize},

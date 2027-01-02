@@ -4,6 +4,7 @@ const {valid,describe,canFollow,taskText,readOnlyThread} = require('../renderer/
 const {planBatch,verifyBatch,verifyReused} = require('./project-thread-batches.cjs');
 const {isDeepStrictEqual:equal} = require('node:util');
 const {redact,estimate,budget} = require('../renderer/context-handoff.js');
+const approvalPlan = require('./project-thread-plan.cjs');
 
 const unavailable = '项目、对话或关联任务已变化，请检查后重试。';
 const closed = new Set(['done','cancelled','interrupted','error','missing','unknown']);
@@ -19,7 +20,10 @@ const onRoute = (chat,reply) => chat.harness === reply.harness &&
 
 // Reserve the entire group in SharedConversations.enqueue. In particular, a
 // conflict on the last target leaves no lease and no orphaned conversation.
-function reserveThreads(shared,source,runId,group,owner) {
+function reserveThreads(shared,source,runId,group,owner,approved) {
+  if (group.approvalId!==approved?.id || approved && (approved.chatId!==source?.id || approved.headId!==source.headId))
+    throw new Error(unavailable);
+  const approvedDirectory=approved && {directory:approved.directory,identity:approved.identity};
   const {chats} = shared.current;
   const {targets,replyId} = group;
   if (group.sourceHarness && group.sourceHarness!==source.harness) throw new Error(unavailable);
@@ -45,12 +49,13 @@ function reserveThreads(shared,source,runId,group,owner) {
     }
     const parent = chat?.messages.find(m => m.id === item.headId);
     leases.push([item.chatId,{owner,runId:item.runId,headId:item.headId,
+      ...(approved && {approvedStep:approved.rows[leases.length],approvedDirectory}),
       threadSource:{chatId:source.id,replyId},targetReplyId:item.replyId,
       ...(group.placement==='serial' && leases.length && {after:targets.slice(0,leases.length)}),
       ...(parent?.sessionId && {nativeSession:parent.sessionId,nativeParent:parent})}]);
   }
   for (const [id,lease] of leases) shared.leases.set(id,lease);
-  return plan;
+  return approved ? {...plan,plan:approved,approvedStep:approved.source,approvedDirectory} : plan;
 }
 
 function verifyThreadWrite(chats,source,lease) {
@@ -64,6 +69,8 @@ function verifyThreadWrite(chats,source,lease) {
       !onRoute(source,reply) || source.archived || source.headId !== replyId || rows.length !== targets.length)
     throw new Error(unavailable);
   verifyBatch(chats,source,reply,lease);
+  approvalPlan.verifyStep(lease.approvedStep,source,question,reply);
+  let step=0;
   if ((readOnlyThread(source,chats) || placement==='read-only' && source.harness==='deepseek') &&
       reply.runApprovalMode!=='deepseek-read-only') throw new Error(unavailable);
   for (const [i,target] of targets.entries()) {
@@ -73,6 +80,10 @@ function verifyThreadWrite(chats,source,lease) {
     if (target.create && (!equal(row.chat?.threadWorkspace,binding) ||
         (['copy','git'].includes(placement) && binding?.mode!==placement))) throw new Error(unavailable);
     const task=row.question?.threadTask;
+    if (lease.plan) {
+      if (!row.chat || !row.reply) throw Error(unavailable);
+      approvalPlan.verifyStep(lease.plan.rows[step++],row.chat,row.question,row.reply);
+    } else if (task?.stage || task?.plannedFiles) throw Error(unavailable);
     if (task && (typeof task.prompt!=='string' || !task.prompt.trim() || task.prompt.trimStart().startsWith('/') ||
         ['role','deliverable','material'].some(key=>task[key]!=null && typeof task[key]!=='string') ||
         taskText(task,task.english===true)!==row.question.text) ||
@@ -94,6 +105,7 @@ function verifyThreadWrite(chats,source,lease) {
 // arguments. No paths, credentials, model configuration or run ids go to tools.
 function checkThreadStart(chat,lease,request,replyId) {
   if (!lease?.threadGroup && !lease?.threadSource) return;
+  approvalPlan.checkDeadline(lease);
   const reply = chat?.messages.find(m => m.id === replyId && m.pendingRunId === lease.runId && m.status === 'pending');
   const question = reply && chat.messages.find(m => m.id === reply.parentId && m.role === 'user');
   if (!lease.committed || !valid(chat) || chat.archived || !replyId || chat.headId !== replyId ||
@@ -110,6 +122,9 @@ function checkThreadStart(chat,lease,request,replyId) {
         !same(lease.threadSource,question.threadSource) ||
         (lease.headId === null ? request.prompt !== question.text : !request.prompt.endsWith(question.text)))) ||
       (lease.threadGroup && lease.threadGroup.replyId !== replyId)) throw new Error(unavailable);
+  approvalPlan.verifyStep(lease.approvedStep,chat,question,reply);
+  if (lease.approvedStep?.version && request.approvalMode && request.approvalVersion!==lease.approvedStep.version)
+    throw new Error(unavailable);
 }
 
 const prefix = (text,n) => text.slice(0,n).replace(/[\uD800-\uDBFF]$/,'');

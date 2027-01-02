@@ -228,10 +228,14 @@ class SharedConversations {
       for (const lease of groups) {
         delete lease.verifyDeliveries;
         lease.committed = true;
+        if (lease.plan?.meta.minutes) lease.deadline=Date.now()+lease.plan.meta.minutes*60_000;
         lease.commitSpaces?.();
         for (const target of lease.threadGroup.targets) {
           const child = this.leases.get(target.chatId);
-          if (child?.runId === target.runId) child.committed = true;
+          if (child?.runId === target.runId) {
+            child.committed = true;
+            if (lease.deadline) child.deadline=lease.deadline;
+          }
         }
       }
       this.refreshIndex = groups.size > 0;
@@ -406,7 +410,7 @@ class SharedConversations {
     if (failure) throw failure;
   }
 
-  reserve({runId,chatId,headId,queueId,queueText,replay,threadGroup},owner) {
+  reserve({runId,chatId,headId,queueId,queueText,replay,threadGroup},owner,approved) {
     return this.enqueue(() => {
       if (![runId,chatId].every(id => typeof id === 'string' && /^[\w:-]{1,200}$/.test(id))) throw new Error('对话标识无效。');
       if (this.leases.has(chatId) || [...this.leases.values()].some(lease => lease.runId === runId || lease.forkSource === chatId))
@@ -428,7 +432,7 @@ class SharedConversations {
       let batch;
       if (threadGroup) {
         if (replay || queueId) throw new Error('此轮无法同时重放或消费队列。');
-        batch=reserveThreads(this,chat,runId,threadGroup,owner);
+        batch=reserveThreads(this,chat,runId,threadGroup,owner,approved);
       }
       // Conversation edits use copy-on-write. Retain the pre-edit path only while replaying.
       this.leases.set(chatId,{owner,runId,queueId,headId,...(threadGroup && {threadGroup,...batch,unsentDraft:chat.draft}),

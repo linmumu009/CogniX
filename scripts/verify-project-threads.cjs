@@ -74,7 +74,9 @@ function installFixture() {
         emit({type:'session',sessionId:prefix+request.chatId});
         emit({type:'delta',text});
       }
-      emit({type,message:type === 'error' ? 'fixture error' : undefined});
+      emit({type,message:type === 'error' ? 'fixture error' : undefined,
+        ...(type==='done' && (parent || request.harness==='codex') &&
+          {usage:{turn:{input:30,output:10,total:40},session:{total:3111},contextUsed:2323}})});
       done();
     };
     qa.pending.set(request.runId,{finish,emit});

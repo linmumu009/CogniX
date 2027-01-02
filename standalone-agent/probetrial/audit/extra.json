@@ -1,0 +1,162 @@
+{
+  "t1": [
+    {"x":"","want":"","note":"空标签没有词。"},
+    {"x":"  a  b   c ","want":"ABC","note":"只拼非空词。"},
+    {"x":"ßeta émail 2nd","want":"SSetamail2nd","note":"首个 ß 先展开为 SS，É 再过滤，数字开头的词保持其余小写。"},
+    {"x":"a\tb_c-D.z","want":"Ab_cDz","note":"制表符和标点不分词，过滤后保留下划线。"},
+    {"x":"9lives _ok @home","want":"9lives_okhome","note":"只转换每词首字符，去掉 @ 后不再大写 h。"},
+    {"x":"é ß aßé","want":"SSA","note":"词首 ß 与词内 ß 处理次序不同。"},
+    {"x":"-./@ \t é","want":"","note":"大写后仍全是过滤范围外字符。"},
+    {"x":"mixED api/v2 iD","want":"MixEDApiv2ID","note":"保留原有大小写，只删斜杠。"}
+  ],
+  "t2": [
+    {"x":{"text":"","binary":true},"want":"","note":"空字节序列保持空。"},
+    {"x":{"text":"done\r","binary":false},"want":"done\r","note":"单独结尾 CR 留下。"},
+    {"x":{"text":"\r\n","binary":true},"want":"","note":"仅一个 CRLF 的两个字节都去除。"},
+    {"x":{"text":"x\n\n","binary":false},"want":"x\n","note":"只去最末一个 LF。"},
+    {"x":{"text":"x\r\n\r\n","binary":true},"want":"x\r\n","note":"连续 CRLF 只去最后一对。"},
+    {"x":{"text":"row\r\r\n","binary":false},"want":"row\r","note":"只带走与末尾 LF 紧邻的一个 CR。"},
+    {"x":{"text":"\n\r","binary":true},"want":"\n\r","note":"末尾不是 LF，逆序不动。"},
+    {"x":{"text":"abc\n\t ","binary":false},"want":"abc\n\t ","note":"尾随空白不能被裁剪。"}
+  ],
+  "t3": [
+    {"x":"-0o17","want":-15,"note":"八进制 17 为十进制 15，再取负。"},
+    {"x":"+0xAf","want":175,"note":"合法小写前缀，十六进制混合大小写。"},
+    {"x":"-000","want":0,"note":"负零归一为数字零。"},
+    {"x":"0b102","want":null,"note":"二进制拒绝尾部数字 2。"},
+    {"x":"0Xff","want":null,"note":"X 大写，前缀无效。"},
+    {"x":"0o","want":null,"note":"前缀后必须有数字。"},
+    {"x":"1_0","want":null,"note":"不接受分隔符。"},
+    {"x":"+0b0010","want":2,"note":"正号和二进制前导零合法。"}
+  ],
+  "t4": [
+    {"x":{"code":"","language":"","fence":"`"},"want":"\n\n```\n\n```\n\n","note":"空内容仍保留两条围栏和内容行。"},
+    {"x":{"code":"```x\nfoo","language":"js","fence":"`"},"want":"\n\n````js\n```x\nfoo\n````\n\n","note":"第一行开头三个反引号要求四个。"},
+    {"x":{"code":"a\n~~~~~\nb\n","language":"text","fence":"~"},"want":"\n\n~~~~~~text\na\n~~~~~\nb\n~~~~~~\n\n","note":"中间行首五个波浪号，围栏加一。"},
+    {"x":{"code":"x``````y","language":"","fence":"`"},"want":"\n\n```\nx``````y\n```\n\n","note":"行中长串不改变宽度。"},
+    {"x":{"code":" ~~~~\n~~","language":"c++","fence":"~"},"want":"\n\n~~~c++\n ~~~~\n~~\n~~~\n\n","note":"有前导空格的串不从行首开始，最长合格串为二。"},
+    {"x":{"code":"q\n\n","language":"py","fence":"`"},"want":"\n\n```py\nq\n\n```\n\n","note":"只消去一个尾部 LF，再追加围栏前的 LF。"},
+    {"x":{"code":"~~~~\n`````\n~~~x","language":"","fence":"~"},"want":"\n\n~~~~~\n~~~~\n`````\n~~~x\n~~~~~\n\n","note":"忽略另一类围栏，选最长行首波浪号串四个。"},
+    {"x":{"code":"x = 1; \n  \n","language":"js","fence":"~"},"want":"\n\n~~~js\nx = 1; \n  \n~~~\n\n","note":"保留行尾空格和纯空格行。"}
+  ],
+  "t5": [
+    {"x":{"before":[],"prefix":"","token":"","after":[],"first":1},"want":"> 1 |\n    | ^","note":"空标记行无末尾空格，空词元仍有一个尖号。"},
+    {"x":{"before":["up"],"prefix":" ","token":"AB","after":["next",""],"first":8},"want":"   8 | up\n>  9 |  AB\n     |  ^^\n  10 | next\n  11 |","note":"宽度按末行 11 取两位，空后文行停在竖线。"},
+    {"x":{"before":["a","b","c","d","e"],"prefix":"","token":"f","after":["g","h","i","j","k"],"first":96},"want":"   99 | d\n  100 | e\n> 101 | f\n      | ^\n  102 | g\n  103 | h\n  104 | i","note":"截去前三行和末两行，仍用原绝对行号并按三位对齐。"},
+    {"x":{"before":[],"prefix":"\tif(","token":"q)","after":["\t"],"first":120},"want":"> 120 | \tif(q)\n      | \t   ^^\n  121 | \t","note":"指针保留制表符且替换 if(，纯制表符行不是空行。"},
+    {"x":{"before":[" ",""],"prefix":"a\tb","token":"","after":[],"first":3},"want":"  3 |  \n  4 |\n> 5 | a\tb\n    |  \t ^","note":"区分空格行和空行，前缀内部保留制表符，空词元标一格。"},
+    {"x":{"before":[],"prefix":"","token":"\ta","after":["x","y","z","w"],"first":7},"want":">  7 | \ta\n     | ^^\n   8 | x\n   9 | y\n  10 | z","note":"四行后文取前三行，制表符在词元中只占一个字符。"},
+    {"x":{"before":["skip","L","R"],"prefix":"z","token":"1","after":[],"first":1},"want":"  2 | L\n  3 | R\n> 4 | z1\n    |  ^","note":"前文只显示最后两行，标记仍在第 4 行。"},
+    {"x":{"before":[],"prefix":"abcdefghijkl","token":"0123456789","after":[],"first":99},"want":"> 99 | abcdefghijkl0123456789\n     |             ^^^^^^^^^^","note":"最长前缀 12 格和最长词元 10 个尖号，行号仍两位。"}
+  ],
+  "t6": [
+    {"x":{"text":"","indexes":[0,19],"style":"angle"},"want":"","note":"空文本没有合法位置。"},
+    {"x":{"text":"x","indexes":[0,0,19],"style":"square"},"want":"[x]","note":"去重后只有下标零。"},
+    {"x":{"text":"abcd","indexes":[3,0,2,1],"style":"angle"},"want":"«abcd»","note":"乱序全选仍合并成一段。"},
+    {"x":{"text":"a-b","indexes":[1,1],"style":"square"},"want":"a[-]b","note":"重复选择连字符不重复加标记。"},
+    {"x":{"text":"x y z","indexes":[1,2,4],"style":"angle"},"want":"x« y» «z»","note":"空格也按位置计，未选空格分开两段。"},
+    {"x":{"text":"abc","indexes":[3,4,19],"style":"square"},"want":"abc","note":"从长度值起均已越界。"},
+    {"x":{"text":"01234567890123456789","indexes":[19,18,2,1,0,18],"style":"angle"},"want":"«012»345678901234567«89»","note":"长度上限两端各有连续段。"},
+    {"x":{"text":"a_b.c-d","indexes":[0,2,4,6,0,2,4,6,0,2,4,6],"style":"square"},"want":"[a]_[b].[c]-[d]","note":"索引满 12 个，四个互不相邻的唯一位置。"}
+  ],
+  "t7": [
+    {"x":{"words":[],"query":"abc","limit":3},"want":[],"note":"空词表无结果。"},
+    {"x":{"words":["","a","ab","abc","abcd","","a"],"query":"","limit":3},"want":[["",0],["a",1],["ab",2],["abc",3]],"note":"到空查询的距离为词长，含边界并去重。"},
+    {"x":{"words":["","it","i","t","it"],"query":"it","limit":2},"want":[["",2],["it",0],["i",1],["t",1]],"note":"空词要插入两字，输出保持首次出现顺序。"},
+    {"x":{"words":["ba","ab","ac","bb","a"],"query":"ab","limit":1},"want":[["ab",0],["ac",1],["bb",1],["a",1]],"note":"相邻换位要两次编辑，不能当一次。"},
+    {"x":{"words":["sitting","kit","smitten","kittens","kitten"],"query":"kitten","limit":3},"want":[["sitting",3],["kit",3],["smitten",2],["kittens",1],["kitten",0]],"note":"包含混合编辑，距离较大的先出现也先输出。"},
+    {"x":{"words":["book","back","books","boon","ook","bk","back"],"query":"book","limit":2},"want":[["book",0],["back",2],["books",1],["boon",1],["ook",1],["bk",2]],"note":"替换、删除、插入均计单位成本，同词只留首次。"},
+    {"x":{"words":["","x","","xxx"],"query":"","limit":0},"want":[["",0]],"note":"阈值零允许空词精确匹配。"},
+    {"x":{"words":["abcdefghi","abcdfghi","abcdefg","abcdefghj"],"query":"abcdefghi","limit":1},"want":[["abcdefghi",0],["abcdfghi",1],["abcdefghj",1]],"note":"九字符上界，缺两字符的候选越过阈值。"}
+  ],
+  "t8": [
+    {"x":{"text":"","mode":"token"},"want":false,"note":"即使 token 也必须非空。"},
+    {"x":{"text":"","mode":"name"},"want":false,"note":"空串没有起始码点。"},
+    {"x":{"text":"🙂猫Ω:_9","mode":"name"},"want":true,"note":"补充平面表情可作起始，随后允许数字。"},
+    {"x":{"text":"́abc","mode":"name"},"want":false,"note":"组合重音不能作名字起始。"},
+    {"x":{"text":"́abc","mode":"token"},"want":true,"note":"同一组合重音在 token 中可起始。"},
+    {"x":{"text":":-.·́‿⁀","mode":"name"},"want":true,"note":"冒号起始，其余各项均为允许的后续字符。"},
+    {"x":{"text":"0abc","mode":"name"},"want":false,"note":"数字只可在首位以外出现。"},
+    {"x":{"text":"猫×Ω","mode":"token"},"want":false,"note":"乘号在 token 中也不是名字字符。"}
+  ],
+  "v1": [
+    {"x":-1,"want":{"days":0,"hours":0,"minutes":0,"seconds":0,"milliseconds":-1,"microseconds":0,"nanoseconds":0},"note":"负一毫秒只影响毫秒字段。"},
+    {"x":1000,"want":{"days":0,"hours":0,"minutes":0,"seconds":1,"milliseconds":0,"microseconds":0,"nanoseconds":0},"note":"毫秒整千向秒进位。"},
+    {"x":-3599999,"want":{"days":0,"hours":0,"minutes":-59,"seconds":-59,"milliseconds":-999,"microseconds":0,"nanoseconds":0},"note":"距一小时差一毫秒，各非零部分为负。"},
+    {"x":86399999,"want":{"days":0,"hours":23,"minutes":59,"seconds":59,"milliseconds":999,"microseconds":0,"nanoseconds":0},"note":"整日之前最后一毫秒。"},
+    {"x":86400000,"want":{"days":1,"hours":0,"minutes":0,"seconds":0,"milliseconds":0,"microseconds":0,"nanoseconds":0},"note":"24 小时恰为一天。"},
+    {"x":-90061001,"want":{"days":-1,"hours":-1,"minutes":-1,"seconds":-1,"milliseconds":-1,"microseconds":0,"nanoseconds":0},"note":"一天一小时一分钟一秒一毫秒，每项取负。"},
+    {"x":100000000,"want":{"days":1,"hours":3,"minutes":46,"seconds":40,"milliseconds":0,"microseconds":0,"nanoseconds":0},"note":"上界扣除一天余 13600 秒。"},
+    {"x":-100000000,"want":{"days":-1,"hours":-3,"minutes":-46,"seconds":-40,"milliseconds":0,"microseconds":0,"nanoseconds":0},"note":"下界给各非零部分加负号，零保持零。"}
+  ],
+  "v2": [
+    {"x":[],"want":{"reads":[],"pending":[],"size":0},"note":"无操作，两个序列都空。"},
+    {"x":["peek","take","peek"],"want":{"reads":[null,null,null],"pending":[],"size":0},"note":"空读不改变队列，每次都输出 null。"},
+    {"x":["put0","peek","peek","take","take"],"want":{"reads":[0,0,0,null],"pending":[],"size":0},"note":"零是有效队首，连续查看不移除。"},
+    {"x":["put2","put1","clear","peek","put0","take","peek"],"want":{"reads":[null,0,null],"pending":[],"size":0},"note":"清空后无旧元素，重新入队后可正常出队。"},
+    {"x":["put2","put0","take","put2","put1","peek"],"want":{"reads":[2,0],"pending":[0,2,1],"size":3},"note":"移除原首后按 FIFO 保留剩余元素。"},
+    {"x":["clear","clear","put1","clear","clear","put2","put2"],"want":{"reads":[],"pending":[2,2],"size":2},"note":"清空可重复，重复值均保留。"},
+    {"x":["put0","put0","peek","clear","take","put1","put2","take","put0","peek","take","put2","put1","take","peek","put0"],"want":{"reads":[0,null,1,2,2,0,2],"pending":[2,1,0],"size":3},"note":"16 步交替操作，清空只影响队列而非历史读数。"},
+    {"x":["put1","put2","take","take","put0","put2","peek","clear"],"want":{"reads":[1,2,0],"pending":[],"size":0},"note":"自然取空后重新入队，最后清空仍保留读数。"}
+  ],
+  "v3": [
+    {"x":{"left":[],"right":[-2]},"want":false,"note":"单边空，不等。"},
+    {"x":{"left":[0],"right":[]},"want":false,"note":"零也算一次出现。"},
+    {"x":{"left":[-2,0,3],"right":[3,-2,0]},"want":true,"note":"顺序不同但每个值次数相同。"},
+    {"x":{"left":[-1,-1,2],"right":[-1,2,2]},"want":false,"note":"集合相同但重数不同。"},
+    {"x":{"left":[0,0,3,-2,3,-2,0,3],"right":[-2,-2,0,0,0,3,3,3]},"want":true,"note":"长度上界，两项负值、三个零和三个正值重排。"},
+    {"x":{"left":[-2,3],"right":[0,1]},"want":false,"note":"同长度、同和不能替代逐值计数。"},
+    {"x":{"left":[1,2,1,2],"right":[2,1,2,1]},"want":true,"note":"交错重复重排后相等。"},
+    {"x":{"left":[1,1,3],"right":[3,1]},"want":false,"note":"即便元素集合一致，多一次仍不等。"}
+  ],
+  "v4": [
+    {"x":[{"hi":0,"lo":-1}],"want":{"hi":0,"lo":4294967295},"note":"单个负低字按无符号最大值解释。"},
+    {"x":[{"hi":-1,"lo":-1}],"want":{"hi":-1,"lo":4294967295},"note":"总值负一时高字向下取整，余数非负。"},
+    {"x":[{"hi":1,"lo":-4},{"hi":-2,"lo":4}],"want":{"hi":0,"lo":0},"note":"低字相加恰好进位，抵消高字合计负一。"},
+    {"x":[{"hi":0,"lo":-2},{"hi":0,"lo":-3}],"want":{"hi":1,"lo":4294967291},"note":"两个接近基数的低字产生一次进位并留下基数减五。"},
+    {"x":[{"hi":100000000,"lo":1},{"hi":0,"lo":2}],"want":{"hi":100000000,"lo":3},"note":"高字很大时仍须保留低字三。"},
+    {"x":[{"hi":100000000,"lo":7},{"hi":-100000000,"lo":9}],"want":{"hi":0,"lo":16},"note":"高字完全抵消，两个低字精确相加。"},
+    {"x":[{"hi":-100000000,"lo":-100000000},{"hi":-100000000,"lo":1}],"want":{"hi":-200000000,"lo":4194967297},"note":"两个最小高字相加，低字为基数减一亿再加一。"},
+    {"x":[{"hi":0,"lo":-1},{"hi":0,"lo":-1},{"hi":0,"lo":-1},{"hi":0,"lo":-1},{"hi":0,"lo":-1},{"hi":0,"lo":-1},{"hi":0,"lo":-1},{"hi":0,"lo":-1}],"want":{"hi":7,"lo":4294967288},"note":"八个基数减一相加，进七位，余基数减八。"}
+  ],
+  "v5": [
+    {"x":[{"name":"","count":1}],"want":["","/properties/","/properties//anyOf/0"],"note":"空名称保留末尾斜杠，进入 anyOf 又加一个斜杠。"},
+    {"x":[{"name":"~","count":2}],"want":["","/properties/~0","/properties/~0/anyOf/0","/properties/~0/anyOf/1"],"note":"单波浪号编码为 ~0。"},
+    {"x":[{"name":"/","count":0}],"want":["","/properties/~1"],"note":"斜杠编码为 ~1，计数零只保留属性。"},
+    {"x":[{"name":"~~//","count":1}],"want":["","/properties/~0~0~1~1","/properties/~0~0~1~1/anyOf/0"],"note":"相邻重复符号都要转义一次。"},
+    {"x":[{"name":"a~/b","count":1},{"name":"-","count":0}],"want":["","/properties/a~0~1b","/properties/a~0~1b/anyOf/0","/properties/-"],"note":"混合转义后仍按首见顺序前序展开。"},
+    {"x":[{"name":"c","count":0},{"name":"a","count":1},{"name":"c","count":3}],"want":["","/properties/c","/properties/c/anyOf/0","/properties/c/anyOf/1","/properties/c/anyOf/2","/properties/a","/properties/a/anyOf/0"],"note":"末次覆盖为三项但 c 不换位置。"},
+    {"x":[{"name":"b","count":2},{"name":"","count":1},{"name":"b","count":0},{"name":"a","count":1}],"want":["","/properties/b","/properties/","/properties//anyOf/0","/properties/a","/properties/a/anyOf/0"],"note":"覆盖为零删除分支，空名称仍有自己的层次。"},
+    {"x":[{"name":"a","count":1},{"name":"b","count":2},{"name":"c","count":1},{"name":"a","count":0},{"name":"b","count":3},{"name":"c","count":0},{"name":"b","count":1},{"name":"a","count":1}],"want":["","/properties/a","/properties/a/anyOf/0","/properties/b","/properties/b/anyOf/0","/properties/c"],"note":"八次写入取最后计数 1、1、0，按 a、b、c 展开。"}
+  ],
+  "v6": [
+    {"x":[],"want":[],"note":"空表转化后仍空。"},
+    {"x":["A","a","A"],"want":[["a",1]],"note":"精确键 A 更新到 2 但先遍历，后遍历的 a 以 1 覆盖。"},
+    {"x":["a","A","a","A","a"],"want":[["a",3]],"note":"精确键顺序 a 再 A，后者末次位置为 3。"},
+    {"x":["B","a","b","c","A"],"want":[["b",2],["a",4],["c",3]],"note":"折叠大小写只覆盖索引，不把 b 和 a 移至末尾。"},
+    {"x":["","_","","-","_"],"want":[["",2],["_",4],["-",3]],"note":"空键和符号键按首次位置排列并取末次索引。"},
+    {"x":["Ab-C","ab-c","AB-c","Ab-C","B_B"],"want":[["ab-c",2],["b_b",4]],"note":"三个不同原键折叠相撞，第三个原键的索引 2 胜出。"},
+    {"x":["C","A","c","B","C","a","b","A","c","C","B","C"],"want":[["c",8],["a",5],["b",6]],"note":"首表顺序 C、A、c、B、a、b，小写原键 c、a、b 分别以 8、5、6 覆盖。"},
+    {"x":["cC","cc","Cc","CC","cc"],"want":[["cc",3]],"note":"四种大小写合一，首次出现最晚的精确键 CC 胜出。"}
+  ],
+  "v7": [
+    {"x":{"labels":[],"depth":3},"want":{"original":[],"copy":[]},"note":"深复制空表无计数。"},
+    {"x":{"labels":[-3,-3,-3],"depth":0},"want":{"original":[3,3,3],"copy":[3,3,3]},"note":"复用原表，同一计数增加三次。"},
+    {"x":{"labels":[4,0,4,-3,0],"depth":1},"want":{"original":[2,2,2,1,2],"copy":[2,2,2,1,2]},"note":"浅复制只换列表，原表也看到按标签累计值。"},
+    {"x":{"labels":[4,0,4,-3,0],"depth":2},"want":{"original":[0,0,0,0,0],"copy":[2,2,2,1,2]},"note":"达到深度二后原表不变，副本内部仍共享同名计数。"},
+    {"x":{"labels":[0,0,0,0],"depth":3},"want":{"original":[0,0,0,0],"copy":[4,4,4,4]},"note":"加深复制仍须保留副本中的别名。"},
+    {"x":{"labels":[1,-1,1,2,-1,1,3,4,2,1],"depth":2},"want":{"original":[0,0,0,0,0,0,0,0,0,0],"copy":[4,2,4,2,2,4,1,1,2,4]},"note":"满长列表中 1 出现四次，负一和 2 各两次。"},
+    {"x":{"labels":[0],"depth":1},"want":{"original":[1],"copy":[1]},"note":"单个浅复制计数仍与原件共享。"},
+    {"x":{"labels":[-3,4,-3,4,4],"depth":0},"want":{"original":[2,3,2,3,3],"copy":[2,3,2,3,3]},"note":"两个交错极值标签分别累计两次和三次。"}
+  ],
+  "v8": [
+    {"x":{"year":1800,"month":1},"want":[2,31],"note":"下界年一月首日星期三，大月。"},
+    {"x":{"year":1900,"month":2},"want":[3,28],"note":"1900 整百但不能被 400 整除，平年二月首日星期四。"},
+    {"x":{"year":2004,"month":2},"want":[6,29],"note":"普通闰年二月首日星期日。"},
+    {"x":{"year":2100,"month":2},"want":[0,28],"note":"2100 不是闰年，二月首日星期一。"},
+    {"x":{"year":2200,"month":12},"want":[0,31],"note":"上界年末月首日星期一，大月。"},
+    {"x":{"year":2023,"month":1},"want":[6,31],"note":"星期日按周一起算为 6。"},
+    {"x":{"year":2024,"month":3},"want":[4,31],"note":"闰日之后三月一日星期五。"},
+    {"x":{"year":1987,"month":11},"want":[6,30],"note":"月初为星期日的三十天小月。"}
+  ]
+}

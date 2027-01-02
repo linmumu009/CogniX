@@ -1,0 +1,471 @@
+{
+  "v1": {
+    "repo": "sindresorhus/parse-ms",
+    "contract": "Split signed integer milliseconds into {days,hours,minutes,seconds,milliseconds,microseconds,nanoseconds}. Decompose the magnitude in units of 24 h, 60 min, 60 s and 1000 ms. Give each nonzero part the input sign. Both sub-millisecond fields are zero.",
+    "schema": {
+      "type": "integer",
+      "minimum": -100000000,
+      "maximum": 100000000
+    },
+    "public": [
+      0,
+      61125,
+      3723004
+    ],
+    "prior": [
+      999,
+      3600000,
+      -60000
+    ]
+  },
+  "v2": {
+    "repo": "sindresorhus/yocto-queue",
+    "contract": "Start with an empty FIFO queue. putN appends integer N. clear empties the queue. peek reads the front. take reads and removes the front. Each read on an empty queue yields null and leaves it empty. Return {reads,pending,size} with read results in order, remaining values front first and their count.",
+    "schema": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 16,
+      "items": {
+        "enum": [
+          "put0",
+          "put1",
+          "put2",
+          "peek",
+          "take",
+          "clear"
+        ]
+      }
+    },
+    "public": [
+      [
+        "put1",
+        "put2",
+        "take"
+      ],
+      [
+        "put2",
+        "peek",
+        "take"
+      ],
+      [
+        "put0",
+        "put1",
+        "put2"
+      ]
+    ],
+    "prior": [
+      [
+        "take",
+        "put2",
+        "peek"
+      ],
+      [
+        "put1",
+        "take",
+        "put1"
+      ],
+      [
+        "put1",
+        "put1",
+        "peek"
+      ]
+    ]
+  },
+  "v3": {
+    "repo": "epoberezkin/fast-deep-equal",
+    "contract": "Return a boolean indicating whether left and right contain the same multiset of integers. Order is irrelevant. Multiplicity matters.",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "left": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 8,
+          "items": {
+            "type": "integer",
+            "minimum": -2,
+            "maximum": 3
+          }
+        },
+        "right": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 8,
+          "items": {
+            "type": "integer",
+            "minimum": -2,
+            "maximum": 3
+          }
+        }
+      }
+    },
+    "public": [
+      {
+        "left": [
+          1,
+          2
+        ],
+        "right": [
+          1,
+          2
+        ]
+      },
+      {
+        "left": [
+          0,
+          1
+        ],
+        "right": [
+          -1,
+          1
+        ]
+      },
+      {
+        "left": [
+          2,
+          2
+        ],
+        "right": [
+          2,
+          2
+        ]
+      }
+    ],
+    "prior": [
+      {
+        "left": [
+          0,
+          0,
+          1
+        ],
+        "right": [
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "left": [
+          1,
+          2
+        ],
+        "right": [
+          1
+        ]
+      },
+      {
+        "left": [],
+        "right": []
+      }
+    ]
+  },
+  "v4": {
+    "repo": "dcodeIO/long.js",
+    "contract": "Sum an array of two-word integer records exactly, starting at zero. Each {hi,lo} represents hi * 4294967296 plus the unsigned interpretation of lo (add 4294967296 if lo < 0). Return {hi,lo} for the sum with hi = floor(sum / 4294967296) and lo the nonnegative remainder. Do not round through a floating point total.",
+    "schema": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "properties": {
+          "hi": {
+            "type": "integer",
+            "minimum": -100000000,
+            "maximum": 100000000
+          },
+          "lo": {
+            "type": "integer",
+            "minimum": -100000000,
+            "maximum": 100000000
+          }
+        }
+      }
+    },
+    "public": [
+      [
+        {
+          "hi": 0,
+          "lo": 800
+        },
+        {
+          "hi": 0,
+          "lo": 500
+        }
+      ],
+      [
+        {
+          "hi": 1,
+          "lo": 0
+        }
+      ],
+      [
+        {
+          "hi": 7,
+          "lo": 90000
+        },
+        {
+          "hi": 3,
+          "lo": 1225
+        }
+      ]
+    ],
+    "prior": [
+      [],
+      [
+        {
+          "hi": -1,
+          "lo": 0
+        },
+        {
+          "hi": 1,
+          "lo": 3
+        }
+      ],
+      [
+        {
+          "hi": 4,
+          "lo": 69999
+        },
+        {
+          "hi": 21,
+          "lo": 7
+        }
+      ]
+    ]
+  },
+  "v5": {
+    "repo": "epoberezkin/json-schema-traverse",
+    "contract": "Build a schema with one property per name. Later duplicate names replace the count in the original position. Each property has count empty anyOf alternatives. Return a preorder list of JSON pointers to schema nodes. Start with the empty root pointer. For each property in first-seen order append /properties/NAME then that path plus /anyOf/I for each zero-based index in increasing order. In NAME escape every ~ as ~0 and every / as ~1.",
+    "schema": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "alphabet": "abc-~/",
+            "minLength": 0,
+            "maxLength": 6
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
+          }
+        }
+      }
+    },
+    "public": [
+      [
+        {
+          "name": "a",
+          "count": 1
+        }
+      ],
+      [
+        {
+          "name": "bc",
+          "count": 2
+        },
+        {
+          "name": "ab",
+          "count": 1
+        }
+      ],
+      [
+        {
+          "name": "c",
+          "count": 0
+        }
+      ]
+    ],
+    "prior": [
+      [],
+      [
+        {
+          "name": "a/b",
+          "count": 2
+        },
+        {
+          "name": "c",
+          "count": 3
+        }
+      ],
+      [
+        {
+          "name": "ab",
+          "count": 1
+        },
+        {
+          "name": "ab",
+          "count": 0
+        }
+      ]
+    ]
+  },
+  "v6": {
+    "repo": "sindresorhus/lowercase-keys",
+    "contract": "Build an ordered table from the input names, using the zero-based position as the value. An exact duplicate updates its existing slot. Iterate that table in insertion order into a second ordered table, lowercasing each key and retaining its value. Collisions again update the existing slot. Return the second table as ordered [name,index] pairs.",
+    "schema": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 12,
+      "items": {
+        "type": "string",
+        "alphabet": "aAbBcC_-",
+        "minLength": 0,
+        "maxLength": 4
+      }
+    },
+    "public": [
+      [
+        "AB",
+        "c"
+      ],
+      [
+        "A",
+        "Bb",
+        "Cc"
+      ],
+      [
+        "ab",
+        "ab"
+      ]
+    ],
+    "prior": [
+      [
+        "",
+        "C"
+      ],
+      [
+        "AB",
+        "BA",
+        "aB"
+      ],
+      [
+        "a-a",
+        "_",
+        "BB"
+      ]
+    ]
+  },
+  "v7": {
+    "repo": "pvorb/node-clone",
+    "contract": "Create a list containing one mutable counter per label occurrence. Equal labels refer to the same counter, initially zero. Copy the list to depth: 0 reuses the list, 1 copies the list but shares its counters with the original, 2 or more also copies the counters while preserving aliases within the copy. Increment the counter at each position in the copy once. Return {original,copy} as arrays of final counter values in position order.",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "labels": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 10,
+          "items": {
+            "type": "integer",
+            "minimum": -3,
+            "maximum": 4
+          }
+        },
+        "depth": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        }
+      }
+    },
+    "public": [
+      {
+        "labels": [
+          1,
+          2,
+          0
+        ],
+        "depth": 2
+      },
+      {
+        "labels": [
+          -2,
+          1
+        ],
+        "depth": 3
+      },
+      {
+        "labels": [
+          4
+        ],
+        "depth": 0
+      }
+    ],
+    "prior": [
+      {
+        "labels": [],
+        "depth": 1
+      },
+      {
+        "labels": [
+          0,
+          0,
+          1
+        ],
+        "depth": 0
+      },
+      {
+        "labels": [
+          -1,
+          2,
+          1
+        ],
+        "depth": 2
+      }
+    ]
+  },
+  "v8": {
+    "repo": "jakubroztocil/rrule",
+    "contract": "For the given Gregorian calendar year and one-based month, return [weekday,days]. weekday is the weekday of the first of that month (Monday = 0 through Sunday = 6), and days is its number of calendar days.",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "year": {
+          "type": "integer",
+          "minimum": 1800,
+          "maximum": 2200
+        },
+        "month": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12
+        }
+      }
+    },
+    "public": [
+      {
+        "year": 2024,
+        "month": 2
+      },
+      {
+        "year": 2025,
+        "month": 1
+      },
+      {
+        "year": 2026,
+        "month": 4
+      }
+    ],
+    "prior": [
+      {
+        "year": 1999,
+        "month": 12
+      },
+      {
+        "year": 2000,
+        "month": 2
+      },
+      {
+        "year": 2023,
+        "month": 8
+      }
+    ]
+  }
+}

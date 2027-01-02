@@ -2,6 +2,8 @@
 
 ## 独立智能体 · 2027-01-02
 
+- 固定[工程试验 04 的输入与执行边界](standalone-agent/probetrial/batch/design.json)。16 个本地缓存中的开源项目共 72 份候选，32 份预期合格，40 份模拟错误有独立反例。登记 128 条额外断言、87 条上轮真实交稿路径与 40 份故意颠倒依据的[压力对照](standalone-agent/probetrial/CONTROLS.md)。
+
 - 登记[工程试验 04](standalone-agent/probetrial/PROTOCOL.md)。先在合成输入验证并固定[通用选点程序](standalone-agent/probetrial/explore.py)，比较旧点复跑、全域均匀、分层抽样、边界变形和依据读数选点。每份稿每轮均给六个追加检查位置，单独统计生成和执行成本。本次验证离线进行。
 
 - 完成[首稿反馈与交付对照](standalone-agent/feedbacktrial/RESULTS.md)，新增[逐稿查看](standalone-agent/feedbacktrial/RESULTS.html)、[误交样例](standalone-agent/feedbacktrial/EVIDENCE.md)和[离线复验](standalone-agent/feedbacktrial/REPLAY.md)。96 组新题保留原流程合格 36 份，三次上限内三种全面复查均合格 34 份。扩展档只对冲突稿复查并按旧点暂缓时，合格／余下误交从原流程的 36／13 变为同条件自查的 36／14、反馈两组各 37／15。另对 42 条历史路径单独复查。双引擎补查发现两项目存在运行差异，保留匿名主评分。未变更正式 CLI、桌面程序或模型配置。

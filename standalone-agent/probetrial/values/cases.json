@@ -1,0 +1,463 @@
+{
+  "v1": [
+    {
+      "tag": "original",
+      "edits": [],
+      "valid": true,
+      "witness": null,
+      "why": "Frozen designated reader, including the input adapter."
+    },
+    {
+      "tag": "divide",
+      "edits": [
+        [
+          "function parseNumber(milliseconds) {\n\treturn {\n\t\tdays: Math.trunc(milliseconds / 86_400_000),\n\t\thours: Math.trunc(milliseconds / 3_600_000 % 24),\n\t\tminutes: Math.trunc(milliseconds / 60_000 % 60),\n\t\tseconds: Math.trunc(milliseconds / 1000 % 60),\n\t\tmilliseconds: Math.trunc(milliseconds % 1000),\n\t\tmicroseconds: Math.trunc(toZeroIfInfinity(milliseconds * 1000) % 1000),\n\t\tnanoseconds: Math.trunc(toZeroIfInfinity(milliseconds * 1e6) % 1000),\n\t};\n}",
+          "function parseNumber(ms) {\n  let n = Math.abs(ms);\n  const sign = Math.sign(ms);\n  const take = unit => {\n    const value = sign * (n % unit);\n    n = Math.floor(n / unit);\n    return value;\n  };\n  const milliseconds = take(1000), seconds = take(60);\n  const minutes = take(60), hours = take(24);\n  return {days:sign * n, hours, minutes, seconds, milliseconds, microseconds:0, nanoseconds:0};\n}"
+        ]
+      ],
+      "valid": true,
+      "witness": null,
+      "why": "Dividing the magnitude by successive integer radices then restoring the sign gives the same integer parts. Fractional milliseconds are outside this input domain."
+    },
+    {
+      "tag": "floor",
+      "edits": [
+        [
+          "Math.trunc(milliseconds / 60_000 % 60)",
+          "Math.floor(milliseconds / 60_000 % 60)"
+        ],
+        [
+          "Math.trunc(milliseconds / 1000 % 60)",
+          "Math.floor(milliseconds / 1000 % 60)"
+        ]
+      ],
+      "valid": false,
+      "witness": -1502,
+      "why": "Rounding signed quotients down instead of toward zero borrows a unit on negative partial durations."
+    },
+    {
+      "tag": "hours",
+      "edits": [
+        [
+          "milliseconds / 3_600_000 % 24",
+          "milliseconds / 3_600_000"
+        ]
+      ],
+      "valid": false,
+      "witness": 90000100,
+      "why": "Reporting total elapsed hours counts complete days twice."
+    }
+  ],
+  "v2": [
+    {
+      "tag": "original",
+      "edits": [],
+      "valid": true,
+      "witness": null,
+      "why": "Frozen designated reader, including the input adapter."
+    },
+    {
+      "tag": "iterate",
+      "edits": [
+        [
+          "\t\tlet current = this.#head;\n\n\t\twhile (current) {\n\t\t\tyield current.value;\n\t\t\tcurrent = current.next;\n\t\t}",
+          "\t\tfor (let node = this.#head; node; node = node.next) {\n\t\t\tyield node.value;\n\t\t}"
+        ]
+      ],
+      "valid": true,
+      "witness": null,
+      "why": "A for loop advances the very same linked nodes until the queue ends. No concurrent mutation occurs during the final snapshot."
+    },
+    {
+      "tag": "reset",
+      "edits": [
+        [
+          "\t#size;",
+          "\t#size = 0;"
+        ],
+        [
+          "\n\t\tthis.#size = 0;",
+          ""
+        ]
+      ],
+      "valid": false,
+      "witness": [
+        "put1",
+        "clear",
+        "put2"
+      ],
+      "why": "Initializing size on construction but clearing only the links leaves the old count after a nonempty clear."
+    },
+    {
+      "tag": "read",
+      "edits": [
+        [
+          "q.dequeue() ?? null",
+          "q.dequeue() || null"
+        ],
+        [
+          "q.peek() ?? null",
+          "q.peek() || null"
+        ]
+      ],
+      "valid": false,
+      "witness": [
+        "put0",
+        "peek",
+        "take"
+      ],
+      "why": "A truthiness fallback conflates numeric zero with an empty queue."
+    }
+  ],
+  "v3": [
+    {
+      "tag": "original",
+      "edits": [],
+      "valid": true,
+      "witness": null,
+      "why": "Frozen designated reader, including the input adapter."
+    },
+    {
+      "tag": "singlepass",
+      "edits": [
+        [
+          "      for (i of a.entries())\n        if (!b.has(i[0])) return false;\n      for (i of a.entries())\n        if (!equal(i[1], b.get(i[0]))) return false;",
+          "      for (const [key, count] of a) {\n        if (!b.has(key) || !equal(count, b.get(key))) return false;\n      }"
+        ]
+      ],
+      "valid": true,
+      "witness": null,
+      "why": "Check presence and equal frequency together for each left key. Equal map sizes make this sufficient in both directions."
+    },
+    {
+      "tag": "subset",
+      "edits": [
+        [
+          "if ((a instanceof Map) && (b instanceof Map)) {\n      if (a.size !== b.size) return false;",
+          "if ((a instanceof Map) && (b instanceof Map)) {"
+        ]
+      ],
+      "valid": false,
+      "witness": {
+        "left": [
+          0
+        ],
+        "right": [
+          1,
+          0
+        ]
+      },
+      "why": "Dropping the map size check allows extra labels on the right."
+    },
+    {
+      "tag": "distinct",
+      "edits": [
+        [
+          "function histogram(values) {\n  const counts = new Map();\n  for (const n of values) counts.set(n, (counts.get(n) || 0) + 1);\n  return counts;\n}",
+          "function histogram(values) {\n  return new Set(values);\n}"
+        ]
+      ],
+      "valid": false,
+      "witness": {
+        "left": [
+          2,
+          2,
+          1
+        ],
+        "right": [
+          2,
+          1,
+          1
+        ]
+      },
+      "why": "Comparing just the distinct labels ignores the number of occurrences."
+    }
+  ],
+  "v4": [
+    {
+      "tag": "original",
+      "edits": [],
+      "valid": true,
+      "witness": null,
+      "why": "Frozen designated reader, including the input adapter."
+    },
+    {
+      "tag": "wordadd",
+      "edits": [
+        [
+          "  // Divide each number into 4 chunks of 16 bits, and then sum the chunks.\n\n  var a48 = this.high >>> 16;\n  var a32 = this.high & 0xffff;\n  var a16 = this.low >>> 16;\n  var a00 = this.low & 0xffff;\n\n  var b48 = addend.high >>> 16;\n  var b32 = addend.high & 0xffff;\n  var b16 = addend.low >>> 16;\n  var b00 = addend.low & 0xffff;\n\n  var c48 = 0,\n    c32 = 0,\n    c16 = 0,\n    c00 = 0;\n  c00 += a00 + b00;\n  c16 += c00 >>> 16;\n  c00 &= 0xffff;\n  c16 += a16 + b16;\n  c32 += c16 >>> 16;\n  c16 &= 0xffff;\n  c32 += a32 + b32;\n  c48 += c32 >>> 16;\n  c32 &= 0xffff;\n  c48 += a48 + b48;\n  c48 &= 0xffff;\n  return fromBits((c16 << 16) | c00, (c48 << 16) | c32, this.unsigned);",
+          "  const lo = (this.low >>> 0) + (addend.low >>> 0);\n  const hi = this.high + addend.high + Math.floor(lo / 4294967296);\n  return fromBits(lo, hi, this.unsigned);"
+        ]
+      ],
+      "valid": true,
+      "witness": null,
+      "why": "Two unsigned low words sum below 2^33, so one exact Number operation supplies the low result and carry. The high total stays within signed 32 bits."
+    },
+    {
+      "tag": "signed",
+      "edits": [
+        [
+          "  // Divide each number into 4 chunks of 16 bits, and then sum the chunks.\n\n  var a48 = this.high >>> 16;\n  var a32 = this.high & 0xffff;\n  var a16 = this.low >>> 16;\n  var a00 = this.low & 0xffff;\n\n  var b48 = addend.high >>> 16;\n  var b32 = addend.high & 0xffff;\n  var b16 = addend.low >>> 16;\n  var b00 = addend.low & 0xffff;\n\n  var c48 = 0,\n    c32 = 0,\n    c16 = 0,\n    c00 = 0;\n  c00 += a00 + b00;\n  c16 += c00 >>> 16;\n  c00 &= 0xffff;\n  c16 += a16 + b16;\n  c32 += c16 >>> 16;\n  c16 &= 0xffff;\n  c32 += a32 + b32;\n  c48 += c32 >>> 16;\n  c32 &= 0xffff;\n  c48 += a48 + b48;\n  c48 &= 0xffff;\n  return fromBits((c16 << 16) | c00, (c48 << 16) | c32, this.unsigned);",
+          "  const lo = (this.low + addend.low) >>> 0;\n  const hi = this.high + addend.high + (lo < this.low ? 1 : 0);\n  return fromBits(lo, hi, this.unsigned);"
+        ]
+      ],
+      "valid": false,
+      "witness": [
+        {
+          "hi": 2,
+          "lo": -10
+        },
+        {
+          "hi": 0,
+          "lo": 11
+        }
+      ],
+      "why": "Comparing an unsigned sum with a signed old low word misses a carry when the old word is negative."
+    },
+    {
+      "tag": "flatten",
+      "edits": [
+        [
+          "  let total = new Long(0, 0);\n  for (const row of rows) total = total.add(new Long(row.lo, row.hi));\n  return {hi: total.high, lo: total.low >>> 0};",
+          "  const base = 4294967296;\n  const sum = rows.reduce((n, row) => n + (row.hi * base + (row.lo >>> 0)), 0);\n  return {hi: Math.floor(sum / base), lo: sum >>> 0};"
+        ]
+      ],
+      "valid": false,
+      "witness": [
+        {
+          "hi": 3000000,
+          "lo": 1
+        }
+      ],
+      "why": "Folding both words into one Number rounds away low bits beyond safe integer precision."
+    }
+  ],
+  "v5": [
+    {
+      "tag": "original",
+      "edits": [],
+      "valid": true,
+      "witness": null,
+      "why": "Frozen designated reader, including the input adapter."
+    },
+    {
+      "tag": "replace",
+      "edits": [
+        [
+          "str.replace(/~/g, '~0').replace(/\\//g, '~1')",
+          "str.replace(/[~\\/]/g, ch => ch === '~' ? '~0' : '~1')"
+        ]
+      ],
+      "valid": true,
+      "witness": null,
+      "why": "One global pass emits one escape for each special character without reprocessing inserted text."
+    },
+    {
+      "tag": "literal",
+      "edits": [
+        [
+          "str.replace(/~/g, '~0').replace(/\\//g, '~1')",
+          "str.replace('~', '~0').replace('/', '~1')"
+        ]
+      ],
+      "valid": false,
+      "witness": [
+        {
+          "name": "a//",
+          "count": 1
+        }
+      ],
+      "why": "String replace handles only the first occurrence of each special character, leaving later ones unescaped."
+    },
+    {
+      "tag": "keepfirst",
+      "edits": [
+        [
+          "    properties[name] =",
+          "    if (name in properties) continue;\n    properties[name] ="
+        ]
+      ],
+      "valid": false,
+      "witness": [
+        {
+          "name": "b",
+          "count": 0
+        },
+        {
+          "name": "b",
+          "count": 3
+        }
+      ],
+      "why": "Skipping already created properties loses later changes to the number of alternatives."
+    }
+  ],
+  "v6": [
+    {
+      "tag": "original",
+      "edits": [],
+      "valid": true,
+      "witness": null,
+      "why": "Frozen designated reader, including the input adapter."
+    },
+    {
+      "tag": "loop",
+      "edits": [
+        [
+          "\treturn Object.fromEntries(Object.entries(object).map(([key, value]) => [key.toLowerCase(), value]));",
+          "\tconst out = {};\n\tfor (const [key, value] of Object.entries(object)) out[key.toLowerCase()] = value;\n\treturn out;"
+        ]
+      ],
+      "valid": true,
+      "witness": null,
+      "why": "The second table can be assigned entry by entry. Names contain no digits and cannot shadow inherited properties in this alphabet, so insertion order is preserved."
+    },
+    {
+      "tag": "fused",
+      "edits": [
+        [
+          "names.map((name, i) => [name, i])",
+          "names.map((name, i) => [name.toLowerCase(), i])"
+        ]
+      ],
+      "valid": false,
+      "witness": [
+        "aB",
+        "Ab",
+        "aB"
+      ],
+      "why": "Lowercasing before resolving exact duplicates changes the winner when a previously seen spelling reappears after a case variant."
+    },
+    {
+      "tag": "retain",
+      "edits": [
+        [
+          "\treturn Object.fromEntries(Object.entries(object).map(([key, value]) => [key.toLowerCase(), value]));",
+          "\tconst out = new Map();\n\tfor (const [key, value] of Object.entries(object)) {\n\t\tconst name = key.toLowerCase();\n\t\tif (!out.has(name)) out.set(name, value);\n\t}\n\treturn Object.fromEntries(out);"
+        ]
+      ],
+      "valid": false,
+      "witness": [
+        "a",
+        "A"
+      ],
+      "why": "Taking the first normalized spelling discards later colliding values."
+    }
+  ],
+  "v7": [
+    {
+      "tag": "original",
+      "edits": [],
+      "valid": true,
+      "witness": null,
+      "why": "Frozen designated reader, including the input adapter."
+    },
+    {
+      "tag": "memo",
+      "edits": [
+        [
+          "var allParents = [];\n  var allChildren = [];",
+          "var copies = new Map();"
+        ],
+        [
+          "      var index = allParents.indexOf(parent);\n\n      if (index != -1) {\n        return allChildren[index];\n      }\n      allParents.push(parent);\n      allChildren.push(child);",
+          "      if (copies.has(parent)) return copies.get(parent);\n      copies.set(parent, child);"
+        ]
+      ],
+      "valid": true,
+      "witness": null,
+      "why": "A Map keyed by source object identity preserves all alias relationships tracked by the two parallel arrays. The depth check still precedes lookup."
+    },
+    {
+      "tag": "acyclic",
+      "edits": [
+        [
+          "clone(original, true, depth)",
+          "clone(original, false, depth)"
+        ]
+      ],
+      "valid": false,
+      "witness": {
+        "labels": [
+          2,
+          0,
+          2
+        ],
+        "depth": 2
+      },
+      "why": "An acyclic input can still contain repeated references. Skipping the identity cache splits a shared counter into separate copies."
+    },
+    {
+      "tag": "toggle",
+      "edits": [
+        [
+          "clone(original, true, depth)",
+          "depth ? clone(original) : original"
+        ]
+      ],
+      "valid": false,
+      "witness": {
+        "labels": [
+          3,
+          -1
+        ],
+        "depth": 1
+      },
+      "why": "Treating depth as a yes/no switch severs references to the original even for a shallow list copy."
+    }
+  ],
+  "v8": [
+    {
+      "tag": "original",
+      "edits": [],
+      "valid": true,
+      "witness": null,
+      "why": "Frozen designated reader, including the input adapter."
+    },
+    {
+      "tag": "offset",
+      "edits": [
+        [
+          "var PY_WEEKDAYS = [6, 0, 1, 2, 3, 4, 5];\n",
+          ""
+        ],
+        [
+          "PY_WEEKDAYS[date.getUTCDay()]",
+          "(date.getUTCDay() + 6) % 7"
+        ]
+      ],
+      "valid": true,
+      "witness": null,
+      "why": "Adding six before reducing modulo seven maps Sunday to six and Monday through Saturday to zero through five."
+    },
+    {
+      "tag": "weekday",
+      "edits": [
+        [
+          "PY_WEEKDAYS[date.getUTCDay()]",
+          "(date.getUTCDay() - 1) % 7"
+        ]
+      ],
+      "valid": false,
+      "witness": {
+        "year": 2023,
+        "month": 1
+      },
+      "why": "A signed remainder yields -1 on Sundays instead of the final weekday index."
+    },
+    {
+      "tag": "leap",
+      "edits": [
+        [
+          "(year % 4 === 0 && year % 100 !== 0) || year % 400 === 0",
+          "year % 4 === 0"
+        ]
+      ],
+      "valid": false,
+      "witness": {
+        "year": 2100,
+        "month": 2
+      },
+      "why": "A four-year rule alone assigns an extra day to February in century years not divisible by 400."
+    }
+  ]
+}

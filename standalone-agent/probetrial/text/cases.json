@@ -1,0 +1,560 @@
+{
+  "t1": [
+    {
+      "tag": "original",
+      "edits": [],
+      "valid": true,
+      "witness": null,
+      "why": "受委托模块及其公开输入适配器，未经改写。"
+    },
+    {
+      "tag": "walk",
+      "edits": [
+        [
+          "  return str\n    .split(' ')\n    .map(function (token) {\n      return token.slice(0, 1).toUpperCase() + token.slice(1)\n    })\n    .join('')\n    .replace(/[^ _0-9a-z]/gi, '')",
+          "  let result = '', head = true\n  for (const c of str) {\n    if (c === ' ') { head = true; continue }\n    result += head ? c.toUpperCase() : c\n    head = false\n  }\n  return result.replace(/[^A-Za-z0-9_]/g, '')"
+        ]
+      ],
+      "valid": true,
+      "witness": null,
+      "why": "按码点扫描记录词首。仅 ASCII 空格开始新词，整词首字母大写后再过滤，域内字符均在基本多文种平面。"
+    },
+    {
+      "tag": "whitespace",
+      "edits": [
+        [
+          ".split(' ')",
+          ".split(/\\s+/)"
+        ]
+      ],
+      "valid": false,
+      "witness": "file\tname",
+      "why": "把所有空白都当成词界，制表符后的字母被错误大写。"
+    },
+    {
+      "tag": "fold",
+      "edits": [
+        [
+          " + token.slice(1)",
+          " + token.slice(1).toLowerCase()"
+        ]
+      ],
+      "valid": false,
+      "witness": "getURL",
+      "why": "统一小写词尾会丢失既有大写片段。"
+    },
+    {
+      "tag": "prefilter",
+      "edits": [
+        [
+          "  return str\n    .split",
+          "  return str.replace(/[^ _0-9a-z]/gi, '')\n    .split"
+        ]
+      ],
+      "valid": false,
+      "witness": "-widget",
+      "why": "开头的标点应先占用词首位置，提前过滤会把下一个字符当成词首。"
+    }
+  ],
+  "t2": [
+    {
+      "tag": "original",
+      "edits": [],
+      "valid": true,
+      "witness": null,
+      "why": "受委托模块及其公开输入适配器，未经改写。"
+    },
+    {
+      "tag": "window",
+      "edits": [
+        [
+          "const stripFinalNewlineString = input =>\n\tinput.at(-1) === LF\n\t\t? input.slice(0, input.at(-2) === CR ? -2 : -1)\n\t\t: input;\n\nconst stripFinalNewlineBinary = input =>\n\tinput.at(-1) === LF_BINARY\n\t\t? input.subarray(0, input.at(-2) === CR_BINARY ? -2 : -1)\n\t\t: input;\n\n",
+          "function shortened(input, lf, cr) {\n  const n = input.length;\n  if (!n || input[n-1] !== lf) return input;\n  const stop = n - (n > 1 && input[n-2] === cr ? 2 : 1);\n  return typeof input === 'string' ? input.slice(0, stop) : input.subarray(0, stop);\n}\nconst stripFinalNewlineString = x => shortened(x, LF, CR);\nconst stripFinalNewlineBinary = x => shortened(x, LF_BINARY, CR_BINARY);\n\n"
+        ]
+      ],
+      "valid": true,
+      "witness": null,
+      "why": "以显式长度和最后两个元素共用同一套截断规则，保留两种输入路径。"
+    },
+    {
+      "tag": "collapse",
+      "edits": [
+        [
+          "return stripFinalNewlineString(input);",
+          "return input.replace(/(?:\\r?\\n)+$/, '');"
+        ]
+      ],
+      "valid": false,
+      "witness": {
+        "text": "note\n\n",
+        "binary": false
+      },
+      "why": "连续行尾只应删最后一个，批量删除会吞掉空白行。"
+    },
+    {
+      "tag": "byte-lf",
+      "edits": [
+        [
+          "input.at(-2) === CR_BINARY ? -2 : -1",
+          "-1"
+        ]
+      ],
+      "valid": false,
+      "witness": {
+        "text": "hi\r\n",
+        "binary": true
+      },
+      "why": "字节分支未处理 CRLF，会留下 CR。"
+    },
+    {
+      "tag": "mac-line",
+      "edits": [
+        [
+          "if (!binary) return stripFinalNewline(text);",
+          "if (!binary) return text.endsWith('\\r') ? text.slice(0, -1) : stripFinalNewline(text);"
+        ]
+      ],
+      "valid": false,
+      "witness": {
+        "text": "status\r",
+        "binary": false
+      },
+      "why": "把单独的末尾 CR 也作为换行移除，改变了文本约定。"
+    }
+  ],
+  "t3": [
+    {
+      "tag": "original",
+      "edits": [],
+      "valid": true,
+      "witness": null,
+      "why": "受委托模块及其公开输入适配器，未经改写。"
+    },
+    {
+      "tag": "grammar",
+      "edits": [
+        [
+          "function isHexCode (c) {\n  return ((c >= 0x30/* 0 */) && (c <= 0x39/* 9 */)) ||\n         ((c >= 0x41/* A */) && (c <= 0x46/* F */)) ||\n         ((c >= 0x61/* a */) && (c <= 0x66/* f */))\n}\n\nfunction isOctCode (c) {\n  return ((c >= 0x30/* 0 */) && (c <= 0x37/* 7 */))\n}\n\nfunction isDecCode (c) {\n  return ((c >= 0x30/* 0 */) && (c <= 0x39/* 9 */))\n}\n\nfunction resolveYamlInteger (data) {\n  if (data === null) return false\n\n  const max = data.length\n  let index = 0\n  let hasDigits = false\n\n  if (!max) return false\n\n  let ch = data[index]\n\n  // sign\n  if (ch === '-' || ch === '+') {\n    ch = data[++index]\n  }\n\n  if (ch === '0') {\n    // 0\n    if (index + 1 === max) return true\n    ch = data[++index]\n\n    // base 2, base 8, base 16\n\n    if (ch === 'b') {\n      // base 2\n      index++\n\n      for (; index < max; index++) {\n        ch = data[index]\n        if (ch !== '0' && ch !== '1') return false\n        hasDigits = true\n      }\n      return hasDigits && isFinite(parseYamlInteger(data))\n    }\n\n    if (ch === 'x') {\n      // base 16\n      index++\n\n      for (; index < max; index++) {\n        if (!isHexCode(data.charCodeAt(index))) return false\n        hasDigits = true\n      }\n      return hasDigits && isFinite(parseYamlInteger(data))\n    }\n\n    if (ch === 'o') {\n      // base 8\n      index++\n\n      for (; index < max; index++) {\n        if (!isOctCode(data.charCodeAt(index))) return false\n        hasDigits = true\n      }\n      return hasDigits && isFinite(parseYamlInteger(data))\n    }\n  }\n\n  // base 10 (except 0)\n\n  for (; index < max; index++) {\n    if (!isDecCode(data.charCodeAt(index))) {\n      return false\n    }\n    hasDigits = true\n  }\n\n  if (!hasDigits) return false\n\n  return isFinite(parseYamlInteger(data))\n}\n\n",
+          "function resolveYamlInteger(data) {\n  return /^[+-]?(?:[0-9]+|0b[01]+|0o[0-7]+|0x[a-fA-F0-9]+)$/.test(data)\n}\n\n"
+        ]
+      ],
+      "valid": true,
+      "witness": null,
+      "why": "十二字符以内的合法数值均有限且精确可表示。整串按同一带符号整数文法判断后沿用原始构造函数。"
+    },
+    {
+      "tag": "plus",
+      "edits": [
+        [
+          "if (ch === '-' || ch === '+') {\n    ch = data[++index]",
+          "if (ch === '-') {\n    ch = data[++index]"
+        ]
+      ],
+      "valid": false,
+      "witness": "+9",
+      "why": "简化符号处理时漏掉可选正号。"
+    },
+    {
+      "tag": "prefix-fold",
+      "edits": [
+        [
+          "text => resolveYamlInteger(text) ? (constructYamlInteger(text) || 0) : null",
+          "text => resolveYamlInteger(text.toLowerCase()) ? (constructYamlInteger(text.toLowerCase()) || 0) : null"
+        ]
+      ],
+      "valid": false,
+      "witness": "0Xaf",
+      "why": "对整串统一小写会额外接受大写进制前缀。"
+    },
+    {
+      "tag": "octal-compat",
+      "edits": [
+        [
+          "  return sign * parseInt(value, 10)",
+          "  return sign * parseInt(value, /^0[0-7]+$/.test(value) ? 8 : 10)"
+        ]
+      ],
+      "valid": false,
+      "witness": "021",
+      "why": "以旧式八进制解释前导零十进制数字，导致数值偏小。"
+    }
+  ],
+  "t4": [
+    {
+      "tag": "original",
+      "edits": [],
+      "valid": true,
+      "witness": null,
+      "why": "受委托模块及其公开输入适配器，未经改写。"
+    },
+    {
+      "tag": "lines",
+      "edits": [
+        [
+          "    var fenceInCodeRegex = new RegExp('^' + fenceChar + '{3,}', 'gm');\n    var match;\n    while (match = fenceInCodeRegex.exec(code)) {\n      if (match[0].length >= fenceSize) {\n        fenceSize = match[0].length + 1;\n      }\n    }\n",
+          "    for (const line of code.split('\\n')) {\n      let count = 0;\n      while (line[count] === fenceChar) count++;\n      fenceSize = Math.max(fenceSize, count + 1);\n    }\n"
+        ]
+      ],
+      "valid": true,
+      "witness": null,
+      "why": "逐行求开头的连续围栏字符数量，再取至少三且大于最长串的最短长度。"
+    },
+    {
+      "tag": "inline",
+      "edits": [
+        [
+          "new RegExp('^' + fenceChar +",
+          "new RegExp(fenceChar +"
+        ]
+      ],
+      "valid": false,
+      "witness": {
+        "code": "a~~~b",
+        "language": "py",
+        "fence": "~"
+      },
+      "why": "去掉行首限制会因行内标记不必要地加长围栏。"
+    },
+    {
+      "tag": "all-lf",
+      "edits": [
+        [
+          "code.replace(/\\n$/, '')",
+          "code.replace(/\\n+$/, '')"
+        ]
+      ],
+      "valid": false,
+      "witness": {
+        "code": "x\n\n",
+        "language": "js",
+        "fence": "`"
+      },
+      "why": "只应规范一个末尾换行，额外换行仍属于代码。"
+    },
+    {
+      "tag": "word-tag",
+      "edits": [
+        [
+          "/language-(\\S+)/",
+          "/language-(\\w+)/"
+        ]
+      ],
+      "valid": false,
+      "witness": {
+        "code": "int x;",
+        "language": "c++",
+        "fence": "~"
+      },
+      "why": "用单词字符提取语言名，丢失带标点的语言标记。"
+    }
+  ],
+  "t5": [
+    {
+      "tag": "original",
+      "edits": [],
+      "valid": true,
+      "witness": null,
+      "why": "受委托模块及其公开输入适配器，未经改写。"
+    },
+    {
+      "tag": "padding",
+      "edits": [
+        [
+          "` ${number + startLineBaseZero}`.slice(-numberMaxWidth)",
+          "String(number + startLineBaseZero).padStart(numberMaxWidth, \" \")"
+        ],
+        [
+          ".replace(/[^\\t]/g, \" \")",
+          ".replace(/./g, c => c === \"\\t\" ? c : \" \")"
+        ]
+      ],
+      "valid": true,
+      "witness": null,
+      "why": "显示范围最多六行，行号位宽相差至多一位，用 padStart 可等价补齐。前缀没有换行，逐字符处理保留制表符。"
+    },
+    {
+      "tag": "local-width",
+      "edits": [
+        [
+          "String(end + startLineBaseZero).length",
+          "String(end).length"
+        ]
+      ],
+      "valid": false,
+      "witness": {
+        "before": [
+          "init"
+        ],
+        "prefix": "a=",
+        "token": "b",
+        "after": [
+          "end"
+        ],
+        "first": 9
+      },
+      "why": "用相对末行计算位宽，偏移后的两位及三位行号可能被截断。"
+    },
+    {
+      "tag": "tabs",
+      "edits": [
+        [
+          ".replace(/[^\\t]/g, \" \")",
+          ".replace(/./g, \" \")"
+        ]
+      ],
+      "valid": false,
+      "witness": {
+        "before": [],
+        "prefix": "\t",
+        "token": "hi",
+        "after": [],
+        "first": 1
+      },
+      "why": "按固定空格排齐指针，忽略前缀制表符。"
+    },
+    {
+      "tag": "zero-span",
+      "edits": [
+        [
+          "hasMarker[1] || 1",
+          "hasMarker[1] ?? 1"
+        ]
+      ],
+      "valid": false,
+      "witness": {
+        "before": [
+          "let x"
+        ],
+        "prefix": "x = ",
+        "token": "",
+        "after": [],
+        "first": 1
+      },
+      "why": "零宽选区仍应标一个尖号，空值合并不会把数值零转为一。"
+    }
+  ],
+  "t6": [
+    {
+      "tag": "original",
+      "edits": [],
+      "valid": true,
+      "witness": null,
+      "why": "受委托模块及其公开输入适配器，未经改写。"
+    },
+    {
+      "tag": "bitmap",
+      "edits": [
+        [
+          "raw.slice(0, raw.len ?? raw.length).sort((a, b) => a - b)",
+          "Array.from({length:target.length}, (_,i) => i).filter(i => raw.includes(i))"
+        ]
+      ],
+      "valid": true,
+      "witness": null,
+      "why": "输入已筛掉重复和越界位置，按文本从左到右查询成员资格与位置升序等价。"
+    },
+    {
+      "tag": "dictionary-sort",
+      "edits": [
+        [
+          ".sort((a, b) => a - b)",
+          ".sort()"
+        ]
+      ],
+      "valid": false,
+      "witness": {
+        "text": "spring garden",
+        "indexes": [
+          2,
+          10
+        ],
+        "style": "square"
+      },
+      "why": "默认字典序排序会把二位数位置排到一些一位数之前。"
+    },
+    {
+      "tag": "duplicates",
+      "edits": [
+        [
+          "[...new Set(indexes.filter(i => i < text.length))]",
+          "indexes.filter(i => i < text.length)"
+        ]
+      ],
+      "valid": false,
+      "witness": {
+        "text": "notes",
+        "indexes": [
+          1,
+          1
+        ],
+        "style": "angle"
+      },
+      "why": "直接使用输入位置，重复项会造成重复输出。"
+    },
+    {
+      "tag": "upper-limit",
+      "edits": [
+        [
+          "i => i < text.length",
+          "i => i <= text.length"
+        ]
+      ],
+      "valid": false,
+      "witness": {
+        "text": "cat",
+        "indexes": [
+          0,
+          3
+        ],
+        "style": "square"
+      },
+      "why": "把字符数也当作有效位置，可能在末尾生成空标记。"
+    }
+  ],
+  "t7": [
+    {
+      "tag": "original",
+      "edits": [],
+      "valid": true,
+      "witness": null,
+      "why": "受委托模块及其公开输入适配器，未经改写。"
+    },
+    {
+      "tag": "rows",
+      "edits": [
+        [
+          "  const index = new Map();\n  const terms = [...new Set(words)];\n  for (const word of terms) createPath(index, word).set(LEAF, word);\n  const found = fuzzySearch(index, query, limit);\n  return terms.filter(word => found.has(word)).map(word => [word, found.get(word)[1]]);",
+          "  const answers = [];\n  for (const word of new Set(words)) {\n    let row = Array.from({length:query.length+1}, (_,j)=>j);\n    for (let i=0; i<word.length; i++) {\n      const next = [i+1];\n      for (let j=0; j<query.length; j++) {\n        next.push(Math.min(row[j]+(word[i]!==query[j]), row[j+1]+1, next[j]+1));\n      }\n      row=next;\n    }\n    const distance=row[query.length];\n    if (distance<=limit) answers.push([word,distance]);\n  }\n  return answers;"
+        ]
+      ],
+      "valid": true,
+      "witness": null,
+      "why": "逐词计算完整编辑距离矩阵的滚动行，与共享前缀的带状矩阵相同。两端均为短 ASCII 字符串。"
+    },
+    {
+      "tag": "no-insert",
+      "edits": [
+        [
+          "Math.min(rpl, del, ins)",
+          "Math.min(rpl, del)"
+        ]
+      ],
+      "valid": false,
+      "witness": {
+        "words": [
+          "ca",
+          "dog"
+        ],
+        "query": "cat",
+        "limit": 1
+      },
+      "why": "省去插入转移，会漏掉需要补字的近邻。"
+    },
+    {
+      "tag": "trie-order",
+      "edits": [
+        [
+          "return terms.filter(word => found.has(word)).map(word => [word, found.get(word)[1]]);",
+          "return [...found.values()];"
+        ]
+      ],
+      "valid": false,
+      "witness": {
+        "words": [
+          "cat",
+          "bat",
+          "car"
+        ],
+        "query": "cat",
+        "limit": 1
+      },
+      "why": "直接返回树的访问顺序，按前缀聚集的结果打乱词表顺序。"
+    },
+    {
+      "tag": "empty-query",
+      "edits": [
+        [
+          "if (query === undefined)",
+          "if (!query)"
+        ]
+      ],
+      "valid": false,
+      "witness": {
+        "words": [
+          "",
+          "at",
+          "dog"
+        ],
+        "query": "",
+        "limit": 2
+      },
+      "why": "空查询仍有合法近邻，不能按缺少查询处理。"
+    }
+  ],
+  "t8": [
+    {
+      "tag": "original",
+      "edits": [],
+      "valid": true,
+      "witness": null,
+      "why": "受委托模块及其公开输入适配器，未经改写。"
+    },
+    {
+      "tag": "iterate",
+      "edits": [
+        [
+          "module.exports = ({text, mode}) => text.length > 0 && Array.from(text).every((ch, i) => {\n  const cp = ch.codePointAt(0);\n  return mode === 'name' && i === 0 ? isNameStartChar(cp) : isNameChar(cp);\n});",
+          "module.exports = ({text, mode}) => {\n  if (!text) return false;\n  let starter = mode === 'name';\n  for (const char of text) {\n    const accepts = starter ? isNameStartChar : isNameChar;\n    if (!accepts(char.codePointAt(0))) return false;\n    starter = false;\n  }\n  return true;\n};"
+        ]
+      ],
+      "valid": true,
+      "witness": null,
+      "why": "迭代器与 Array.from 均按 Unicode 码点处理，首字符按模式使用约定谓词。"
+    },
+    {
+      "tag": "code-units",
+      "edits": [
+        [
+          "Array.from(text)",
+          "text.split('')"
+        ]
+      ],
+      "valid": false,
+      "witness": {
+        "text": "item🙂",
+        "mode": "name"
+      },
+      "why": "按 UTF-16 码元拆分会拒绝本来合法的补充平面字符。"
+    },
+    {
+      "tag": "starter",
+      "edits": [
+        [
+          "mode === 'name' && i === 0 ? isNameStartChar(cp) : isNameChar(cp)",
+          "isNameChar(cp)"
+        ]
+      ],
+      "valid": false,
+      "witness": {
+        "text": "1st",
+        "mode": "name"
+      },
+      "why": "将名称按普通名称字符序列处理，放宽了首字符的条件。"
+    },
+    {
+      "tag": "namespace",
+      "edits": [
+        [
+          "        c === 0x3A ||\n",
+          ""
+        ]
+      ],
+      "valid": false,
+      "witness": {
+        "text": "x:y",
+        "mode": "name"
+      },
+      "why": "将 XML Name 错当作无冒号的局部名，错误排除冒号。"
+    }
+  ]
+}

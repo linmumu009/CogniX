@@ -2,6 +2,8 @@
 
 ## 独立智能体 · 2027-01-02
 
+- 固定工程试验 04 的[迁移题、六次检查预算与执行器](standalone-agent/probetrial/replica/batch/design.json)。8 个额外开源项目有 5,766 个题内输入，16 份合格稿和 16 份模拟错误均通过旧检查。先独立写入 64 项预期，再校验程序。另记录有限输入域的适用限制。
+
 - 封存工程试验 04 的[三组离线回执](standalone-agent/probetrial/batch/traces.json)。共 264,968 次受测程序运行，含共同前缀与重复确认。揭盲前另登记[跨项目迁移复核](standalone-agent/probetrial/REPLICATION.md)，固定同一组策略的独立检验。
 
 - 固定[工程试验 04 的输入与执行边界](standalone-agent/probetrial/batch/design.json)。16 个本地缓存中的开源项目共 72 份候选，32 份预期合格，40 份模拟错误有独立反例。登记 128 条额外断言、87 条上轮真实交稿路径与 40 份故意颠倒依据的[压力对照](standalone-agent/probetrial/CONTROLS.md)。

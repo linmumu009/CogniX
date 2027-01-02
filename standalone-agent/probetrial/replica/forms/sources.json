@@ -1,0 +1,58 @@
+{
+  "f1": {
+    "repo": "lydell/js-tokens",
+    "package": "js-tokens",
+    "version": "4.0.0",
+    "integrity": "sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ==",
+    "member": "index.js",
+    "sha256": "b6f81c0531fc09be2f8a26059a5cb9f47150e550471da0ace5705a26d3c6268e",
+    "reader_sha256": "376ab598652608985d3d33fa75d92c2bf75e75c8f4010b22a86d1abf279c2521",
+    "license": "MIT",
+    "license_member": "LICENSE",
+    "notice_sha256": "2213d91c606205c71eb051a199478cdc2adde945893404d7f1421436dd6d5cc1",
+    "local": "licenses/f1.txt",
+    "changes": "保留原词法正则和 matchToToken，外层仅返回类型与原文，空串无词元。"
+  },
+  "f2": {
+    "repo": "sindresorhus/figures",
+    "package": "figures",
+    "version": "6.1.0",
+    "integrity": "sha512-d+l3qxjSesT4V7v2fh+QnmFnUWv9lSpjarhShNTgBOfA0ttejbQUAlHLitbjkoRiDulW0OPoQPYIGhIC8ohejg==",
+    "member": "index.js",
+    "sha256": "241dd82c09a5d1585b963281f25d92fe90631213b85a91a5b07ad9eb5a797011",
+    "reader_sha256": "ae50ae5ca0ecd625aff8bbb53d43c409cec78ecbeff3ad9c806b20aeb10f43d4",
+    "license": "MIT",
+    "license_member": "license",
+    "notice_sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3",
+    "local": "licenses/f2.txt",
+    "changes": "提取特殊符号表、回退表和 replaceSymbols。外层显式传入 fallback，移除平台检测和未变符号。"
+  },
+  "f3": {
+    "repo": "jshttp/vary",
+    "package": "vary",
+    "version": "1.1.2",
+    "integrity": "sha512-BNGbWLfd0eUPabhkXUVm0j8uuvREyTh5ovRa/dyow/BqAbZJyC+5fU+IzQOzmAKzYqYRAISoRhdQr3eIZ/PXqg==",
+    "member": "index.js",
+    "sha256": "8e40311960636d40473c57e335bbca115036766bf150df296b941256432ab410",
+    "reader_sha256": "8a4be15327a4cfd2c69e4ca817c7418d728a70a28e05acc229e12ad0234a3c2e",
+    "license": "MIT",
+    "license_member": "LICENSE",
+    "notice_sha256": "bd47ce7b88c7759630d1e2b9fcfa170a0f1fde522be09e13fb1581a79d090400",
+    "local": "licenses/f3.txt",
+    "changes": "提取字段名规则、append 和 parse，仅做字符串合并，去掉响应对象接口。"
+  },
+  "f4": {
+    "repo": "jshttp/negotiator",
+    "package": "negotiator",
+    "version": "1.1.0",
+    "integrity": "sha512-NMPBRMJgiQHjbd8phG3Vebdx4kZ1H121rbl5IkMqeOsahptB9BKo/d7oJ3zTXqTgagn2bWlNSXkh0QUGM31RYg==",
+    "member": "lib/language.js",
+    "sha256": "f23a3876355965202d16ca9a655462ffeeb7b9ecd6a4dcf523ab67f82230b9ac",
+    "reader_sha256": "15596449d674043227a275ff205f24dd27e7405007c9408e024c4c38c59addfd",
+    "license": "MIT",
+    "license_member": "LICENSE",
+    "notice_sha256": "553d4d20029a24e315b428a1a54a9e109eaa340f2e958a4f50a92362c2c4070b",
+    "local": "licenses/f4.txt",
+    "changes": "保留语言优先级和排序逻辑，将结构化偏好与固定可选项直接适配成已解析标签。"
+  }
+}

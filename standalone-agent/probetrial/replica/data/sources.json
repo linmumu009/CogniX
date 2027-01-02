@@ -1,0 +1,62 @@
+{
+  "d1": {
+    "repo": "sindresorhus/is",
+    "name": "@sindresorhus/is",
+    "version": "7.2.0",
+    "tarball": "https://registry.npmjs.org/@sindresorhus/is/-/is-7.2.0.tgz",
+    "integrity": "sha512-P1Cz1dWaFfR4IR+U13mqqiGsLFf1KbayybWwdd2vfctdV6hDpUkgCY0nKOLLTMSoRd/jJNjtbqzf13K8DCCXQw==",
+    "path": "distribution/index.js",
+    "file_sha256": "78873ae8baf6f8a7f6e41b3b405d0cdafdef4f6282cc909a08ff3553f2997b87",
+    "license": "MIT",
+    "license_file": "license",
+    "copy": "licenses/is-7.2.0.txt",
+    "license_sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3",
+    "source_sha256": "21a50264e92a95a85898efbd6ca7a0b745f9d68d4d37a3238ac6b894287094da",
+    "changes": "Extract isInRange and its three helpers, omit ESM exports. Supply the two endpoints as an array."
+  },
+  "d2": {
+    "repo": "justmoon/node-extend",
+    "name": "extend",
+    "version": "3.0.2",
+    "tarball": "https://registry.npmjs.org/extend/-/extend-3.0.2.tgz",
+    "integrity": "sha512-fjquC59cD7CyW6urNXK0FBufkZcoiGG80wTuPujX590cB5Ttln20E2UB4S/WARVqhXffZl2LNgS+gQdPIIim/g==",
+    "path": "index.js",
+    "file_sha256": "b4879ec38a11a2458846788b91be630e6b1d06eb07f9515adc1ff9030af0b00b",
+    "license": "MIT",
+    "license_file": "LICENSE",
+    "copy": "licenses/extend-3.0.2.txt",
+    "license_sha256": "97af7428f93afbab9bf79cd09254da1357161794f4255eb1b4599f04dd2d2e7c",
+    "source_sha256": "6c23373c99cd2ba08709da5c58c7bf050cce78463f44fb9d0e0d95ea524adeb6",
+    "changes": "Keep extend intact. Apply the selected merge mode to two plain records with a single flags array each. Copy the initial array to keep the input unchanged."
+  },
+  "d3": {
+    "repo": "beatgammit/base64-js",
+    "name": "base64-js",
+    "version": "1.5.1",
+    "tarball": "https://registry.npmjs.org/base64-js/-/base64-js-1.5.1.tgz",
+    "integrity": "sha512-AKpaYlHn8t4SVbOHCy+b5+KKgvR4vrsD8vbvrbiQJps7fKDTkjkDry6ji0rUJjC0kzbNePLwzxq8iypo41qeWA==",
+    "path": "index.js",
+    "file_sha256": "829eadd8a1a441d25be0cb93b00e16a0d0c20fd294db95d8f2ed87e6954b7182",
+    "license": "MIT",
+    "license_file": "LICENSE",
+    "copy": "licenses/base64-js-1.5.1.txt",
+    "license_sha256": "5b37224c080cdcc97c871ada971c224e9926370fe74f11b539aa1cf9f3b1aca1",
+    "source_sha256": "a44cf8f7630f48dc9405dd758cb766cd9dbabf5782cf0bd29210cd004bbf02c8",
+    "changes": "Retain only the forward alphabet table and the three encoding functions. Pass a Uint8Array through a CommonJS adapter."
+  },
+  "d4": {
+    "repo": "devongovett/restructure",
+    "name": "restructure",
+    "version": "3.0.2",
+    "tarball": "https://registry.npmjs.org/restructure/-/restructure-3.0.2.tgz",
+    "integrity": "sha512-gSfoiOEA0VPE6Tukkrr7I0RBdE0s7H1eFCDBk05l1KIQT1UIKNc5JZy6jdyW6eYH3aR3g5b3PuL77rq0hvwtAw==",
+    "path": "src/DecodeStream.js",
+    "file_sha256": "db7375e0355e4fe7d2e5e2c1847c5008f920ad923812d04f92f2fdb630737fae",
+    "license": "MIT",
+    "license_file": "LICENSE",
+    "copy": "licenses/restructure-3.0.2.txt",
+    "license_sha256": "c0df7f551401f8f80197ff31bf69b8cd23727d127423403282514d242a3ab132",
+    "source_sha256": "9bd25518a7d151da925dcf6e852b34e6b2de2077b32f80ac274eb3305c611809",
+    "changes": "Keep the constructor, 24-bit methods, type sizes and generated DataView readers. Drop the ESM export, string decoding and unused buffer slicing. Choose the method from two flags."
+  }
+}

@@ -1,0 +1,220 @@
+{
+  "f1": {
+    "repo": "lydell/js-tokens",
+    "contract": "Tokenize a short code fragment left to right into [type, text] pairs, without evaluating it. Preserve spaces as maximal whitespace runs (type whitespace). Names start with x and include following x or 1 characters (name). A number is a run of 1s optionally followed by a dot and zero or more 1s, or a dot followed by one or more 1s (number). Otherwise take the longest available punctuator among ++, +, ... and . (punctuator). The empty fragment gives [].",
+    "schema": {
+      "type": "string",
+      "alphabet": "x1+. ",
+      "minLength": 0,
+      "maxLength": 4
+    },
+    "public": [
+      "x+1",
+      "1.1",
+      "x 1"
+    ],
+    "prior": [
+      ".1+x",
+      "x1",
+      "1+x"
+    ]
+  },
+  "f2": {
+    "repo": "sindresorhus/figures",
+    "contract": "Convert a short inline status label for a terminal. When fallback is false return text unchanged. When true replace each ✔ with √, ✘ with ×, ⚠ with ‼, ☐ with [ ] (including the inner space), and Ⓘ with (│). Keep ordinary letters, spaces and order. Use the first declared fallback for any symbol with aliases.",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "alphabet": "a ✔✘⚠☐Ⓘ",
+          "minLength": 0,
+          "maxLength": 3
+        },
+        "fallback": {
+          "type": "boolean"
+        }
+      }
+    },
+    "public": [
+      {
+        "text": "✔ a",
+        "fallback": true
+      },
+      {
+        "text": "a✘",
+        "fallback": true
+      },
+      {
+        "text": "⚠",
+        "fallback": false
+      }
+    ],
+    "prior": [
+      {
+        "text": "a",
+        "fallback": true
+      },
+      {
+        "text": "✔✘",
+        "fallback": true
+      },
+      {
+        "text": "☐ a",
+        "fallback": true
+      }
+    ]
+  },
+  "f3": {
+    "repo": "jshttp/vary",
+    "contract": "Merge the append list into an existing comma-and-space separated field list. If the existing value or any new item is * return exactly *. Otherwise keep existing spelling and order, then append each previously unseen name in input order, comparing case-insensitively against old and newly added names. Keep the first spelling. Return a string joined by comma and one space, or the empty string for no fields.",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "existing": {
+          "enum": [
+            "",
+            "Accept",
+            "Origin",
+            "Accept, Origin",
+            "*"
+          ]
+        },
+        "append": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "Accept",
+              "accept",
+              "ORIGIN",
+              "Lang",
+              "*"
+            ]
+          },
+          "minItems": 0,
+          "maxItems": 3
+        }
+      }
+    },
+    "public": [
+      {
+        "existing": "",
+        "append": [
+          "Accept"
+        ]
+      },
+      {
+        "existing": "Origin",
+        "append": [
+          "Lang"
+        ]
+      },
+      {
+        "existing": "Accept",
+        "append": [
+          "accept",
+          "ORIGIN"
+        ]
+      }
+    ],
+    "prior": [
+      {
+        "existing": "Accept, Origin",
+        "append": [
+          "Lang"
+        ]
+      },
+      {
+        "existing": "",
+        "append": [
+          "*"
+        ]
+      },
+      {
+        "existing": "*",
+        "append": [
+          "accept"
+        ]
+      }
+    ]
+  },
+  "f4": {
+    "repo": "jshttp/negotiator",
+    "contract": "Rank the available editions [en-US, fr, en, fr-CA] against the supplied language preferences. For each edition choose its most specific matching preference first. From strongest to weakest: exact tag, a regional preference matching its bare edition, a bare preference matching its regional edition, then *. Break equal specificity by higher quality, then later preference. Exclude unmatched editions and those whose chosen quality is zero. Return edition strings sorted by chosen quality descending, specificity descending, preference position ascending, then original edition order. Empty preferences give [].",
+    "schema": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "language": {
+            "enum": [
+              "en",
+              "en-US",
+              "fr",
+              "fr-CA",
+              "de",
+              "*"
+            ]
+          },
+          "quality": {
+            "enum": [
+              0,
+              50,
+              100
+            ]
+          }
+        }
+      },
+      "minItems": 0,
+      "maxItems": 2
+    },
+    "public": [
+      [
+        {
+          "language": "en",
+          "quality": 100
+        }
+      ],
+      [
+        {
+          "language": "fr-CA",
+          "quality": 50
+        }
+      ],
+      [
+        {
+          "language": "fr",
+          "quality": 100
+        },
+        {
+          "language": "en",
+          "quality": 50
+        }
+      ]
+    ],
+    "prior": [
+      [
+        {
+          "language": "de",
+          "quality": 100
+        }
+      ],
+      [
+        {
+          "language": "*",
+          "quality": 50
+        }
+      ],
+      [
+        {
+          "language": "en-US",
+          "quality": 100
+        },
+        {
+          "language": "fr",
+          "quality": 100
+        }
+      ]
+    ]
+  }
+}

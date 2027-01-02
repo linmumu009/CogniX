@@ -1,0 +1,231 @@
+{
+  "d1": [
+    {
+      "tag": "original",
+      "edits": [],
+      "valid": true,
+      "witness": null,
+      "why": "Frozen designated reader, including the input adapter."
+    },
+    {
+      "tag": "product",
+      "edits": [
+        [
+          "return value >= Math.min(...range) && value <= Math.max(...range);",
+          "return (value - range[0]) * (value - range[1]) <= 0;"
+        ]
+      ],
+      "valid": true,
+      "witness": null,
+      "why": "The endpoint differences have opposite signs or one is zero exactly on the closed interval. Products here are small integers."
+    },
+    {
+      "tag": "sort",
+      "edits": [
+        [
+          "return value >= Math.min(...range) && value <= Math.max(...range);",
+          "const [lo, hi] = range.slice().sort();\n        return lo <= value && value <= hi;"
+        ]
+      ],
+      "valid": false,
+      "witness": {
+        "start": -5,
+        "end": -1,
+        "value": -3
+      },
+      "why": "Sorting endpoints without a numeric comparator reverses some negative ranges."
+    },
+    {
+      "tag": "width",
+      "edits": [
+        [
+          "return value >= Math.min(...range) && value <= Math.max(...range);",
+          "const lo = Math.min(...range), hi = Math.max(...range);\n        return hi > lo && value >= lo && value <= hi;"
+        ]
+      ],
+      "valid": false,
+      "witness": {
+        "start": 2,
+        "end": 2,
+        "value": 2
+      },
+      "why": "Rejecting zero-width ranges loses a valid singleton."
+    }
+  ],
+  "d2": [
+    {
+      "tag": "original",
+      "edits": [],
+      "valid": true,
+      "witness": null,
+      "why": "Frozen designated reader, including the input adapter."
+    },
+    {
+      "tag": "splice",
+      "edits": [
+        [
+          "  const result = merge(deep, {flags: base.slice()}, {flags: patch});\n  return result.flags;",
+          "  const out = deep ? base.slice() : [];\n  out.splice(0, patch.length, ...patch);\n  return out;"
+        ]
+      ],
+      "valid": true,
+      "witness": null,
+      "why": "In this domain merging a dense array by index writes its entire prefix and preserves the remaining suffix. A shallow patch replaces all entries."
+    },
+    {
+      "tag": "replace",
+      "edits": [
+        [
+          "clone = src && isArray(src) ? src : [];",
+          "clone = [];"
+        ]
+      ],
+      "valid": false,
+      "witness": {
+        "deep": true,
+        "base": [
+          1,
+          0,
+          1
+        ],
+        "patch": [
+          0
+        ]
+      },
+      "why": "Always cloning arrays into an empty destination loses a suffix in deep mode when the patch is shorter."
+    },
+    {
+      "tag": "skip",
+      "edits": [
+        [
+          "  const result = merge",
+          "  if (!patch.length) return base.slice();\n  const result = merge"
+        ]
+      ],
+      "valid": false,
+      "witness": {
+        "deep": false,
+        "base": [
+          1,
+          1
+        ],
+        "patch": []
+      },
+      "why": "An empty patch is a no-op only in deep mode. Skipping it unconditionally prevents a shallow reset."
+    }
+  ],
+  "d3": [
+    {
+      "tag": "original",
+      "edits": [],
+      "valid": true,
+      "witness": null,
+      "why": "Frozen designated reader, including the input adapter."
+    },
+    {
+      "tag": "stream",
+      "edits": [
+        [
+          "function fromByteArray (uint8) {\n  var tmp\n  var len = uint8.length\n  var extraBytes = len % 3 // if we have 1 byte left, pad 2 bytes\n  var parts = []\n  var maxChunkLength = 16383 // must be multiple of 3\n\n  // go through the array every three bytes, we'll deal with trailing stuff later\n  for (var i = 0, len2 = len - extraBytes; i < len2; i += maxChunkLength) {\n    parts.push(encodeChunk(uint8, i, (i + maxChunkLength) > len2 ? len2 : (i + maxChunkLength)))\n  }\n\n  // pad the end with zeros, but make sure to not forget the extra bytes\n  if (extraBytes === 1) {\n    tmp = uint8[len - 1]\n    parts.push(\n      lookup[tmp >> 2] +\n      lookup[(tmp << 4) & 0x3F] +\n      '=='\n    )\n  } else if (extraBytes === 2) {\n    tmp = (uint8[len - 2] << 8) + uint8[len - 1]\n    parts.push(\n      lookup[tmp >> 10] +\n      lookup[(tmp >> 4) & 0x3F] +\n      lookup[(tmp << 2) & 0x3F] +\n      '='\n    )\n  }\n\n  return parts.join('')\n}",
+          "function fromByteArray (uint8) {\n  let acc = 0, bits = 0, out = ''\n  for (const byte of uint8) {\n    acc = (acc << 8) | byte\n    bits += 8\n    while (bits >= 6) {\n      bits -= 6\n      out += lookup[acc >> bits]\n      acc &= (1 << bits) - 1\n    }\n  }\n  if (bits) out += lookup[acc << (6 - bits)]\n  return out.padEnd(Math.ceil(out.length / 4) * 4, '=')\n}"
+        ]
+      ],
+      "valid": true,
+      "witness": null,
+      "why": "Emit one six-bit character at a time and pad the last partial group. The accumulator keeps fewer than six unconsumed bits between bytes."
+    },
+    {
+      "tag": "presence",
+      "edits": [
+        [
+          "if (extraBytes === 1) {",
+          "if (extraBytes === 1 && uint8[len - 1]) {"
+        ]
+      ],
+      "valid": false,
+      "witness": [
+        65,
+        32,
+        127,
+        0
+      ],
+      "why": "Checking for a remaining byte by truthiness loses a trailing zero in the one-byte tail."
+    },
+    {
+      "tag": "mask",
+      "edits": [
+        [
+          "(uint8[len - 2] << 8) + uint8[len - 1]",
+          "(uint8[len - 2] << 8) + (uint8[len - 1] & 0x7F)"
+        ]
+      ],
+      "valid": false,
+      "witness": [
+        65,
+        255
+      ],
+      "why": "Using a seven-bit mask on the last byte of a two-byte tail drops the high bit of non-ASCII data."
+    }
+  ],
+  "d4": [
+    {
+      "tag": "original",
+      "edits": [],
+      "valid": true,
+      "witness": null,
+      "why": "Frozen designated reader, including the input adapter."
+    },
+    {
+      "tag": "digits",
+      "edits": [
+        [
+          "  const stream = new DecodeStream(Uint8Array.from(bytes));\n  if (signed) return littleEndian ? stream.readInt24LE() : stream.readInt24BE();\n  return littleEndian ? stream.readUInt24LE() : stream.readUInt24BE();",
+          "  const [hi, mid, lo] = littleEndian ? bytes.slice().reverse() : bytes;\n  const value = (hi * 256 + mid) * 256 + lo;\n  return signed && hi >= 128 ? value - 16777216 : value;"
+        ]
+      ],
+      "valid": true,
+      "witness": null,
+      "why": "Arrange the bytes in high-to-low order and evaluate their base-256 expansion directly. A set top bit subtracts 2^24 for signed output."
+    },
+    {
+      "tag": "lowword",
+      "edits": [
+        [
+          "this.readUInt16LE() + (this.readInt8() << 16)",
+          "this.readInt16LE() + (this.readInt8() << 16)"
+        ]
+      ],
+      "valid": false,
+      "witness": {
+        "bytes": [
+          0,
+          255,
+          1
+        ],
+        "signed": true,
+        "littleEndian": true
+      },
+      "why": "Sign-extending the low 16 bits as well as the high byte corrupts signed little-endian values when the middle byte has its top bit set."
+    },
+    {
+      "tag": "cutoff",
+      "edits": [
+        [
+          "  const stream = new DecodeStream(Uint8Array.from(bytes));\n  if (signed) return littleEndian ? stream.readInt24LE() : stream.readInt24BE();\n  return littleEndian ? stream.readUInt24LE() : stream.readUInt24BE();",
+          "  const stream = new DecodeStream(Uint8Array.from(bytes));\n  const n = littleEndian ? stream.readUInt24LE() : stream.readUInt24BE();\n  return signed && n > 2 ** 23 ? n - 2 ** 24 : n;"
+        ]
+      ],
+      "valid": false,
+      "witness": {
+        "bytes": [
+          128,
+          0,
+          0
+        ],
+        "signed": true,
+        "littleEndian": false
+      },
+      "why": "The sign threshold includes the exact midpoint. A strict comparison decodes the most negative number as positive."
+    }
+  ]
+}

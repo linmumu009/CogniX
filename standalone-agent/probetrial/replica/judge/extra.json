@@ -1,0 +1,82 @@
+{
+  "d1": [
+    {"x":{"start":0,"end":0,"value":0},"want":true,"note":"零长度闭区间包含唯一端点 0。"},
+    {"x":{"start":-3,"end":-3,"value":-2},"want":false,"note":"两端同为负三，不包含右侧相邻的负二。"},
+    {"x":{"start":5,"end":-5,"value":5},"want":true,"note":"逆序给出全域端点，上端点仍在内。"},
+    {"x":{"start":4,"end":-4,"value":-4},"want":true,"note":"逆序时第二个参数为下端点，取等也成立。"},
+    {"x":{"start":-5,"end":-2,"value":-3},"want":true,"note":"全负区间内部的值有效。"},
+    {"x":{"start":-4,"end":-3,"value":-5},"want":false,"note":"小于负区间下端点一格。"},
+    {"x":{"start":3,"end":1,"value":4},"want":false,"note":"归一到一至三后，四超过上端点。"},
+    {"x":{"start":-2,"end":2,"value":0},"want":true,"note":"跨零区间内部包含零。"}
+  ],
+  "d2": [
+    {"x":{"deep":true,"base":[1,0,1],"patch":[]},"want":[1,0,1],"note":"空补丁逐位覆盖时不触碰任何位置。"},
+    {"x":{"deep":false,"base":[1,0,1],"patch":[]},"want":[],"note":"相同数据下改为替换整表，结果为空。"},
+    {"x":{"deep":true,"base":[1,1,0],"patch":[0]},"want":[0,1,0],"note":"零能覆盖首位，后两个位置不变。"},
+    {"x":{"deep":false,"base":[1,1,0],"patch":[0]},"want":[0],"note":"浅替换只剩补丁，零不被丢弃。"},
+    {"x":{"deep":true,"base":[0,0,1],"patch":[1,0]},"want":[1,0,1],"note":"补丁只覆盖前两位，保留末位一。"},
+    {"x":{"deep":true,"base":[1],"patch":[0,1,0]},"want":[0,1,0],"note":"逐位写入可以扩展到最大长度，保留末位零。"},
+    {"x":{"deep":false,"base":[],"patch":[0,0]},"want":[0,0],"note":"空底表整表替换后保留两个零。"},
+    {"x":{"deep":true,"base":[],"patch":[]},"want":[],"note":"两表都空，不补零、不新增位置。"}
+  ],
+  "d3": [
+    {"x":[],"want":"","note":"空字节序列编码为空串。"},
+    {"x":[0],"want":"AA==","note":"单个零产生两个索引零，末尾补两位。"},
+    {"x":[255],"want":"/w==","note":"全一字节补位后索引为 63、48。"},
+    {"x":[127,255],"want":"f/8=","note":"两字节拆成 31、63、60，补一个等号。"},
+    {"x":[255,255,255],"want":"////","note":"24 位全一对应四个索引 63，不补位。"},
+    {"x":[65,0,127],"want":"QQB/","note":"字节中间的零不截断，索引为 16、16、1、63。"},
+    {"x":[32,65,0,255],"want":"IEEA/w==","note":"首三字节编码为 IEEA，末字节单独编码。"},
+    {"x":[127,32,65,0],"want":"fyBBAA==","note":"首组索引为 31、50、1、1，尾零单独编码并补位。"}
+  ],
+  "d4": [
+    {"x":{"signed":true,"littleEndian":false,"bytes":[128,0,0]},"want":-8388608,"note":"大端只置符号位，为 24 位有符号最小值。"},
+    {"x":{"signed":false,"littleEndian":false,"bytes":[128,0,0]},"want":8388608,"note":"同一位型按无符号解释为 2 的 23 次方。"},
+    {"x":{"signed":true,"littleEndian":true,"bytes":[0,0,128]},"want":-8388608,"note":"小端最高字节在末尾，只有符号位置位。"},
+    {"x":{"signed":true,"littleEndian":true,"bytes":[255,255,127]},"want":8388607,"note":"小端最高字节为 127，其余位全一，为最大正值。"},
+    {"x":{"signed":false,"littleEndian":true,"bytes":[255,255,255]},"want":16777215,"note":"无符号 24 位全一为 2 的 24 次方减一。"},
+    {"x":{"signed":true,"littleEndian":false,"bytes":[128,1,127]},"want":-8388225,"note":"大端为负的 2 的 23 次方加 256 和 127。"},
+    {"x":{"signed":true,"littleEndian":true,"bytes":[128,1,127]},"want":8323456,"note":"改用小端时最高字节是 127，值为 127×65536+256+128。"},
+    {"x":{"signed":true,"littleEndian":true,"bytes":[0,1,255]},"want":-65280,"note":"小端位型 FF0100 减去 2 的 24 次方为负 65280。"}
+  ],
+  "f1": [
+    {"x":"","want":[],"note":"空片段无词元。"},
+    {"x":"  x ","want":[["whitespace","  "],["name","x"],["whitespace"," "]],"note":"相邻空格组成一个最长空白段，尾空格单独保留。"},
+    {"x":"xx11","want":[["name","xx11"]],"note":"名字可连续吸收 x 和数字 1。"},
+    {"x":"11.1","want":[["number","11.1"]],"note":"多位整数和小数部分合在同一个数字词元。"},
+    {"x":"1..1","want":[["number","1."],["number",".1"]],"note":"首个数字允许尾点，下一点与末位 1 组成新数字。"},
+    {"x":"...1","want":[["punctuator","..."],["number","1"]],"note":"起始点后没有数字，先取最长的三点标点。"},
+    {"x":"++++","want":[["punctuator","++"],["punctuator","++"]],"note":"连续四个加号贪心拆成两组自增符号。"},
+    {"x":"x.+.","want":[["name","x"],["punctuator","."],["punctuator","+"],["punctuator","."]],"note":"点后无数字且不构成三连点，分别作为标点。"}
+  ],
+  "f2": [
+    {"x":{"text":"","fallback":true},"want":"","note":"空标签转换后仍为空。"},
+    {"x":{"text":"⚠☐Ⓘ","fallback":true},"want":"‼[ ](│)","note":"三种特殊符号逐个替换，方括号内有一个空格，圆括号内为制表竖线。"},
+    {"x":{"text":"⚠☐Ⓘ","fallback":false},"want":"⚠☐Ⓘ","note":"关掉回退时相同标签原样返回。"},
+    {"x":{"text":"✔✔✔","fallback":true},"want":"√√√","note":"每一次出现都要替换。"},
+    {"x":{"text":"✘ ✘","fallback":true},"want":"× ×","note":"两个叉号转成乘号，保留中间空格。"},
+    {"x":{"text":" ☐ ","fallback":true},"want":" [ ] ","note":"外部空格与替换文本中的空格都保留。"},
+    {"x":{"text":"ⒾaⒾ","fallback":true},"want":"(│)a(│)","note":"两端都使用首个指定替代，普通字母保留。"},
+    {"x":{"text":"a✔✘","fallback":false},"want":"a✔✘","note":"禁用回退时字母和正反状态符号均不变。"}
+  ],
+  "f3": [
+    {"x":{"existing":"","append":[]},"want":"","note":"两边均空，返回空字符串。"},
+    {"x":{"existing":"*","append":[]},"want":"*","note":"已有星号即使不追加也保持星号。"},
+    {"x":{"existing":"Origin","append":["Lang","*","Accept"]},"want":"*","note":"中间遇星号覆盖已有项及其他追加项。"},
+    {"x":{"existing":"","append":["accept","Accept","accept"]},"want":"accept","note":"本次新增项之间也忽略大小写，保留第一次的小写拼写。"},
+    {"x":{"existing":"Accept, Origin","append":["ORIGIN","accept","Accept"]},"want":"Accept, Origin","note":"两项均已存在，保持原拼写与顺序。"},
+    {"x":{"existing":"Origin","append":["ORIGIN","accept","Lang"]},"want":"Origin, accept, Lang","note":"跳过第一项重复，新增项按输入先后追加。"},
+    {"x":{"existing":"","append":["Lang","ORIGIN","Lang"]},"want":"Lang, ORIGIN","note":"不相邻的重复也只取首次，分隔符为逗号加空格。"},
+    {"x":{"existing":"Accept","append":["Lang","ORIGIN","*"]},"want":"*","note":"末项星号也会取代全部普通字段。"}
+  ],
+  "f4": [
+    {"x":[],"want":[],"note":"没有偏好时没有匹配项。"},
+    {"x":[{"language":"*","quality":100},{"language":"en","quality":0}],"want":["fr","fr-CA"],"note":"英语偏好更具体且质量为零，排除两种英语版。其余按原顺序。"},
+    {"x":[{"language":"fr","quality":50},{"language":"*","quality":100}],"want":["en-US","en","fr","fr-CA"],"note":"法语先选具体偏好，排序时质量更高的通配英语版在前。"},
+    {"x":[{"language":"en","quality":100},{"language":"en-US","quality":0}],"want":["en"],"note":"区域版精确零质量排除该版，保留英语基础版。"},
+    {"x":[{"language":"en","quality":0},{"language":"en-US","quality":100}],"want":["en-US"],"note":"基础版精确零质量胜过区域偏好的间接匹配，仅留区域版。"},
+    {"x":[{"language":"fr-CA","quality":50},{"language":"en-US","quality":50}],"want":["fr-CA","en-US","fr","en"],"note":"两种区域版先按偏好顺序列出，再按相同顺序列出基础版。"},
+    {"x":[{"language":"fr","quality":100},{"language":"fr","quality":0}],"want":["fr","fr-CA"],"note":"同等具体程度先取较高质量，较晚的低质量不能覆盖。"},
+    {"x":[{"language":"fr","quality":50},{"language":"en-US","quality":50}],"want":["fr","en-US","en","fr-CA"],"note":"精确项依偏好先后，间接项中区域偏好匹配基础版优先。"}
+  ]
+}

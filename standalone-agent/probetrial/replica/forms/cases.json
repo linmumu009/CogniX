@@ -1,0 +1,218 @@
+{
+  "f1": [
+    {
+      "tag": "original",
+      "edits": [],
+      "valid": true,
+      "witness": null,
+      "why": "受委托模块及其公开输入适配器，未经改写。"
+    },
+    {
+      "tag": "scanner",
+      "edits": [
+        [
+          "module.exports = text => {\n  if (!text) return [];\n  const result = [];\n  exports.default.lastIndex = 0;\n  let match;\n  while ((match = exports.default.exec(text)) !== null) {\n    const token = exports.matchToToken(match);\n    result.push([token.type, token.value]);\n  }\n  return result;\n};",
+          "module.exports = text => {\n  const rules = [\n    ['name', /^[a-z][a-z0-9]*/],\n    ['number', /^(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)/],\n    ['whitespace', /^ +/],\n    ['punctuator', /^(?:\\+\\+|\\.{3}|[+.])/]\n  ];\n  const out = [];\n  while (text) {\n    const [type, pattern] = rules.find(([,re]) => re.test(text));\n    const value = pattern.exec(text)[0];\n    out.push([type, value]);\n    text = text.slice(value.length);\n  }\n  return out;\n};"
+        ]
+      ],
+      "valid": true,
+      "witness": null,
+      "why": "限定字母表上改用分类型的前缀扫描，仍保留最长词元和原值。"
+    },
+    {
+      "tag": "decimal-end",
+      "edits": [
+        [
+          "\\d*\\.\\d+|\\d+\\.?",
+          "\\d*\\.\\d+|\\d+"
+        ]
+      ],
+      "valid": false,
+      "witness": "x+1.",
+      "why": "正则重写遗漏小数点后可没有数字的情形，整数与尾点错误分开。"
+    },
+    {
+      "tag": "spread",
+      "edits": [
+        [
+          "|\\.{3}|",
+          "|"
+        ]
+      ],
+      "valid": false,
+      "witness": "...x",
+      "why": "简化标点分支漏掉三点运算符，单点和普通小数仍能正确识别。"
+    }
+  ],
+  "f2": [
+    {
+      "tag": "original",
+      "edits": [],
+      "valid": true,
+      "witness": null,
+      "why": "受委托模块及其公开输入适配器，未经改写。"
+    },
+    {
+      "tag": "dictionary",
+      "edits": [
+        [
+          "const replacements = Object.entries(specialMainSymbols);\n\n// On terminals which do not support Unicode symbols, substitute them to other symbols\nconst replaceSymbols = (string, {useFallback} = {}) => {\n\tif (useFallback) {\n\t\tfor (const [key, mainSymbol] of replacements) {\n\t\t\tstring = string.replaceAll(mainSymbol, fallbackSymbols[key]);\n\t\t}\n\t}\n\n\treturn string;\n};\n\nmodule.exports = ({text, fallback}) => replaceSymbols(text, {useFallback: fallback});",
+          "const dictionary = new Map();\nfor (const key of Object.keys(specialMainSymbols)) {\n  const symbol = specialMainSymbols[key];\n  if (!dictionary.has(symbol)) dictionary.set(symbol, fallbackSymbols[key]);\n}\nmodule.exports = ({text, fallback}) => {\n  if (!fallback) return text;\n  return Array.from(text, c => dictionary.get(c) ?? c).join('');\n};"
+        ]
+      ],
+      "valid": true,
+      "witness": null,
+      "why": "一遍建立首个声明优先的替换表。输入符号均为一个码点，域内回退文本不会再次触发映射。"
+    },
+    {
+      "tag": "first-only",
+      "edits": [
+        [
+          "string.replaceAll(mainSymbol,",
+          "string.replace(mainSymbol,"
+        ]
+      ],
+      "valid": false,
+      "witness": {
+        "text": "a✔✔",
+        "fallback": true
+      },
+      "why": "改用单次替换后，同一标签中第二个相同符号未转换。"
+    },
+    {
+      "tag": "alias-order",
+      "edits": [
+        [
+          "Object.entries(specialMainSymbols);",
+          "Object.entries(specialMainSymbols).reverse();"
+        ]
+      ],
+      "valid": false,
+      "witness": {
+        "text": "Ⓘ",
+        "fallback": true
+      },
+      "why": "倒序套用映射使别名覆盖原有映射，导致同一圆圈符号的回退文本变化。"
+    }
+  ],
+  "f3": [
+    {
+      "tag": "original",
+      "edits": [],
+      "valid": true,
+      "witness": null,
+      "why": "受委托模块及其公开输入适配器，未经改写。"
+    },
+    {
+      "tag": "set",
+      "edits": [
+        [
+          "module.exports = ({existing, append: names}) => append(existing, names);",
+          "module.exports = ({existing, append}) => {\n  const list = existing ? existing.split(', ') : [];\n  const seen = new Set(list.map(s => s.toLowerCase()));\n  for (const item of append) {\n    const key = item.toLowerCase();\n    if (seen.has(key)) continue;\n    seen.add(key);\n    list.push(item);\n  }\n  return seen.has('*') ? '*' : list.join(', ');\n};"
+        ]
+      ],
+      "valid": true,
+      "witness": null,
+      "why": "域内现有列表均使用固定分隔符，集合判重、保留首次拼写，最后依据通配符决定结果。"
+    },
+    {
+      "tag": "store-spelling",
+      "edits": [
+        [
+          "vals.push(fld)",
+          "vals.push(fields[i])"
+        ]
+      ],
+      "valid": false,
+      "witness": {
+        "existing": "Origin",
+        "append": [
+          "Accept",
+          "accept"
+        ]
+      },
+      "why": "保留展示拼写时也误存入判重表，导致同一批内的非小写字段被重复加入。"
+    },
+    {
+      "tag": "leading-star",
+      "edits": [
+        [
+          "fields.indexOf('*') !== -1",
+          "fields[0] === '*'"
+        ]
+      ],
+      "valid": false,
+      "witness": {
+        "existing": "Accept",
+        "append": [
+          "Lang",
+          "*"
+        ]
+      },
+      "why": "只在首个追加项检查通配符，列表后部的星号未能接管输出。"
+    }
+  ],
+  "f4": [
+    {
+      "tag": "original",
+      "edits": [],
+      "valid": true,
+      "witness": null,
+      "why": "受委托模块及其公开输入适配器，未经改写。"
+    },
+    {
+      "tag": "rank-list",
+      "edits": [
+        [
+          "module.exports = preferences => preferredLanguages(preferences, ['en-US', 'fr', 'en', 'fr-CA']);",
+          "module.exports = preferences => {\n  const editions = ['en-US', 'fr', 'en', 'fr-CA'];\n  const winners = [];\n  for (const tag of editions) {\n    const matches = preferences.map(({language: want, quality}, position) => {\n      const strength = tag === want ? 4 :\n        want.split('-')[0] === tag ? 3 :\n        tag.split('-')[0] === want ? 2 :\n        want === '*' ? 1 : 0;\n      return {tag, strength, quality, position};\n    }).filter(x => x.strength);\n    matches.sort((a,b) => b.strength-a.strength || b.quality-a.quality || b.position-a.position);\n    if (matches.length && matches[0].quality) winners.push(matches[0]);\n  }\n  winners.sort((a,b) => b.quality-a.quality || b.strength-a.strength ||\n    a.position-b.position || editions.indexOf(a.tag)-editions.indexOf(b.tag));\n  return winners.map(x => x.tag);\n};"
+        ]
+      ],
+      "valid": true,
+      "witness": null,
+      "why": "每个可用版本先独立排序所有匹配项，再按交付次序排序各自胜出项。优先级顺序与原接口一致。"
+    },
+    {
+      "tag": "quality-first",
+      "edits": [
+        [
+          "priority.s - spec.s || priority.q - spec.q",
+          "priority.q - spec.q || priority.s - spec.s"
+        ]
+      ],
+      "valid": false,
+      "witness": [
+        {
+          "language": "en",
+          "quality": 0
+        },
+        {
+          "language": "*",
+          "quality": 100
+        }
+      ],
+      "why": "选取单个版本的适用偏好时误用最终排序的质量优先规则，通配符掩盖了明确的零质量。"
+    },
+    {
+      "tag": "edition-order",
+      "edits": [
+        [
+          "(a.o - b.o) || (a.i - b.i)",
+          "(a.i - b.i) || (a.o - b.o)"
+        ]
+      ],
+      "valid": false,
+      "witness": [
+        {
+          "language": "fr",
+          "quality": 100
+        },
+        {
+          "language": "en",
+          "quality": 100
+        }
+      ],
+      "why": "最终比较同权同级偏好时过早按固定版本顺序排列，忽略了偏好声明顺序。"
+    }
+  ]
+}

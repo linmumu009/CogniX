@@ -1,13 +1,13 @@
 """Run model proposals in fresh copies. Replay supplies a receipt function instead of a network."""
 from tempfile import TemporaryDirectory
 
-from discovery.record import digest
+from discovery.record import digest, load
 from engineering.bridge import safe
 from fieldtrial.contract import TooLarge
 from fieldtrial.engine import Stop
 from fieldtrial.workspace import Workspace
 from minimal.core import Budget, entry
-from .design import T, MODELS, active, check, ident, mode
+from .design import BATCH, T, MODELS, active, check, ident, mode
 from .wire import investigate, parse, request
 
 
@@ -134,7 +134,15 @@ class Group:
                 "receipt mismatch",
             )
             reply = receipt["reply"]
-            amount = spent(reply, g["model"], limit)
+            if (
+                reply == {"error": "bridge"}
+                and dict(uid=uid, turn=turn, model=g["model"], task=g["task"], **receipt)
+                in load(BATCH / "interruption.json")["lost"]
+            ):
+                # These two exact, already charged startup failures are terminal.
+                amount = None
+            else:
+                amount = spent(reply, g["model"], limit)
             data, error = parse(reply, phase, self.case, arm == "S")
             if amount is None or amount > limit:
                 data, error = None, reply.get("error", "over_cap") if amount is None else "over_cap"

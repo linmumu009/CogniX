@@ -16,7 +16,35 @@ function valid(model,q) {
   return JSON.stringify(q).length<80000;
 }
 
-const {extract: publicReceipt}=require('../fieldtrial/desktop.cjs');
+// The archived Electron entrypoint starts on import. Keep its public decoder local.
+function publicReceipt(r, name) {
+  const out = {};
+  const u = r?.usage || {};
+  for(const [key,n] of Object.entries({input:u.input_tokens,output:u.output_tokens,
+    tokens:u.total_tokens,cached:u.input_tokens_details?.cached_tokens,
+    reasoning:u.output_tokens_details?.reasoning_tokens}))
+    if(Number.isSafeInteger(n) && n>=0) out[key]=n;
+  if(typeof r?.model==='string' && /^[a-z0-9_.:/+-]{1,90}$/i.test(r.model)) out.reported=r.model;
+  if (r?.status!=='completed' || r.error || !Array.isArray(r.output))
+    return {...out,error:r?.incomplete_details?.reason==='max_output_tokens'?'length':'incomplete'};
+  const calls=r.output.filter(x=>x.type==='function_call');
+  const messages=r.output.filter(x=>x.type==='message' && x.role==='assistant');
+  let raw;
+  if(calls.length===1 && calls[0].name===name){
+    raw=calls[0].arguments;
+    out.wire='tool';
+  } else if(!calls.length && messages.length===1 && messages[0].content?.length===1){
+    raw=messages[0].content[0].text;
+    out.wire='text';
+  }
+  if(typeof raw==='string' && raw.length<=40000){
+    try{
+      const data=JSON.parse(raw);
+      if(data && typeof data==='object' && !Array.isArray(data)) return {...out,data};
+    } catch {}
+  }
+  return {...out,error:'format'};
+}
 function extract(r, name) {
   const receipt=publicReceipt(r,name);
   if (Array.isArray(r?.output)) receipt.items=r.output.filter(o=>o?.type==='reasoning').length;
@@ -74,7 +102,8 @@ async function main(app,safeStorage) {
   }
 }
 
-if(process.versions.electron && process.type==='browser'){
+if(process.versions.electron && process.type==='browser' &&
+   process.argv.some(x=>path.isAbsolute(x) && path.relative(x,__filename)==='')){
   const {app,safeStorage}=require('electron');
   const done=v=>process.stdout.write('ACTIONTRIAL_RESULT '+JSON.stringify(v)+'\n',()=>app.exit(0));
   main(app,safeStorage).then(done).catch(()=>done({error:'bridge'}));

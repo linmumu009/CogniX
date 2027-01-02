@@ -73,7 +73,18 @@ def seal():
 
 def locked():
     data = load(MANIFEST)
-    check(data == dict(registered=data["registered"], **signature()), "registration changed")
+    change = load(BATCH / "amendment.json")
+    failure = load(BATCH / "interruption.json")
+    check(
+        change["original"] == failure["seal"] == digest(data)
+        and change["interruption"] == digest(failure),
+        "interruption mismatch",
+    )
+    check(
+        set(change["replacement"]) == {"run.py", "desktop.cjs", "campaign.py"}, "unknown amendment"
+    )
+    expected = dict(data, hashes={**data["hashes"], **change["replacement"]})
+    check(expected == dict(registered=data["registered"], **signature()), "registration changed")
     return data
 
 
@@ -231,6 +242,14 @@ def collect(first_only=False):
         s = locked()
         cases = bank()
         book = open_book(s)
+        for item in load(BATCH / "interruption.json")["lost"]:
+            before = load(book.folder / (item["uid"] + "-0.reply"))
+            check(
+                before["debit"]["request"] == item["request"]
+                and before["reply"] == item["reply"]
+                and before["us"] == item["us"],
+                "startup failure not present in original ledger",
+            )
         dest = LIVE / "groups"
         dest.mkdir(exist_ok=True)
         clock = LIVE / "started.json"

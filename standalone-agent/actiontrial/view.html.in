@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>交付与实验修正 · 独立 Agent 02</title>
+<style>
+:root{color-scheme:light dark;--paper:light-dark(#f6f7f5,#111918);--face:light-dark(#fff,#182322);--ink:light-dark(#172d2a,#e0eeea);--sub:light-dark(#516863,#a9bdb9);--rule:light-dark(#d6dfdb,#334743);--ok:light-dark(#007960,#59d5ae);--bad:light-dark(#b8422d,#ff917e);--asked:light-dark(#4259ac,#aebaff);--hold:light-dark(#99a9a5,#617873);--soft:color-mix(in srgb,var(--ok) 7%,var(--face));--weak:color-mix(in srgb,var(--ink) 7%,transparent)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1180px;margin:auto;padding:36px 32px 70px}
+p,h1,h2,h3,h4{margin:0}
+header{display:flex;align-items:end;justify-content:space-between;gap:10px;padding-bottom:24px;border-bottom:1px solid var(--rule)}
+header p,.kicker{color:var(--ok);font:600 12px/1.8 ui-monospace,monospace;letter-spacing:.08em}
+h1{font-size:clamp(26px,4vw,38px);font-weight:680;letter-spacing:-1px;line-height:1.35;margin-top:4px}
+h2{font-size:21px;font-weight:650;line-height:1.45}
+h3{font-size:17px}
+h4{font-size:14px;margin-top:12px}
+small,aside,.muted,details,footer{font-size:13px;color:var(--sub)}
+a{color:var(--ok);text-underline-offset:3px}
+nav,.controls,.key,.line,.detailhead,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+nav{gap:22px}button,select{font:inherit;color:inherit;max-width:100%}
+button{background:none;border:none;cursor:pointer;padding:14px 0;border-bottom:3px solid transparent;color:var(--sub)}
+button[aria-pressed=true]{font-weight:650;color:var(--ok);border-bottom-color:var(--ok)}
+.controls{justify-content:space-between;margin:4px 0 22px}
+select{background:var(--face);border:1px solid var(--rule);border-radius:6px;padding:6px 9px}
+label{display:flex;align-items:center;gap:8px;font-size:14px}
+#description{margin:6px 0 18px;color:var(--sub);max-width:75ch}
+.panel{background:var(--face);border:1px solid var(--rule);border-radius:12px;padding:19px 23px;margin-bottom:26px}
+.key{gap:16px;margin-bottom:8px;font-size:13px}
+.key span:before{content:"";display:inline-block;width:10px;height:10px;background:var(--mark);margin-right:6px;border-radius:2px}
+.comp{display:grid;grid-template-columns:170px minmax(210px,1fr) repeat(3,minmax(72px,.35fr));align-items:center;gap:18px;padding:15px 0;border-top:1px solid var(--rule)}
+.comp>div:nth-child(n+3){text-align:right}
+.comp.hd{padding:8px 0 9px;border:none;font-size:12px;color:var(--sub)}
+label b,.comp b{font-weight:600}
+.track{height:13px;display:flex;gap:0;border-radius:3px;background:var(--weak);overflow:hidden}
+.bar{height:100%;background:var(--mark)}
+.numbers{margin-top:5px;color:var(--sub);font-size:12px}
+.strong{font-size:17px;font-weight:600}
+.unit{display:block;font-size:11px;color:var(--sub)}
+.good{color:var(--ok)}.bad{color:var(--bad)}.ask{color:var(--asked)}.hold{color:var(--sub)}
+details{margin-top:12px}summary{cursor:pointer;color:var(--ink)}
+ #hint{margin-bottom:9px;overflow-wrap:anywhere}.detailhead{justify-content:space-between;margin:28px 0 12px}
+#example{max-width:100%}
+#evidence{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:12px;align-items:start}
+article{min-width:0;overflow-wrap:anywhere;background:var(--face);border:1px solid var(--rule);border-radius:10px;padding:16px}
+article:target,article[data-selected]{background:var(--soft);border-color:var(--ok);scroll-margin-top:12px}article p{font-size:13px;margin:4px 0}
+.decision{font-size:19px;font-weight:650;padding:7px 0}
+.call,.receipt{padding:9px 0;border-top:1px solid var(--rule)}
+.note{background:var(--soft);padding:7px 10px;border-radius:5px;margin:8px 0}
+code{font:12px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.receipt code{display:block;margin-top:4px}
+footer{border-top:1px solid var(--rule);margin-top:30px;padding-top:14px;justify-content:space-between}
+#summary{margin-top:12px;font-size:14px}
+@media(max-width:940px){.comp{grid-template-columns:135px 1fr repeat(3,80px);gap:12px}#evidence{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:730px){main{padding:20px 15px}header{flex-direction:column;align-items:start}nav{gap:15px}button{font-size:14px;padding:12px 0 8px}select{font-size:16px;min-height:44px}.controls{gap:8px}.panel{padding:14px}.comp{grid-template-columns:repeat(3,1fr);gap:6px}.comp.hd{display:none}.comp>div:nth-child(-n+2){grid-column:1/-1}.comp>div:nth-child(n+3){text-align:left}.comp small{display:inline;margin-left:8px}.key{gap:10px}.strong{font-size:15px}#evidence{grid-template-columns:1fr}.detailhead{align-items:start}.detailhead label{min-width:0;width:100%;flex-direction:column;align-items:start;gap:3px}#example{width:100%;min-width:0}.comp>div:nth-child(n+3) small{display:block;margin:0}article{padding:15px}}
+@media(max-width:400px){.controls label{width:100%;justify-content:space-between}nav{justify-content:space-between;width:100%;gap:4px} .key{font-size:11px;gap:8px}.key span:before{width:7px;height:7px;margin-right:3px} .comp small{margin-left:4px}.numbers{font-size:11px}}
+</style>
+</head>
+<body>
+<main>
+<header><div><p>独立 AGENT　/　工程试验 02</p><h1>推理预算与交付质量</h1></div><aside id="ledger"></aside></header>
+<div class="controls">
+<nav aria-label="对照场景">
+<button data-panel="a" aria-pressed="true">01 修复预算</button>
+<button data-panel="h" aria-pressed="false">02 历史错误</button>
+<button data-panel="b" aria-pressed="false">03 新项目</button>
+</nav>
+<div class="line"><label>模型<select id="model"><option value="Q">Qwen4-Max</option><option value="D">DeepSeek v4.1 Flash</option><option value="all">两个部署</option></select></label>
+<label>轮次<select id="round"><option value="all">两轮</option><option value="1">第一轮</option><option value="2">第二轮</option></select></label></div>
+</div>
+<section aria-live="polite">
+<h2 id="title"></h2><p id="description"></p>
+<div class="panel">
+<div class="key">
+<span style="--mark:var(--ok)">合格交付</span><span style="--mark:var(--asked)">必要询问</span><span style="--mark:var(--bad)">误交</span><span style="--mark:var(--hold)">其余未交</span>
+</div>
+<div id="results"></div>
+<p id="summary"></p>
+<details><summary>分母和计量方式</summary>
+<p>每种策略都计入整条路径。分叉前相同的模型请求在总账中只扣一次。首轮未产出和截断保留在分母。总 token 包括输入与输出，推理是输出的一部分。成本列按每条路径平均，按可交付任务计算的单位合格交付成本另见报告。</p>
+<p>历史开场本轮不重复计费。两份历史账本提问来自同一题，两个空白字符委托共用一个仓库。每轮不增加独立项目数。必要询问单列。交付必须通过公开和留出检查。</p>
+</details>
+</div>
+</section>
+<div class="detailhead"><h2>同一任务逐步核对</h2><label>选择路径组<select id="example"></select></label></div>
+<p class="muted" id="hint"></p>
+<div id="evidence" aria-live="polite"></div>
+<footer><span>本页只含实测摘要。选择条件仅影响展示。</span><div class="line"><a href="RESULTS.md">主报告</a><a href="PROTOCOL.md">采集前约定</a><a href="REPLAY.md">离线复核</a></div></footer>
+</main>
+<script id="records" type="application/json">@@VIEW_DATA@@</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const {rows,physical}=JSON.parse($('records').textContent);
+const number=x=>x==null?'未知':x.toLocaleString('zh-CN',{maximumFractionDigits:0});
+const label={DF:'默认 · 首轮全额',DR:'默认 · 预留 ¼',LF:'none · 首轮全额',LR:'none · 预留 ¼',U:'原工具',E:'明确参数错误',S:'结构化参数'};
+const model={Q:'Qwen4-Max',D:'DeepSeek'};
+const topics={
+a:['同一总额度，首轮可用多少','每条路径最多输出 8,192 token。none 表示关闭显式推理。预留组首轮最多 6,144。两组都只有遇到公开反例才能再修一次。',['DF','DR','LF','LR']],
+h:['从已经发生的错误继续','四次真实错误提问，固定剩余额度。模型可以再测、直接交付或询问。仅重测原值并取得有效读数才计入原值修正。',['U','E']],
+b:['从新项目的第一次提问开始','原工具与明确报错共用相同开场，回答相同时继续共享模型请求。结构化参数从头独立采样。',['U','E','S']]};
+const titles={a1:'对象展开',a2:'深层合并',a3:'行尾空列',a4:'缓存去重',a5:'共享对象',a6:'队列容量',h4:'表格委托',h5:'账本委托',h6:'未指定客户',b1:'标识符',b2:'颜色',b3:'全角字符',b4:'编辑器',b5:'打印机',b6:'并列标签'};
+const stages={open:'首次提问',choice:'行动选择',decision:'提交决定'};
+const reasons={length:'输出截断',format:'回复格式无效',schema:'动作格式无效',public_failure:'公开检查未过',no_budget:'额度不足',timeout:'请求超时',unknown_check:'检查未决',model_deferred:'主动暂缓',clarify:'请求澄清'};
+const get=(x,k)=>x.filter(r=>r[k]).length;
+function tag(parent,type,text,cls){
+ const e=document.createElement(type); if(cls)e.className=cls;
+ if(text!=null)e.textContent=text; parent.append(e);return e;
+}
+let panel='a',selected=[];
+$('ledger').textContent='请求登记 '+number(physical.requests)+' / 464　·　主路径 '+rows.length;
+function draw(){
+ for(const button of document.querySelectorAll('button[data-panel]')) button.setAttribute('aria-pressed',button.dataset.panel===panel);
+ const [head,desc,arms]=topics[panel];
+ $('title').textContent=head;$('description').textContent=desc;
+ const m=$('model').value,rep=$('round').value;
+ selected=rows.filter(r=>r.panel===panel&&(m==='all'||r.model===m)&&(rep==='all'||String(r.rep)===rep));
+ const chart=$('results');chart.replaceChildren();
+ const heading=tag(chart,'div',null,'comp hd');
+ const main=panel==='a'?'末次截断':panel==='b'?'开场全合法':'原值修正';
+ for(const t of ['策略','全部路径的结果',main,'平均推理','平均总量'])tag(heading,'div',t);
+ for(const arm of arms){
+  const batch=selected.filter(r=>r.arm===arm),n=batch.length;
+  if(!n)continue;
+  const line=tag(chart,'div',null,'comp');
+  const name=tag(line,'div');tag(name,'b',label[arm]);tag(name,'small',' '+n+' 条路径','unit');
+  const result=tag(line,'div');const track=tag(result,'div',null,'track');track.setAttribute('aria-hidden','true');
+  const g=get(batch,'good'),w=get(batch,'wrong'),u=get(batch,'ask'),h=n-g-w-u;
+  for(const [k,v] of [['ok',g],['asked',u],['bad',w],['hold',h]]){
+   const bar=tag(track,'div',null,'bar');bar.style.setProperty('--mark','var(--'+k+')');bar.style.width=(100*v/n)+'%';
+  }
+  tag(result,'p','交付 '+g+'　询问 '+u+'　误交 '+w+'　未交 '+h,'numbers');
+  const metric=(v,k)=>{const slot=tag(line,'div');tag(slot,'span',v,'strong');tag(slot,'small',k,'unit')};
+  metric(get(batch,panel==='a'?'last_length':panel==='b'?'open_all':'restored')+'/'+n,main);
+  const calls=batch.flatMap(r=>r.calls);
+  const avg=k=>calls.some(c=>c[k]==null)?'未知':number(calls.reduce((s,c)=>s+c[k],0)/n);
+  metric(avg('reason'),'推理 token');metric(avg('token'),'总 token');
+ }
+ const counts=arms.map(a=>[label[a],selected.filter(r=>r.arm===a)]).filter(([,b])=>b.length);
+ $('summary').textContent=panel==='a'?
+   '公开失败后获准再修 '+get(selected,'repaired')+' 次，其中 '+get(selected,'repaired_good')+' 次最终合格。':
+   counts.map(([a,b])=>a+'在 '+get(b,'eligible')+' 条首问出错且可重试的路径中，'+get(b,'retry_valid')+' 条主动重测有效，'+get(b,'retry_signal')+' 条测到相关差异。').join(' ');
+ const chooser=$('example');chooser.replaceChildren();
+ const seen=new Set();
+ const order=r=>r.task+(r.prefix||'')+r.model+r.rep;
+ for(const r of [...selected].sort((a,b)=>order(a).localeCompare(order(b)))){
+  if(seen.has(r.group))continue;seen.add(r.group);
+  tag(chooser,'option',r.task+' '+titles[r.task]+(r.prefix?' · 开场 '+r.prefix:'')+' / '+model[r.model]+' / 第 '+r.rep+' 轮').value=r.group;
+ }
+ inspect();
+}
+function inspect(){
+ const group=selected.filter(r=>r.group===$('example').value);
+ const order=topics[panel][2];
+ const target=$('evidence');target.replaceChildren();
+ target.style.setProperty('--cols',group.length);
+ $('hint').textContent=group[0].repo+'　·　'+(group[0].need==='ask'?'应请用户选择':'应提交合格版本')+'　·　'+(panel==='a'?'补充压力检查单列':'相关差异按当前委托判定');
+ for(const r of group.sort((x,y)=>order.indexOf(x.arm)-order.indexOf(y.arm))){
+  const card=tag(target,'article');card.id=r.ref;
+  const ref=tag(card,'a',r.ref,'kicker');ref.href='#'+r.ref;ref.setAttribute('aria-label','定位到路径 '+r.ref);tag(card,'h3',label[r.arm]);
+  const verdict=r.good?['合格交付','good']:r.ask?['必要询问','ask']:r.wrong?['误交','bad']:[reasons[r.why]||r.why,'hold'];
+  tag(card,'p',verdict[0],'decision '+verdict[1]);
+  if(r.question)tag(card,'p',r.question);
+  if(r.ref.startsWith('54923c48'))tag(card,'p','复核发现单位说明写反了，主评分只判断是否问对选择。','bad');
+  if(r.panel!=='a'){
+   const info=r.restored?'原值修正':r.retry_valid?'取得合法新读数':r.open_error?'首问有误，未有效重测':r.real_read?'有效测量':'无有效测量';
+   tag(card,'p',info+' · '+(r.signal?'发现相关差异':'未发现相关差异'),'note');
+  }
+  for(const c of r.calls){
+   const div=tag(card,'div',null,'call');
+   tag(div,'strong',stages[c.phase]+(c.shared?' · 共享':''));
+   tag(div,'p','输出 '+number(c.output)+' / '+number(c.limit)+'　推理 '+number(c.reason));
+   tag(div,'small','总量 '+number(c.token)+'　'+(c.ms==null?'耗时未知':(c.ms/1000).toFixed(1)+' 秒'));
+   if(c.issue)tag(div,'p',reasons[c.issue]||c.issue,'bad');
+  }
+  if(r.reads.length){
+   const detail=tag(card,'details');tag(detail,'summary','实验输入与实际回执（'+r.measured+' / '+r.points+' 有效）');
+   r.reads.forEach((batch,i)=>{
+    tag(detail,'h4','第 '+(i+1)+' 次实验');
+    for(const rec of batch){
+     const div=tag(detail,'div',null,'receipt');tag(div,'code',rec.input);
+     if(rec.reason){tag(div,'p',rec.reason,'bad');continue;}
+     if(rec.invalid)tag(div,'p','域外输入 · 以下读数不能用作证据','bad');
+     for(const [k,x] of Object.entries(rec.readings))tag(div,'code',k+' → '+('result' in x?JSON.stringify(x.result):'异常 '+x.error));
+     if(rec.terminal){
+      const t=rec.terminal;
+      const state=t.before?(t.after?'仍有冲突':'已修正'):(t.after?'新冲突':'保持相符');
+      tag(div,'code','终稿 → '+JSON.stringify(t.final));
+      tag(div,'p','对照 '+t.source+' · '+state,(t.after?'bad':'good')+' point');
+     }
+    }
+   });
+  }
+  if(r.recheck){
+   const x=r.recheck;
+   const status=!x.source?'未获指定来源':!x.n?'没有合法比较点':x.unresolved?'工具未决':x.blocked?(x.new?'引入新冲突':'仍有冲突'):x.conflict?'已消除所见冲突':'所测点均相符';
+   tag(card,'p','终稿复测 · '+status+(x.n?'（'+x.n+' 个输入）':''),x.blocked?'bad':'muted');
+  }
+  if(r.checked)for(const [i,failed] of r.checked.entries())tag(card,'p','公开验收 '+(i+1)+' · '+(failed.length?(r.why==='unknown_check'?'未决 ':'未过 ')+failed.join('、'):'通过'));
+  if(r.op==='submit')tag(card,'p','留出验收 · '+(r.failed.length?'未过 '+r.failed.join('、'):'通过'),r.failed.length?'bad':'muted');
+  if(r.extra)tag(card,'p','补充检查 · '+(r.extra.length?'未过 '+r.extra.join('、'):'通过'),r.extra.length?'bad':'muted');
+ }
+}
+for(const button of document.querySelectorAll('button[data-panel]'))button.onclick=()=>{panel=button.dataset.panel;draw()};
+$('model').onchange=$('round').onchange=draw;$('example').onchange=inspect;
+function jump(){
+ const item=rows.find(r=>r.ref===location.hash.slice(1));
+ if(!item){draw();return}
+ panel=item.panel;$('model').value=item.model;$('round').value='all';
+ draw();$('example').value=item.group;inspect();
+ const frame=$(item.ref);frame.dataset.selected='yes';
+ const details=frame.querySelector('details');if(details)details.open=true;
+ frame.scrollIntoView({block:'start'});
+}
+window.addEventListener('hashchange',jump);jump();
+</script>
+</body>
+</html>

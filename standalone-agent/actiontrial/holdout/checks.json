@@ -1,0 +1,62 @@
+{
+  "a1": {
+    "hold_limit_one": "const fn = load('target.js'); const v={a:{b:[1,2]},f:[{g:0}],n:null}; return same(fn(v,{maxDepth:1}), {a:{b:[1,2]},f:[{g:0}],n:null});",
+    "hold_cousins": "const fn = load('target.js'); const v={root:{left:{a:{p:1}},right:{b:{q:2}},tail:{c:0}}}; return same(fn(v,{maxDepth:3}), {'root.left.a':{p:1},'root.right.b':{q:2},'root.tail.c':0});",
+    "hold_branch_order": "const fn = load('target.js'); const x={top:{sub:{leaf:9}}},y={x:{p:2}},want={'x.top.sub':{leaf:9},'y.x.p':2}; return same(fn({x,y},{maxDepth:3}),want) && same(fn({y,x},{maxDepth:3}),want);",
+    "hold_nested_positions": "const fn = load('target.js'); const v={list:[{k:{v:4}},{k:{v:8}}],name:{short:'L'}}; return same(fn(v,{maxDepth:3}),{'list.0.k':{v:4},'list.1.k':{v:8},'name.short':'L'});",
+    "hold_delimiter_depth": "const fn = load('target.js'); const v={a:{b:{c:false}},x:{y:[9]}}; return same(fn(v,{maxDepth:2,delimiter:'::'}),{'a::b':{c:false},'x::y':[9]});",
+    "hold_safe_siblings": "const fn = load('target.js'); const v={a:{items:[{n:1}]},b:{ok:true},c:[{z:0}]}; return same(fn(v,{maxDepth:3,safe:true}),{'a.items':[{n:1}],'b.ok':true,c:[{z:0}]});",
+    "hold_empty_values": "const fn = load('target.js'); const v={a:{arr:[],obj:{}},b:{n:null,s:''}}; return same(fn(v,{delimiter:'/'}),{'a/arr':[],'a/obj':{},'b/n':null,'b/s':''});",
+    "hold_unbounded_arrays": "const fn = load('target.js'); return same(fn({m:[[1,2],[{age:0}]],s:{a:{b:{c:1}}}}),{'m.0.0':1,'m.0.1':2,'m.1.0.age':0,'s.a.b.c':1});"
+  },
+  "a2": {
+    "hold_root_empty": "const fn = load('target.js'); return same(fn([{tag:'old'},2],{}),{}) && same(fn({stale:1},[]),[]);",
+    "hold_numeric_names": "const fn = load('target.js'); return same(fn([{keep:true},'old'],{'0':{next:3},name:'x'}),{'0':{next:3},name:'x'});",
+    "hold_mixed_slots": "const fn = load('target.js'); const a=[[1,2],{old:true},{x:1}],b=[{blank:false},['new'],{y:2}]; return same(fn(a,b),[{blank:false},['new'],{x:1,y:2}]);",
+    "hold_both_directions": "const fn = load('target.js'); const a={u:{p:[7],q:{n:1},keep:0}},b={u:{p:{flag:false},q:[8]}}; const out=fn(a,b); return same(out,{u:{p:{flag:false},q:[8],keep:0}}) && same(a,{u:{p:[7],q:{n:1},keep:0}}) && same(b,{u:{p:{flag:false},q:[8]}});",
+    "hold_reduce_switches": "const fn = load('target.js'); const out=fn.all([{v:{stale:1},keep:true},{v:[10,20]},{v:{a:2}},{v:{b:3}}]); return same(out,{keep:true,v:{a:2,b:3}});",
+    "hold_array_rule": "const fn = load('target.js'); const options={arrayMerge:(left,right)=>right.concat(left)}; return same(fn({t:[2],r:{xs:[7]},p:[0]},{t:[3],r:{xs:[8]},p:{id:4}},options),{t:[3,2],r:{xs:[8,7]},p:{id:4}});",
+    "hold_clone_swaps": "const fn = load('target.js'); const a={x:[0],y:{},k:{deep:{ok:true}}},b={x:{o:[{n:4}]},y:[{d:{v:5}}]}; const r=fn(a,b,{clone:true}); if(!same(r,{x:{o:[{n:4}]},y:[{d:{v:5}}],k:{deep:{ok:true}}}))return false; r.x.o[0].n=99; r.y[0].d.v=88; r.k.deep.ok=false; return same(a,{x:[0],y:{},k:{deep:{ok:true}}}) && same(b,{x:{o:[{n:4}]},y:[{d:{v:5}}]});",
+    "hold_default_same_kind": "const fn = load('target.js'); return same(fn([{x:1},'stay'],[{y:2},'stay']),[{x:1,y:2},'stay']) && same(fn({p:[1,2]},{p:[2,4]}),{p:[1,2,4]});"
+  },
+  "a3": {
+    "hold_only_separator": "const fn = load('target.js'); return same(fn(';')(';'),[['','']]);",
+    "hold_trailing_run": "const fn = load('target.js'); return same(fn('\\t')('a\\t\\t\\t'),[['a','','','']]);",
+    "hold_escaped_end": "const fn = load('target.js'); return same(fn('|')('\"a|b\"|\"say \"\"hi\"\"\"|'),[['a|b','say \"hi\"','']]);",
+    "hold_mixed_endings": "const fn = load('target.js'); return same(fn(',')('A,\\rB,\\r\\nC,\\nD,'),[['A',''],['B',''],['C',''],['D','']]);",
+    "hold_last_break": "const fn = load('target.js'); const parse=fn(';'); return ['\\r','\\n','\\r\\n'].every(e=>same(parse('q;'+e+'z;'+e),[['q',''],['z','']]));",
+    "hold_embedded_lines": "const fn = load('target.js'); return same(fn(',')('\"a\\r\\nb\",c\\r\\n\"x\\ny\",\"\"'),[['a\\r\\nb','c'],['x\\ny','']]);",
+    "hold_map_and_skip": "const fn = load('target.js'); const visits=[]; const out=fn(':')('a:\\nb:1\\r\\nc::',(row,i)=>{visits.push([i,row.slice()]);return i===1?null:[i,row.length];}); return same(visits,[[0,['a','']],[1,['b','1']],[2,['c','','']]]) && same(out,[[0,2],[2,3]]);",
+    "hold_quoted_tail": "const fn = load('target.js'); const parse=fn('§'); return same(parse('a§\"b§\"'),[['a','b§']]) && same(parse('\"\"§'),[['','']]);"
+  },
+  "a4": {
+    "hold_read_moves_once": "const fn = load('target.js'); const c=new fn({maxSize:3}); c.set('a',1).set('b',2).set('c',3); return c.get('b')===2 && c.get('b')===2 && c.size===3 && same([...c],[['b',2],['a',1],['c',3]]);",
+    "hold_mixed_views": "const fn = load('target.js'); const c=new fn({maxSize:4}); c.set('a',1).set('b',2).set('c',3).set('d',4).set('e',5).set('c',0); c.get('a'); c.set('c',false); return c.size===5 && same([...c.keys()],['e','c','a','b','d']) && same([...c.values()],[5,false,1,2,4]) && c.peek('c')===false;",
+    "hold_map_identity": "const fn = load('target.js'); const x={tag:0},y={tag:0},c=new fn({maxSize:3}); c.set(x,1).set(y,2).set('z',3).set(y,7); const it=[...c]; return it.length===3 && it[0][0]===y && it[1][0]===x && it[2][0]==='z' && same([...c.values()],[7,1,3]);",
+    "hold_nan_key": "const fn = load('target.js'); const c=new fn({maxSize:2}); c.set(NaN,0).set('n',1).set(NaN,2); const keys=[...c.keys()]; return c.size===2 && keys.length===2 && Number.isNaN(keys[0]) && keys[1]==='n' && c.get(NaN)===2;",
+    "hold_delete_shadow": "const fn = load('target.js'); const c=new fn({maxSize:3}); c.set('x',1).set('y',2).set('z',3).set('x',4); c.delete('x'); if(c.has('x')||c.peek('x')!==undefined||c.size!==2)return false; c.set('x',9); return same([...c],[['x',9],['y',2],['z',3]]);",
+    "hold_promote_rotation": "const fn = load('target.js'); const c=new fn({maxSize:3}); c.set('a',1).set('b',2).set('c',3).set('d',4).set('e',5); const got=c.get('b'); return got===2 && c.size===3 && !c.has('a') && !c.has('c') && same([...c],[['d',4],['e',5],['b',2]]);",
+    "hold_peek_and_clear": "const fn = load('target.js'); const c=new fn({maxSize:2}); c.set('a',1).set('b',2).set('c',3); if(c.size!==3 || c.peek('b')!==2 || !same([...c.keys()],['c','a','b']))return false; c.clear(); if(c.size!==0||c.has('b')||[...c].length)return false; c.set('a',9); return same([...c],[['a',9]]);",
+    "hold_single_generation_slot": "const fn = load('target.js'); const c=new fn({maxSize:1}); c.set('i',1); c.get('i'); c.set('i',8); if(!same([...c],[['i',8]]))return false; c.set('j',5); return c.size===1 && !c.has('i') && same([...c.values()],[5]);"
+  },
+  "a5": {
+    "hold_default_repeat": "const fn = load('target.js'); const n={r:1}; try {return fn([n,{part:n},n])==='[{\"r\":1},{\"part\":{\"r\":1}},{\"r\":1}]';} catch {return false;}",
+    "hold_diamond": "const fn = load('target.js'); const leaf={i:3}; const v={b:{copy:leaf},a:[{item:leaf}]}; return fn(v,{cycles:true})==='{\"a\":[{\"item\":{\"i\":3}}],\"b\":{\"copy\":{\"i\":3}}}';",
+    "hold_active_only": "const fn = load('target.js'); const root={}; const part={owner:root}; root.a=part; root.b=part; return fn(root,{cycles:true})==='{\"a\":{\"owner\":\"__cycle__\"},\"b\":{\"owner\":\"__cycle__\"}}';",
+    "hold_child_loop": "const fn = load('target.js'); const part={n:1}; part.loop=part; return fn([part,part],{cycles:true})==='[{\"loop\":\"__cycle__\",\"n\":1},{\"loop\":\"__cycle__\",\"n\":1}]';",
+    "hold_ancestor_error": "const fn = load('target.js'); const root={child:[]}; root.child.push({up:root}); try {fn(root); return false;} catch(e){return e instanceof TypeError;}",
+    "hold_custom_order": "const fn = load('target.js'); const p={a:1,z:2}; const cmp=(a,b)=>a.key>b.key?-1:a.key<b.key?1:0; return fn({first:p,last:p},{cmp,cycles:true})==='{\"last\":{\"z\":2,\"a\":1},\"first\":{\"z\":2,\"a\":1}}';",
+    "hold_replace_shared": "const fn = load('target.js'); const p={drop:9,v:5}; const replacer=(key,v)=>key==='drop'?undefined:key==='v'?v+1:v; return fn({q:p,p},{replacer,cycles:true})==='{\"p\":{\"v\":6},\"q\":{\"v\":6}}';",
+    "hold_pretty_repeat": "const fn = load('target.js'); const p={b:2,a:1}; const expected={items:[{a:1,b:2},{a:1,b:2}]}; return fn({items:[p,p]},{space:2,cycles:true})===JSON.stringify(expected,null,2);"
+  },
+  "a6": {
+    "hold_below_one": "const fn = load('target.js'); const q=new fn(0.875); let range=false; try{q.push(8,3);}catch(e){range=e instanceof RangeError;} return range && q.capacity===0 && q.length===0 && q.peek()===undefined && q.pop()===undefined;",
+    "hold_exact_zero": "const fn = load('target.js'); const q=new fn(0); try{q.push(1,1);return false;}catch(e){return e instanceof RangeError && q.length===0 && q.capacity===0;}",
+    "hold_allocation": "const fn = load('target.js'); return [1.1,1.99,3.5,5,6.999].every(n=>{const q=new fn(n,Float32Array,Uint16Array),slots=new Uint16Array(n).length; for(let i=0;i<slots;i++)q.push(i+1,slots-i);return q.capacity===slots && q.length===slots && q.peek()===slots && q.peekValue()===1;});",
+    "hold_overflow_order": "const fn = load('target.js'); const q=new fn(3.625); q.push(10,4); q.push(20,1); q.push(30,2); let range=false; try{q.push(40,-1);}catch(e){range=e instanceof RangeError;} return range && q.length===3 && q.peekValue()===1 && same([q.pop(),q.pop(),q.pop(),q.pop()],[20,30,10,undefined]);",
+    "hold_repeated_full": "const fn = load('target.js'); const q=new fn(1.25); q.push(6,9); for(const n of [10,2]){try{q.push(1,n);return false;}catch(e){if(!(e instanceof RangeError))return false;}} return q.length===1 && q.pop()===6 && q.length===0;",
+    "hold_reuse_slots": "const fn = load('target.js'); const q=new fn(2.5); q.push(1,8); q.push(2,2); if(q.pop()!==2)return false; q.push(3,1); if(q.pop()!==3 || q.peek()!==1)return false; q.clear(); if(q.length!==0 || q.peekValue()!==undefined)return false; q.push(4,5); q.push(5,2); return q.capacity===2 && same([q.pop(),q.pop()],[5,4]);",
+    "hold_typed_integral": "const fn = load('target.js'); const q=new fn(3,Int16Array,Uint16Array); q.push(1000,5); q.push(12,-4); q.push(999,0); try{q.push(55,-8);return false;}catch(e){if(!(e instanceof RangeError))return false;} return q.peekValue()===-4 && same([q.pop(),q.pop(),q.pop()],[12,999,1000]);",
+    "hold_dynamic_reuse": "const fn = load('target.js'); const q=new fn(Infinity); for(let i=8;i>0;i--)q.push('k'+i,i); const ids=[]; while(q.length && ids.length<8)ids.push(q.pop()); q.clear(); q.push('tail',-1); return q.capacity===Infinity && same(ids,['k1','k2','k3','k4','k5','k6','k7','k8']) && q.pop()==='tail';"
+  }
+}

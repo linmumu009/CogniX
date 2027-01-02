@@ -2,6 +2,8 @@
 
 ## 独立智能体 · 2027-01-02
 
+- 在工程主组采样前锁定[推理设置校准](standalone-agent/actiontrial/batch/calibration.json)。两部署的 `none` 回执均明确为零推理计量，按原方案与默认档交叉。另封存仅看公开题面编写的[48 项压力检查](standalone-agent/actiontrial/holdout/README.md)，参考稿全部通过，起点未通过其中 33 项，作为补充证据单列。
+
 - 记录[校准启动中断](standalone-agent/actiontrial/RECOVERY.md)。隔离旧连接器的导入副作用，在真实桌面运行时核对空输入和失效绑定。两次失败均保留、计入原上限且不重发，补充登记仅涉及入口、失败处理和账本核对。
 
 - 采集前登记[推理、行动与参数修正试验](standalone-agent/actiontrial/PROTOCOL.md)。以 11 个新开源项目的 12 道单模块任务和 4 次历史错误提问对照输出限额、推理设置与工具诊断。独立验证 272 个参数样例，QuickJS 与 V8 的 653 项判定一致。模拟连接覆盖 464 个请求位置和中断恢复，正式应用和 CLI 不变。

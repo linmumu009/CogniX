@@ -2,6 +2,8 @@
 
 ## 独立智能体 · 2027-01-02
 
+- 采样期间、揭盲之前固定[未测输入与成本补充复核](standalone-agent/feedbacktrial/SENSITIVITY.md)。沿用采样前已有的 6,400 个输入，剔除本路径已测点，检查修复能否推广。独立计时和盲查询问均单列。
+
 - 封存[试验 03 的独立校准](standalone-agent/feedbacktrial/batch/calibration.json)。两个桌面部署共计 18 次请求，三种模式均通过公开校准，两部署各三份 none 回执的推理计量均为零。依照采集前约定，正式对照选用默认与 none。
 
 - 登记[真实工程试验 03](standalone-agent/feedbacktrial/PROTOCOL.md)。同一首稿比较原循环、同机会自查、已知冲突复测和全部有效点复测。准备两个部署、12 个新项目、两轮、两种设置和 42 份历史对照，新增授权与版本失效、预算中断和原样恢复测试。正式 CogniX 保持不变。
